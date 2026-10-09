@@ -6,14 +6,19 @@ situation: >
   A risky change to a core service lands on Friday and your director wants to
   know who is exposed and how badly before it goes. You have heard of a tool
   called blast-radius and have an afternoon to find out whether it can answer.
+# Access is in a shared vocabulary; a company declares what it provides and
+# the prompt promises only the intersection.
 access:
   - wiki export
   - post-incident reviews
-  - config and feature-flag export
+  - platform data exports
   - severity framework document
   - incident channel history
-tooling: a shell with Python 3.12 and git; no Docker; no warehouse access
+tooling: a shell with Python 3 and git; no Docker; no warehouse access
 time_budget: 4 hours
+# Four hours of a careful engineer is about 150 commands and file reads. The
+# runner stops the adopter there (ADR 0004); the prompt says so.
+action_budget: 150
 temperament: >
   Reads the README end to end before running anything, then follows it
   literally. Tries the examples first. Does not guess at schema fields; looks

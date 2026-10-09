@@ -1,0 +1,26 @@
+# The first company: supaverse's toy payment gateway, handed over with stopgap
+# artifacts (the observed/ registers and post-incident reviews written from
+# them). Retire the stopgap when supaverse exports artifacts/.
+id: toy-gateway
+name: Toyshop Payments
+world: toy-gateway
+seed: 20261008
+supaverse_version: 0.1.1
+supaverse_commit: ebbe298
+bundle: bundles/toy-gateway
+artifacts: stopgap
+exposure_unit_word: merchant
+provides:
+  - platform data exports
+  - severity framework document
+  - post-incident reviews
+brief: >
+  Toyshop Payments runs a small card-payment gateway for about fifty
+  merchants. Merchants call the payments API edge, which authenticates them
+  with a token service, routes each payment through a router to the card
+  scheme network, records it in a ledger, and serves merchant reporting from
+  a shared cache. Settlement runs at the end of each day from the ledger. The
+  platform team keeps a service list, a dependency map, a merchant usage map
+  and hourly attempted-value figures per merchant, in JSON exports from the
+  internal admin console; the data team updates them irregularly. Four
+  incidents in the last two days have post-incident reviews.
