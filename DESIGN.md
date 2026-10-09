@@ -1,15 +1,15 @@
 # pressure-treatment — design notes
 
-Status: proposal, nothing built. Handoff for the kickoff session, written
-2026-10-09 from the discussion in the blast-radius session. Challenge each
-decision before building on it.
+Status: MVP built and run once (2026-10-09). The handoff's proposal was
+challenged at the kickoff; what changed is in `docs/adr/` and in *First
+findings* below. Challenge each decision before building on it.
 
 ## What this is
 
 A field test for [blast-radius](https://github.com/gostega/blast-radius): an
 agent who "works" at a company, has only what an employee would have, and must
 get blast-radius from `git clone` to a passing backtest using nothing but the
-product's README and docs — then files what broke.
+product's README and docs — then writes up what broke.
 
 It tests the one thing the product's own authors cannot: whether the written
 path works for someone who didn't write it.
@@ -32,10 +32,10 @@ path works for someone who didn't write it.
 | --- | --- |
 | **adopter** | The agent under a persona, doing the setup. Never the author of the product |
 | **persona** | Who the adopter is at the company: role, access, time budget, tooling, temperament |
-| **company** | A supaverse world (or a party in one) plus the **artifacts** an employee would have |
-| **artifacts** | The organisation's own documents: wiki pages, PIRs, config exports, chat threads, the severity framework. Degraded like the world's `observed/` registers, by the same seed |
+| **company** | A supaverse world plus the **artifacts** an employee would have |
+| **artifacts** | The organisation's own documents: wiki pages, PIRs, config exports, the severity framework. Degraded like the world's `observed/` registers, by the same seed |
 | **run** | One adopter at one company against one blast-radius commit, start to finish |
-| **run record** | The structured result of a run: how far they got, how long each stage took, what they scored, what they filed |
+| **run record** | The structured result of a run: how far they got, verified from artefacts; what they claimed; what they scored; what they drafted; what the audit found |
 | **triage** | A blast-radius session reading the filed issues, reproducing, fixing or closing with a reason |
 
 ## The loop
@@ -43,11 +43,12 @@ path works for someone who didn't write it.
 ```
 persona x company x blast-radius@commit
         │
-        ▼
-   adopter run (a cloud session; README only; no product source; no answer key)
+        ▼  pt stage        workspace: product checkout (answer key redacted), company artifacts, out/
+        ▼  pt run          headless Claude Code over the workspace; transcript; action budget
+        ▼  pt record       audit + leak check + stages verified + score → runs/<id>/record.json
         │
         ├── run record  → this repo (runs/)
-        └── issues      → gostega/blast-radius, label `fieldtest`
+        └── issue drafts → filed on gostega/blast-radius by the runner, label `fieldtest` (ADR 0003)
                                │
                                ▼
                           triage (blast-radius session) → fix, or close with reason
@@ -61,87 +62,91 @@ issues are never triaged has taught nobody anything.
 
 ## What the adopter sees, and does not see
 
-**Sees:** the company's artifacts; blast-radius's README, `docs/`, `schema/`
-and `examples/`; the CLIs; their persona's tooling.
+**Sees:** the company's artifacts; blast-radius's README, `docs/`, `schema/`,
+`examples/` (minus the vendored bundle) and `tests/`; the CLIs; the shell and
+file tools; its prompt.
 
-**Does not see:** blast-radius's `core/` source (they may run it, not read it);
-the world's `registers/` (the answer key); `truth/`; the degradations list;
-this repo's rubric. The runner enforces this by what it checks out and mounts,
-not by asking nicely.
+**Does not see:** blast-radius's `core/` source (it may run it, not read it);
+the world's `registers/` (the answer key); `truth/`; `incidents/` (what was
+injected); the degradations list; `world.yaml` (the spec, which carries the
+true loss fractions); this repo's rubric, personas or other runs; the
+network, beyond the model and pip.
 
-An adopter that reads the source is not testing the README. An adopter that
-reads the answer key is not doing discovery. Both are run invalidations and
-the run record says so.
+The stager enforces this by what it copies and refuses to finish if any
+answer-key-shaped path is in the workspace (ADR 0002). The sprite backend
+enforces the boundary by the machine; the local backend by instruction and
+the transcript audit afterwards (ADR 0006). An adopter that reads the source
+is not testing the README. An adopter that reads the answer key is not doing
+discovery. Both are run invalidations; the record's `audit` shows them and
+the operator sets `invalidated`.
 
 ## Personas
 
-Parameterised, not prose. Vary the constraints more than the company:
+Parameterised, not prose, in `personas/<id>.yaml`, strictly loaded:
 
 | Field | Examples |
 | --- | --- |
 | role | SRE lead, platform engineer, finance analyst, incident manager |
-| access | wiki read; config export; incident channel; warehouse query; none of the above |
+| access | wiki export; post-incident reviews; platform data exports; severity framework document; incident channel history; none |
 | tooling | full shell; Python but no Docker; spreadsheet only |
-| time budget | 1 hour, 4 hours, a working day |
+| time_budget / action_budget | "4 hours" / 150 tool calls (ADR 0004) |
 | temperament | reads everything first; tries the first command; skips to the examples |
 | goal | "give me a number for Friday's change"; "find what we're under-ranking"; "is this tool worth a week?" |
 
+Access is a shared vocabulary: a company declares what it `provides`, and
+the prompt promises only the intersection, naming what is missing today.
 The awkward personas are the valuable ones. A finance analyst with no shell
 finds a different class of problem than an SRE with everything.
 
 ## Companies
 
-A company is a supaverse world plus artifacts. The first two:
+A company is `companies/<id>/company.yaml`: the world, seed, supaverse
+version and commit, the bundle path, what it provides, a brief, and where
+its artifacts come from. The first two:
 
-- **toy-gateway** (payments) — exists in supaverse today; artifacts do not.
+- **toy-gateway** (payments) — exists; `artifacts: stopgap`.
 - **a non-payments world** — requested of supaverse: multi-tenant SaaS,
   tenants as the exposure unit, `request_count` as the metric, an identity
   provider at the boundary, daily volume buckets. Everything the toy gateway
   does not exercise.
 
-Until supaverse exports `artifacts/`, a stopgap company is the world's
-`observed/` registers handed over as "the data the platform team already
-has". That is a weak test (the adopter skips discovery) and the run record
-must say `artifacts: stopgap`.
+The stopgap hands over the world's `observed/` registers as the platform
+team's exports and writes a post-incident review per incident from
+`observed/incidents/` plus the truth rounded to two significant figures
+(ADR 0002). It is a weak test: the adopter skips discovery. Run records say
+`"artifacts": "stopgap"`.
 
 ## The run record
 
-One JSON file per run in `runs/`, written by the runner from the adopter's
-transcript and outputs, never by the adopter:
+One `record.json` per run under `runs/<run-id>/`, validated against
+`templates/run-record.schema.json`, written by `pt record` from the
+transcript and the workspace, never by the adopter. Beside it: the adopter's
+`report.md`, `log.md`, issue drafts and register files under `adopter/`.
+The workspace and transcript stay local (ADR 0005).
 
-```json
-{
-  "run_id": "2026-10-09-saas-sre-lead-01",
-  "persona": "sre-lead-4h",
-  "company": {"world": "toy-gateway", "seed": 20261008, "supaverse": "0.1.1", "artifacts": "stopgap"},
-  "blast_radius": "56d9e71",
-  "stages": {
-    "clone_and_run_example": {"reached": true, "minutes": 6},
-    "vocabulary_declared":   {"reached": true, "minutes": 14},
-    "severity_imported":     {"reached": true, "minutes": 22},
-    "services_and_edges":    {"reached": true, "minutes": 61},
-    "usage_mapped":          {"reached": false},
-    "volume_wired":          {"reached": false},
-    "incidents_found":       {"reached": false},
-    "tolerance_declared":    {"reached": false},
-    "backtest_run":          {"reached": false}
-  },
-  "score": null,
-  "derived_vs_stated_findings": 3,
-  "issues_filed": ["gostega/blast-radius#12", "gostega/blast-radius#13"],
-  "invalidated": null
-}
-```
+What it carries, and why:
 
-The stages are blast-radius's own bootstrap stages 0–8. `score` is the
-harness's result against the bundle's truth when the adopter reached a
-backtest; the runner computes it, the adopter never sees the truth.
+- `stages`: blast-radius's bootstrap stages 0–8, each **verified from an
+  artefact** (a register file that validates, a `backtest_result.json` the
+  harness wrote, a command over the example that did not fail) with
+  minutes-to-stage from the transcript's timestamps. `claimed_stage` is the
+  report's own last line, kept so the gap is visible (docs/research.md).
+- `score`: the harness's verdict over the adopter's registers against the
+  bundle's truth, computed by the runner with the product's own harness at
+  the commit under test. The adopter's declared windows, severities and
+  mechanisms are kept; the actuals are the truth it never saw.
+- `audit`: tool calls, shell commands, failures, reads of `core/`, escapes
+  from the workspace.
+- `leak`: answer-key tokens looked for, how many were excluded as visible,
+  hits with context. Reviewed, not auto-invalidating.
+- `issues_drafted` / `issues_filed`, `invalidated`, `notes`.
 
 ## Issue policy
 
-Issues go to `gostega/blast-radius` with the `fieldtest` label and the
-template in `.github/ISSUE_TEMPLATE/fieldtest.md` there (canonical copy in
-this repo, `templates/`). The rules:
+The adopter drafts; the runner files (ADR 0003). Issues go to
+`gostega/blast-radius` with the `fieldtest` label and the template in
+`.github/ISSUE_TEMPLATE/fieldtest.md` there (canonical copy in this repo,
+`templates/`). The rules:
 
 - **One issue per distinct failure per run.** Not one per stumble.
 - **Search before filing.** If an open `fieldtest` issue describes the same
@@ -150,53 +155,76 @@ this repo, `templates/`). The rules:
 - **Every issue cites**: persona, company (world, seed, supaverse version),
   blast-radius commit, the README or doc step being followed, what was
   expected, what happened, and the exact command or file. No answer-key
-  content, ever — the adopter does not have it, and an issue that quotes it
-  is an invalidated run.
+  content, ever — the leak check runs before anything is filed.
 - **Tone**: a colleague reporting a problem, not a reviewer grading a PR.
+  The runner files the draft verbatim.
 
 ## Triage
 
-A blast-radius session owns this. For each open `fieldtest` issue: reproduce
-from the citation; fix in a PR, or close with a reason (`not_planned` with a
-sentence, or `duplicate`). A fix that changes the README should name the
-issue. Unreproducible issues go back with a question, not a close.
-
-Keep a count: issues filed, fixed, closed-not-planned, per blast-radius
-commit. When fixed-per-run trends to zero on a persona, retire that persona
-or make it harder.
+A blast-radius session owns this (`docs/TRIAGE.md` there). Keep a count:
+issues filed, fixed, closed-not-planned, per blast-radius commit. When
+fixed-per-run trends to zero on a persona, retire that persona or make it
+harder.
 
 ## Rubric (for the runner, not the adopter)
 
 Scored from the run record, per run:
 
-1. Furthest stage reached, and minutes to each.
+1. Furthest stage reached (verified), and minutes to each; the gap to the
+   claimed stage.
 2. Backtest score against truth, when reached (the harness's own ratio and
-   ranking, plus whether the adopter's declared tolerance was honest).
-3. Derived-vs-stated findings surfaced, against the world's known under-ranked
-   services.
-4. Issues filed: count, and after triage, how many were real.
+   ranking, plus whether the adopter's declared tolerance was honest:
+   declared before the first backtest, not tuned after).
+3. Derived-vs-stated findings surfaced, against the world's known
+   under-ranked services (operator-counted for now).
+4. Issues drafted: count, and after triage, how many were real.
 5. Invalidations.
 
 Compare across blast-radius commits for the same persona and company. That
-curve is the product's usability over time.
+curve is the product's usability over time. Compare the same cell repeated:
+that spread is the adopter's variance, and a finding that appears in one run
+of three is still a finding.
 
 ## Runner
 
-Start manual: one cloud session, one persona, one company, the operator
-reads the transcript and writes the run record. Automate only once the issue
-template and rubric have stopped changing. The automated shape is one session
-per (persona, company) via `create_session` with the right repos attached and
-a pinned blast-radius commit, a prompt built from the persona file, and a
-post-run step that writes the record and scores it.
+`pt` (ADR 0001): `stage`, `run`, `check`, `score`, `record`. Backends:
+`local` (verified) and `sprite` (written, unexercised) (ADR 0006). The
+Makefile wraps the five for one run. Automate the fan-out (one sprite per
+persona × company from a checkpoint) once the template and rubric have
+stopped changing; they changed during the first run.
 
-## Side effect: where the bootstrap skills get written
+## First findings (run 01, 2026-10-09)
 
-blast-radius's design holds its bootstrap skills (stages 0–8) until "there is
-a real environment to write them against". A supaverse company with
-artifacts is that environment. Adopter runs produce exactly the prompts and
-templates those skills need; they are drafted here from what adopters did and
-graduate into blast-radius `skills/` once they have carried a few adopters
-through.
+`runs/2026-10-09-toy-gateway-sre-lead-4h-01/`. SRE lead, toy-gateway
+stopgap, blast-radius `5073670`, local backend, Sonnet.
+
+- **The written path works to stage 8 for this persona at this company.**
+  Install, tests, both example commands, registers from the exports,
+  incidents from the reviews, a tolerance declared before the first
+  backtest, the backtest run, prospective mode correctly refused. Sixteen
+  tool calls, two minutes, $0.36.
+- **The score reproduces supaverse's published findings** over the observed
+  view with the adopter's edge fixes: control case 1.30x with the wrong
+  ranking (the review's shifted window), cache 1.64x, auth 3.95x, scheme
+  degradation 16x. The adopter's own backtest failed harder (2.4x, 10x,
+  2.8x, 49x) because it could only enter the three named merchants per
+  incident; that is issue draft 01 and a real finding about `incidents.json`.
+- **Four issue drafts**, all citing a step: no way to give an incident
+  total; `--metric` undocumented and required with two metrics; no "now do
+  it for your company" path and no validator CLI, with a silent
+  `impact_factor` default on an edge whose notes say 65%; the retry gap
+  explained in the README but not actionable by an adopter. Not yet filed.
+- **The action budget never bound.** The agent chains reads into one tool
+  call (16 calls, about 90 shell commands) and finished in two minutes. A
+  tool call is not an hour-sixtieth of a persona; see ADR 0004's note.
+- **The product's README contaminates stage 6–8 at this company**: it
+  describes the toy world's incidents and the retry gap, and the adopter
+  cited it. The non-payments company is the fix; until then, read this
+  company's stage 6–8 results as "with hints".
+- **The stopgap company needs no wiki**: nothing in the adopter's path
+  wanted one. It did want the severity framework as a document, and a named
+  service for Friday's change; the persona's situation now names neither,
+  and the second persona should name a service.
 
 ## Hazards
 
@@ -204,42 +232,36 @@ through.
   find mechanical breaks reliably and miss "this would never fly at my
   company" reliably. Keep an occasional human adopter pass.
 - **Answer-key leakage.** The single most damaging mistake. Enforce by
-  checkout, not by instruction; grep run transcripts for register ids and
-  truth values; invalidate on a hit.
+  staging, audit the transcript, scan for truth values; the operator judges
+  a hit (an exact model reproduces the truth; that is a result).
 - **Issue noise.** Without dedupe and triage, fifty runs make fifty copies of
-  the same complaint. The policy above exists for this.
-- **Cost.** A run is a long agent session. Run few, read them properly, and
-  change one variable at a time.
+  the same complaint. The runner files, so the runner dedupes.
+- **Cost.** A run is an agent session; the first was cheap, a four-hour
+  persona at a real-artifacts company will not be. Run few, read them
+  properly, and change one variable at a time.
 - **Nothing real.** Same rule as supaverse: no real company names, endpoints
   or identifiers in a persona, a company or an issue.
 
-## Repository shape (proposed)
+## Repository shape
 
 ```
+cmd/pt/        the runner CLI
+persona/ company/ stage/ prompt/ runner/ transcript/ leak/ verify/ record/ score/
 personas/      one YAML per persona
-companies/     one directory per company: which world, seed, supaverse version, where artifacts come from
-templates/     the fieldtest issue template (canonical), the run-record schema, the adopter prompt skeleton
-runner/        manual at first (a checklist); later the session fan-out
-runs/          run records, one JSON per run
-docs/          this design, ADRs, the rubric
+companies/     one directory per company: company.yaml
+templates/     adopter-prompt.md, fieldtest-issue.md (canonical), run-record.schema.json
+runs/          one directory per run: stage.json, prompt.md, run.json, record.json, adopter/
+docs/          adr/, research.md
 ```
 
-## MVP
+## Open questions
 
-1. One persona (SRE lead, 4 hours, full shell, wiki + config access), one
-   company (toy-gateway, stopgap artifacts), one manual run against
-   blast-radius `56d9e71`. Write the run record by hand.
-2. File its issues under the policy; have a blast-radius session triage them.
-3. Second run against the fixed commit. Compare.
-4. Only then: a second persona, then the SaaS company when supaverse has it.
-
-## Open questions for the kickoff
-
-- Runner language and shape: a Makefile and a checklist, or Go like the
-  siblings?
 - Should the adopter be allowed to ask a "colleague" (a second agent with
   the artifacts but also no answer key) questions, as a real employee could?
-- Run records: commit them here, or keep them in the vault and commit only
-  summaries?
-- How is a persona's time budget enforced in a cloud session — wall clock,
-  turn count, or token budget?
+  Not built; the first run never needed one.
+- What does an action budget measure, once agents chain commands? Shell
+  commands are recorded now; whether to cap on them, or to drop the time
+  budget in favour of a cost cap and a "stop when" rule, is open until a
+  persona runs out.
+- Filing from the runner: by hand this round. Automate once the dedupe rule
+  has been applied by a person twice.
