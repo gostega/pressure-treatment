@@ -213,7 +213,8 @@ stopgap, blast-radius `5073670`, local backend, Sonnet.
   total; `--metric` undocumented and required with two metrics; no "now do
   it for your company" path and no validator CLI, with a silent
   `impact_factor` default on an edge whose notes say 65%; the retry gap
-  explained in the README but not actionable by an adopter. Not yet filed.
+  explained in the README but not actionable by an adopter. Filed as
+  gostega/blast-radius#4–#7.
 - **The action budget never bound.** The agent chains reads into one tool
   call (16 calls, about 90 shell commands) and finished in two minutes. A
   tool call is not an hour-sixtieth of a persona; see ADR 0004's note.
@@ -263,5 +264,6 @@ docs/          adr/, research.md
   commands are recorded now; whether to cap on them, or to drop the time
   budget in favour of a cost cap and a "stop when" rule, is open until a
   persona runs out.
-- Filing from the runner: by hand this round. Automate once the dedupe rule
-  has been applied by a person twice.
+- Filing from the runner: by hand this round (no open `fieldtest` issues to
+  dedupe against). Automate once the dedupe rule has been applied by a
+  person twice.

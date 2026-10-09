@@ -39,7 +39,7 @@
     "clone_and_run_example": {
       "reached": true,
       "minutes": 0.5,
-      "evidence": "ran cd /home/user/pressure-treatment/runs/2026-10-09-toy-gateway-sre-lead-4h-01/workspace/blast-radius; python3 -m core.derive_cli examples/acme-payments; python3 -m …"
+      "evidence": "ran cd /home/user/pressure-treatment/runs/2026-10-09-toy-gateway-sre-lead-4h-01/workspace/blast-radius; python3 -m core.derive_cli examples/acme-payments; python3 -m \u2026"
     },
     "incidents_found": {
       "reached": true,
@@ -140,7 +140,12 @@
     "03-no-path-from-exports-to-registers.md",
     "04-retry-gap-fails-backtest-for-adopter.md"
   ],
-  "issues_filed": [],
+  "issues_filed": [
+    "gostega/blast-radius#4",
+    "gostega/blast-radius#5",
+    "gostega/blast-radius#6",
+    "gostega/blast-radius#7"
+  ],
   "invalidated": null,
   "notes": "First run, local backend. The action budget never bound: the adopter chained reads into 16 tool calls (about 60 shell commands) and stopped because the gate refused, as the prompt allows. blast-radius's README at this commit describes the toy world's incidents and the retry gap (issue 04 cites it), so stages 6-8 at this company are contaminated by the product's own docs. Leak hits reviewed: none are answer-key values; see record."
 }

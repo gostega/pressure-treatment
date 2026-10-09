@@ -11,10 +11,10 @@ path works for someone who didn't write it.
 
 MVP built and run once (2026-10-09): the `pt` runner (stage, run, check,
 score, record), one persona, one company (toy-gateway, stopgap artifacts),
-one run on the local backend with its record committed under `runs/`. Four
-issue drafts from that run are not yet filed on blast-radius. The sprite
-backend is written and has not been exercised. Next: file and triage the
-drafts, run again against the fixed commit, then a second persona.
+one run on the local backend with its record committed under `runs/`. Its
+four issues are filed on blast-radius (#4–#7, label `fieldtest`) and await
+triage there. The sprite backend is written and has not been exercised.
+Next: triage, run again against the fixed commit, then a second persona.
 
 ## Read in this order
 
