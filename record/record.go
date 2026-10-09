@@ -1,0 +1,140 @@
+// Package record assembles and validates the run record: the structured
+// result of one run, written by the runner from the transcript and the
+// workspace (DESIGN.md). templates/run-record.schema.json is the contract;
+// the Go type mirrors it and every write is validated against it.
+package record
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/santhosh-tekuri/jsonschema/v6"
+
+	"github.com/gostega/pressure-treatment/leak"
+	"github.com/gostega/pressure-treatment/stage"
+	"github.com/gostega/pressure-treatment/transcript"
+	"github.com/gostega/pressure-treatment/verify"
+)
+
+// Company provenance, as the record carries it.
+type Company struct {
+	ID              string `json:"id"`
+	World           string `json:"world"`
+	Seed            int64  `json:"seed"`
+	Supaverse       string `json:"supaverse"`
+	SupaverseCommit string `json:"supaverse_commit"`
+	Artifacts       string `json:"artifacts"`
+}
+
+// Score is the harness's verdict over the adopter's registers against truth.
+type Score struct {
+	Passed    bool            `json:"passed"`
+	Incidents []ScoreIncident `json:"incidents"`
+	Skipped   []string        `json:"skipped,omitempty"`
+}
+
+type ScoreIncident struct {
+	ID                string   `json:"id"`
+	Mechanism         string   `json:"mechanism"`
+	Ratio             *float64 `json:"ratio"`
+	Passed            bool     `json:"passed"`
+	RankingOK         bool     `json:"ranking_ok"`
+	Missed            []string `json:"missed"`
+	DeclaredByAdopter bool     `json:"declared_by_adopter"`
+}
+
+// Record is one run.
+type Record struct {
+	RunID                    string                  `json:"run_id"`
+	Persona                  string                  `json:"persona"`
+	Company                  Company                 `json:"company"`
+	BlastRadius              string                  `json:"blast_radius"`
+	Redactions               []stage.Redaction       `json:"redactions"`
+	Backend                  string                  `json:"backend"`
+	Enforcement              string                  `json:"enforcement"`
+	Model                    string                  `json:"model,omitempty"`
+	Started                  time.Time               `json:"started"`
+	Finished                 time.Time               `json:"finished"`
+	WallMinutes              float64                 `json:"wall_minutes"`
+	ToolCalls                int                     `json:"tool_calls"`
+	ActionBudget             int                     `json:"action_budget"`
+	Stopped                  string                  `json:"stopped"`
+	CostUSD                  float64                 `json:"cost_usd"`
+	Stages                   map[string]verify.Stage `json:"stages"`
+	FurthestStage            int                     `json:"furthest_stage"`
+	ClaimedStage             string                  `json:"claimed_stage,omitempty"`
+	BacktestPassedForAdopter *bool                   `json:"backtest_passed_for_adopter,omitempty"`
+	Score                    *Score                  `json:"score"`
+	DerivedVsStatedFindings  *int                    `json:"derived_vs_stated_findings"`
+	Audit                    transcript.Audit        `json:"audit"`
+	Leak                     leak.Report             `json:"leak"`
+	IssuesDrafted            []string                `json:"issues_drafted"`
+	IssuesFiled              []string                `json:"issues_filed"`
+	Invalidated              *string                 `json:"invalidated"`
+	Notes                    string                  `json:"notes,omitempty"`
+}
+
+// Validate checks a record's JSON against the schema.
+func Validate(schemaPath string, data []byte) error {
+	c := jsonschema.NewCompiler()
+	sch, err := c.Compile(schemaPath)
+	if err != nil {
+		return fmt.Errorf("compile %s: %w", schemaPath, err)
+	}
+	var v any
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	if err := sch.Validate(v); err != nil {
+		return fmt.Errorf("run record: %w", err)
+	}
+	return nil
+}
+
+// Write validates and saves <run>/record.json.
+func Write(runDir, schemaPath string, r Record) (string, error) {
+	if r.Redactions == nil {
+		r.Redactions = []stage.Redaction{}
+	}
+	if r.IssuesDrafted == nil {
+		r.IssuesDrafted = []string{}
+	}
+	if r.IssuesFiled == nil {
+		r.IssuesFiled = []string{}
+	}
+	if r.Audit.SourceReads == nil {
+		r.Audit.SourceReads = []string{}
+	}
+	if r.Audit.Escapes == nil {
+		r.Audit.Escapes = []string{}
+	}
+	if r.Leak.Hits == nil {
+		r.Leak.Hits = []leak.Hit{}
+	}
+	if r.Leak.Modified == nil {
+		r.Leak.Modified = []string{}
+	}
+	b, err := json.MarshalIndent(r, "", "  ")
+	if err != nil {
+		return "", err
+	}
+	b = append(b, '\n')
+	if err := Validate(schemaPath, b); err != nil {
+		return "", err
+	}
+	path := filepath.Join(runDir, "record.json")
+	return path, os.WriteFile(path, b, 0o644)
+}
+
+// Read loads <run>/record.json.
+func Read(runDir string) (Record, error) {
+	var r Record
+	b, err := os.ReadFile(filepath.Join(runDir, "record.json"))
+	if err != nil {
+		return r, err
+	}
+	return r, json.Unmarshal(b, &r)
+}

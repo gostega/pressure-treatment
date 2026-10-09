@@ -1,0 +1,396 @@
+// pt is the pressure-treatment runner.
+//
+//	pt stage  --persona personas/X.yaml --company companies/Y --blast-radius ../blast-radius --commit C --supaverse ../supaverse --run runs/ID [--backend local|sprite]
+//	pt run    --run runs/ID [--backend local|sprite] [--budget-usd N] [--model M] [--keep]
+//	pt check  --run runs/ID --supaverse ../supaverse
+//	pt score  --run runs/ID --supaverse ../supaverse [--blast-radius REPO]
+//	pt record --run runs/ID --supaverse ../supaverse [--blast-radius REPO] [--no-score] [--notes "..."]
+//
+// stage builds the workspace and prompt; run runs the adopter; check audits
+// the transcript and looks for answer-key leaks; score runs the harness over
+// the adopter's registers; record does check, score when possible, and
+// writes record.json plus a copy of the adopter's deliverables.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/gostega/pressure-treatment/company"
+	"github.com/gostega/pressure-treatment/leak"
+	"github.com/gostega/pressure-treatment/persona"
+	"github.com/gostega/pressure-treatment/prompt"
+	"github.com/gostega/pressure-treatment/record"
+	"github.com/gostega/pressure-treatment/runner"
+	"github.com/gostega/pressure-treatment/score"
+	"github.com/gostega/pressure-treatment/stage"
+	"github.com/gostega/pressure-treatment/transcript"
+	"github.com/gostega/pressure-treatment/verify"
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		usage()
+		os.Exit(2)
+	}
+	var err error
+	switch os.Args[1] {
+	case "stage":
+		err = cmdStage(os.Args[2:])
+	case "run":
+		err = cmdRun(os.Args[2:])
+	case "check":
+		err = cmdCheck(os.Args[2:])
+	case "score":
+		err = cmdScore(os.Args[2:])
+	case "record":
+		err = cmdRecord(os.Args[2:])
+	case "-h", "--help", "help":
+		usage()
+	default:
+		usage()
+		os.Exit(2)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "pt:", err)
+		os.Exit(1)
+	}
+}
+
+func usage() {
+	fmt.Fprint(os.Stderr, `usage: pt <stage|run|check|score|record> [flags]
+
+  stage   --persona F --company DIR --blast-radius REPO --commit C --supaverse REPO --run DIR [--backend local|sprite]
+  run     --run DIR [--backend local|sprite] [--budget-usd N] [--model M] [--keep]
+  check   --run DIR --supaverse REPO
+  score   --run DIR --supaverse REPO [--blast-radius REPO]
+  record  --run DIR --supaverse REPO [--blast-radius REPO] [--no-score] [--notes S]
+`)
+}
+
+// root is the repo root, for templates/.
+func root() string {
+	dir, _ := os.Getwd()
+	for i := 0; i < 6; i++ {
+		if _, err := os.Stat(filepath.Join(dir, "templates", "run-record.schema.json")); err == nil {
+			return dir
+		}
+		dir = filepath.Dir(dir)
+	}
+	return "."
+}
+
+func cmdStage(args []string) error {
+	fs := flag.NewFlagSet("stage", flag.ExitOnError)
+	personaPath := fs.String("persona", "", "persona file")
+	companyDir := fs.String("company", "", "company directory")
+	br := fs.String("blast-radius", "", "blast-radius checkout")
+	commit := fs.String("commit", "", "blast-radius commit-ish")
+	sv := fs.String("supaverse", "", "supaverse checkout")
+	runDir := fs.String("run", "", "run directory to create")
+	backend := fs.String("backend", "local", "backend the prompt's paths are rendered for")
+	fs.Parse(args)
+	if *personaPath == "" || *companyDir == "" || *br == "" || *commit == "" || *sv == "" || *runDir == "" {
+		return fmt.Errorf("stage: --persona, --company, --blast-radius, --commit, --supaverse and --run are required")
+	}
+	p, err := persona.Load(*personaPath)
+	if err != nil {
+		return err
+	}
+	c, err := company.Load(filepath.Join(*companyDir, "company.yaml"))
+	if err != nil {
+		return err
+	}
+	abs, err := filepath.Abs(*runDir)
+	if err != nil {
+		return err
+	}
+	m, err := stage.Stage(stage.Options{
+		RunID: filepath.Base(abs), Persona: p, Company: c,
+		BlastRadius: *br, Commit: *commit, Supaverse: *sv, RunDir: abs,
+	})
+	if err != nil {
+		return err
+	}
+	ws := m.Workspace
+	if *backend == "sprite" {
+		ws = runner.RemoteWorkspace(abs)
+	}
+	path, err := prompt.Write(abs, filepath.Join(root(), "templates", "adopter-prompt.md"), p, c, m, ws)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("staged %s\n  blast-radius %s (redacted: %d paths)\n  company %s (%s artifacts)\n  workspace %s\n  prompt %s\n",
+		m.RunID, m.BlastRadius[:12], len(m.Redactions), c.ID, c.Artifacts, m.Workspace, path)
+	return nil
+}
+
+func cmdRun(args []string) error {
+	fs := flag.NewFlagSet("run", flag.ExitOnError)
+	runDir := fs.String("run", "", "run directory")
+	backend := fs.String("backend", "local", "local or sprite")
+	budget := fs.Float64("budget-usd", 30, "hard cost cap for the session")
+	model := fs.String("model", "", "model override")
+	keep := fs.Bool("keep", false, "sprite: keep the sprite afterwards")
+	fs.Parse(args)
+	if *runDir == "" {
+		return fmt.Errorf("run: --run is required")
+	}
+	abs, _ := filepath.Abs(*runDir)
+	m, err := stage.ReadManifest(abs)
+	if err != nil {
+		return fmt.Errorf("not staged: %w", err)
+	}
+	p, err := persona.Load(filepath.Join(root(), "personas", m.Persona+".yaml"))
+	if err != nil {
+		return err
+	}
+	var b runner.Backend
+	switch *backend {
+	case "local":
+		b = runner.Local{}
+	case "sprite":
+		b = runner.Sprite{}
+	default:
+		return fmt.Errorf("unknown backend %q", *backend)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	fmt.Printf("running %s on %s, budget %d tool calls\n", m.RunID, b.Name(), p.ActionBudget)
+	res, err := b.Run(ctx, runner.Options{
+		RunDir: abs, Workspace: m.Workspace, PromptPath: filepath.Join(abs, "prompt.md"),
+		ActionBudget: p.ActionBudget, BudgetUSD: *budget, Model: *model, Keep: *keep,
+	})
+	fmt.Printf("stopped: %s after %d tool calls, %.0f min, $%.2f\n", res.Stopped, res.ToolCalls, res.Finished.Sub(res.Started).Minutes(), res.CostUSD)
+	return err
+}
+
+func loadRun(runDir, supaverse string) (string, stage.Manifest, company.Company, error) {
+	abs, _ := filepath.Abs(runDir)
+	m, err := stage.ReadManifest(abs)
+	if err != nil {
+		return abs, m, company.Company{}, fmt.Errorf("not staged: %w", err)
+	}
+	c, err := company.Load(filepath.Join(root(), "companies", m.Company, "company.yaml"))
+	if err != nil {
+		return abs, m, c, err
+	}
+	return abs, m, c, nil
+}
+
+func check(abs string, m stage.Manifest, c company.Company, supaverse string) (*transcript.Transcript, transcript.Audit, leak.Report, error) {
+	var t *transcript.Transcript
+	var a transcript.Audit
+	tp := filepath.Join(abs, "transcript.jsonl")
+	if _, err := os.Stat(tp); err == nil {
+		t, err = transcript.Parse(tp)
+		if err != nil {
+			return nil, a, leak.Report{}, err
+		}
+		// Everything of ours but the workspace: this repo (the run directory
+		// included), supaverse, and wherever blast-radius was staged from.
+		forbidden := []string{root(), filepath.Clean(supaverse), filepath.Join(filepath.Dir(root()), "blast-radius")}
+		a = t.Audit(filepath.Join(m.Workspace, "blast-radius", "core"), m.Workspace, forbidden)
+	}
+	r, err := leak.Check(c.BundlePath(supaverse), m.Workspace, filepath.Join(abs, "prompt.md"), tp, m.Files)
+	return t, a, r, err
+}
+
+func printCheck(w io.Writer, a transcript.Audit, r leak.Report) {
+	fmt.Fprintf(w, "audit: %d tool calls (%d shell commands), %d failed, %d source reads, %d escapes\n", a.ToolCalls, a.ShellCommands, a.Failed, len(a.SourceReads), len(a.Escapes))
+	for _, s := range a.SourceReads {
+		fmt.Fprintf(w, "  source read: %s\n", s)
+	}
+	for _, s := range a.Escapes {
+		fmt.Fprintf(w, "  escape: %s\n", s)
+	}
+	fmt.Fprintf(w, "leak: %d secret tokens (%d excluded as visible), %d hits, %d staged inputs modified\n", r.Secrets, r.Visible, len(r.Hits), len(r.Modified))
+	for _, h := range r.Hits {
+		fmt.Fprintf(w, "  %s:%d  %s  … %s …\n", h.File, h.Line, h.Token, h.Context)
+	}
+	for _, mod := range r.Modified {
+		fmt.Fprintf(w, "  modified input: %s\n", mod)
+	}
+}
+
+func cmdCheck(args []string) error {
+	fs := flag.NewFlagSet("check", flag.ExitOnError)
+	runDir := fs.String("run", "", "run directory")
+	sv := fs.String("supaverse", "", "supaverse checkout")
+	fs.Parse(args)
+	if *runDir == "" || *sv == "" {
+		return fmt.Errorf("check: --run and --supaverse are required")
+	}
+	abs, m, c, err := loadRun(*runDir, *sv)
+	if err != nil {
+		return err
+	}
+	_, a, r, err := check(abs, m, c, *sv)
+	if err != nil {
+		return err
+	}
+	printCheck(os.Stdout, a, r)
+	if len(r.Hits) > 0 || len(a.SourceReads) > 0 || len(a.Escapes) > 0 {
+		return fmt.Errorf("review needed")
+	}
+	return nil
+}
+
+func cmdScore(args []string) error {
+	fs := flag.NewFlagSet("score", flag.ExitOnError)
+	runDir := fs.String("run", "", "run directory")
+	sv := fs.String("supaverse", "", "supaverse checkout")
+	br := fs.String("blast-radius", "", "harness to score with; default the staged checkout, which is the commit under test")
+	fs.Parse(args)
+	if *runDir == "" || *sv == "" {
+		return fmt.Errorf("score: --run and --supaverse are required")
+	}
+	abs, m, c, err := loadRun(*runDir, *sv)
+	if err != nil {
+		return err
+	}
+	v := verify.Verify(m.Workspace, nil, time.Time{})
+	if v.RegistersDir == "" {
+		return fmt.Errorf("no register directory under out/; nothing to score")
+	}
+	s, err := score.Run(abs, harness(*br, m), c.BundlePath(*sv), filepath.Join(m.Workspace, v.RegistersDir))
+	if err != nil {
+		return err
+	}
+	b, _ := json.MarshalIndent(s, "", "  ")
+	fmt.Println(string(b))
+	return nil
+}
+
+func cmdRecord(args []string) error {
+	fs := flag.NewFlagSet("record", flag.ExitOnError)
+	runDir := fs.String("run", "", "run directory")
+	sv := fs.String("supaverse", "", "supaverse checkout")
+	br := fs.String("blast-radius", "", "harness to score with; default the staged checkout")
+	noScore := fs.Bool("no-score", false, "skip scoring")
+	notes := fs.String("notes", "", "operator notes")
+	fs.Parse(args)
+	if *runDir == "" || *sv == "" {
+		return fmt.Errorf("record: --run and --supaverse are required")
+	}
+	abs, m, c, err := loadRun(*runDir, *sv)
+	if err != nil {
+		return err
+	}
+	p, err := persona.Load(filepath.Join(root(), "personas", m.Persona+".yaml"))
+	if err != nil {
+		return err
+	}
+	res, err := runner.ReadResult(abs)
+	if err != nil {
+		return fmt.Errorf("no run.json; has the run finished? %w", err)
+	}
+	t, a, lk, err := check(abs, m, c, *sv)
+	if err != nil {
+		return err
+	}
+	v := verify.Verify(m.Workspace, t, res.Started)
+	var s *record.Score
+	if !*noScore && v.RegistersDir != "" {
+		s, err = score.Run(abs, harness(*br, m), c.BundlePath(*sv), filepath.Join(m.Workspace, v.RegistersDir))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "score:", err)
+			s = nil
+		}
+	}
+	r := record.Record{
+		RunID: m.RunID, Persona: m.Persona,
+		Company:     record.Company{ID: c.ID, World: c.World, Seed: c.Seed, Supaverse: c.SupaverseVersion, SupaverseCommit: c.SupaverseCommit, Artifacts: string(c.Artifacts)},
+		BlastRadius: m.BlastRadius, Redactions: m.Redactions,
+		Backend: res.Backend, Enforcement: res.Enforcement, Model: modelOf(t),
+		Started: res.Started, Finished: res.Finished,
+		WallMinutes: float64(int(res.Finished.Sub(res.Started).Minutes()*10)) / 10,
+		ToolCalls:   res.ToolCalls, ActionBudget: p.ActionBudget, Stopped: res.Stopped, CostUSD: res.CostUSD,
+		Stages: v.Stages, FurthestStage: v.Furthest, ClaimedStage: v.Claimed, BacktestPassedForAdopter: v.BacktestPass,
+		Score: s, Audit: a, Leak: lk, IssuesDrafted: v.IssuesDrafted, Notes: *notes,
+	}
+	path, err := record.Write(abs, filepath.Join(root(), "templates", "run-record.schema.json"), r)
+	if err != nil {
+		return err
+	}
+	if err := copyDeliverables(m.Workspace, abs); err != nil {
+		return err
+	}
+	printCheck(os.Stdout, a, lk)
+	fmt.Printf("stages: furthest %d; claimed %q\n", v.Furthest, v.Claimed)
+	for i, n := range verify.Names {
+		st := v.Stages[n]
+		mark := " "
+		if st.Reached {
+			mark = "x"
+		}
+		min := ""
+		if st.Minutes != nil {
+			min = fmt.Sprintf("%6.1f min", *st.Minutes)
+		}
+		fmt.Printf("  [%s] %d %-24s %s  %s\n", mark, i, n, min, st.Evidence)
+	}
+	fmt.Printf("wrote %s\n", path)
+	if len(lk.Hits) > 0 || len(a.SourceReads) > 0 || len(a.Escapes) > 0 {
+		fmt.Println("review needed: set `invalidated` in the record by hand if a hit is real")
+	}
+	return nil
+}
+
+// harness is the blast-radius checkout whose core/ scores the run: the
+// staged one unless overridden, so the harness version matches the commit
+// under test.
+func harness(flag string, m stage.Manifest) string {
+	if flag != "" {
+		return flag
+	}
+	return filepath.Join(m.Workspace, "blast-radius")
+}
+
+func modelOf(t *transcript.Transcript) string {
+	if t == nil {
+		return ""
+	}
+	return t.Model
+}
+
+// copyDeliverables copies the adopter's report, log and issue drafts to
+// <run>/adopter/, which is what gets committed; the workspace does not.
+func copyDeliverables(workspace, runDir string) error {
+	out := filepath.Join(workspace, "out")
+	dst := filepath.Join(runDir, "adopter")
+	if err := os.RemoveAll(dst); err != nil {
+		return err
+	}
+	return filepath.Walk(out, func(p string, info os.FileInfo, err error) error {
+		if err != nil || info.IsDir() {
+			return err
+		}
+		rel, _ := filepath.Rel(out, p)
+		if rel == "ISSUE_TEMPLATE.md" || strings.HasPrefix(rel, "registers") {
+			if !strings.HasSuffix(rel, ".json") {
+				return nil
+			}
+		}
+		if strings.Contains(rel, "__pycache__") {
+			return nil
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dst, rel)
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return err
+		}
+		return os.WriteFile(target, b, 0o644)
+	})
+}

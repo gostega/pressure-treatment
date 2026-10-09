@@ -1,0 +1,6 @@
+runs/*/workspace/
+runs/*/home/
+runs/*/transcript.jsonl
+runs/*/stderr.log
+runs/*/score/
+/pt

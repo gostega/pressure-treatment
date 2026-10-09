@@ -1,0 +1,98 @@
+// Package company loads a company definition: which supaverse world, at which
+// seed and version, and where its artifacts come from.
+package company
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+// Artifacts says where the adopter's documents come from.
+//
+//	stopgap   the bundle's observed/ registers handed over as "the data the
+//	          platform team already has", plus post-incident reviews the
+//	          stager writes from observed/incidents/ and rounded truth
+//	          (ADR 0002). Weak: discovery is skipped.
+//	exported  supaverse's artifacts/ (does not exist yet).
+type Artifacts string
+
+const (
+	Stopgap  Artifacts = "stopgap"
+	Exported Artifacts = "exported"
+)
+
+// Company is one directory under companies/.
+type Company struct {
+	ID               string    `yaml:"id"`
+	Name             string    `yaml:"name"`
+	World            string    `yaml:"world"`
+	Seed             int64     `yaml:"seed"`
+	SupaverseVersion string    `yaml:"supaverse_version"`
+	SupaverseCommit  string    `yaml:"supaverse_commit"`
+	Bundle           string    `yaml:"bundle"`
+	Artifacts        Artifacts `yaml:"artifacts"`
+	Brief            string    `yaml:"brief"`
+	ExposureUnitWord string    `yaml:"exposure_unit_word"`
+
+	// Provides names the artifact classes the company actually has, in the
+	// persona's access vocabulary. A persona's access is intersected with it
+	// so the prompt never promises a document that is not there.
+	Provides []string `yaml:"provides"`
+
+	// Dir is the directory the file was loaded from, for anything the stager
+	// copies beside the generated artifacts (not used by the stopgap).
+	Dir string `yaml:"-"`
+}
+
+// Load reads companies/<id>/company.yaml.
+func Load(path string) (Company, error) {
+	var c Company
+	f, err := os.Open(path)
+	if err != nil {
+		return c, err
+	}
+	defer f.Close()
+	dec := yaml.NewDecoder(f)
+	dec.KnownFields(true)
+	if err := dec.Decode(&c); err != nil {
+		return c, fmt.Errorf("%s: %w", path, err)
+	}
+	c.Dir = filepath.Dir(path)
+	dir := filepath.Base(c.Dir)
+	if c.ID != dir {
+		return c, fmt.Errorf("%s: id %q does not match directory %q", path, c.ID, dir)
+	}
+	switch c.Artifacts {
+	case Stopgap, Exported:
+	default:
+		return c, fmt.Errorf("%s: artifacts must be %q or %q", path, Stopgap, Exported)
+	}
+	for name, v := range map[string]string{
+		"name": c.Name, "world": c.World, "supaverse_version": c.SupaverseVersion,
+		"supaverse_commit": c.SupaverseCommit, "bundle": c.Bundle, "brief": c.Brief,
+		"exposure_unit_word": c.ExposureUnitWord,
+	} {
+		if strings.TrimSpace(v) == "" {
+			return c, fmt.Errorf("%s: missing %s", path, name)
+		}
+	}
+	if c.Seed == 0 {
+		return c, fmt.Errorf("%s: missing seed", path)
+	}
+	if len(c.Provides) == 0 {
+		return c, fmt.Errorf("%s: missing provides", path)
+	}
+	return c, nil
+}
+
+// BundlePath resolves the bundle relative to a supaverse checkout.
+func (c Company) BundlePath(supaverse string) string {
+	if filepath.IsAbs(c.Bundle) {
+		return c.Bundle
+	}
+	return filepath.Join(supaverse, c.Bundle)
+}
