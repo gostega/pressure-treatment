@@ -1,0 +1,21 @@
+# The first persona. An SRE lead with everything a reasonable adopter would
+# have; the floor. If this persona cannot get through the README, nobody can.
+id: sre-lead-4h
+role: SRE lead
+situation: >
+  A risky change to a core service lands on Friday and your director wants to
+  know who is exposed and how badly before it goes. You have heard of a tool
+  called blast-radius and have an afternoon to find out whether it can answer.
+access:
+  - wiki export
+  - post-incident reviews
+  - config and feature-flag export
+  - severity framework document
+  - incident channel history
+tooling: a shell with Python 3.12 and git; no Docker; no warehouse access
+time_budget: 4 hours
+temperament: >
+  Reads the README end to end before running anything, then follows it
+  literally. Tries the examples first. Does not guess at schema fields; looks
+  for where they are documented and files an issue if they are not.
+goal: a per-hour exposure figure for the service being changed, or a clear reason the tool cannot give one yet
