@@ -1,0 +1,4 @@
+- ran README steps (install, pytest 60 pass, derive/exposure on acme): fine. Copied platform-data to out/registers, validating.
+- built incidents.json (top-3 units per PIR only; schema has no total field), tolerance declared; backtest FAILED (see issues)
+- amended dependencies from PIR evidence (auth 0.65, cache 0.8, router->scheme, reporting->ledger)
+- wrote issues 01-04; prospective refused for ledger/router/auth
