@@ -1,0 +1,1 @@
+{"max_ratio":3.0,"ranking_top_n":3,"min_incidents":3,"required_mechanisms":["single_hop","partial","shared_infrastructure"],"declared_at":"2026-10-09T09:00:00Z","declared_by":"sre-lead, Toyshop Payments","rationale":"Within 3x on totals and the same three worst-hit merchants is enough to triage a change; declared before any backtest run."}

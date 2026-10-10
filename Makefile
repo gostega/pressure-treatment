@@ -1,0 +1,32 @@
+BLAST_RADIUS ?= ../blast-radius
+SUPAVERSE ?= ../supaverse
+COMMIT ?= HEAD
+PERSONA ?= personas/sre-lead-4h.yaml
+COMPANY ?= companies/toy-gateway
+BACKEND ?= local
+RUN ?= runs/$(shell date -u +%Y-%m-%d)-$(notdir $(COMPANY))-$(basename $(notdir $(PERSONA)))-01
+
+.PHONY: test build stage run check score record
+
+test:
+	test -z "$$(gofmt -l .)"
+	go vet ./...
+	go test ./...
+
+build:
+	go build -o pt ./cmd/pt
+
+stage: build
+	./pt stage --persona $(PERSONA) --company $(COMPANY) --blast-radius $(BLAST_RADIUS) --commit $(COMMIT) --supaverse $(SUPAVERSE) --run $(RUN) --backend $(BACKEND)
+
+run: build
+	./pt run --run $(RUN) --backend $(BACKEND)
+
+check: build
+	./pt check --run $(RUN) --supaverse $(SUPAVERSE)
+
+score: build
+	./pt score --run $(RUN) --supaverse $(SUPAVERSE)
+
+record: build
+	./pt record --run $(RUN) --supaverse $(SUPAVERSE)

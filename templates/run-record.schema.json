@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/pressure-treatment/run-record.schema.json",
+  "title": "Run record",
+  "description": "One adopter at one company against one blast-radius commit, written by the runner from the transcript and the workspace, never by the adopter. Stages are verified from artefacts; `claimed_stage` is what the adopter said, kept so the gap is visible.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "persona", "company", "blast_radius", "redactions", "artifact_degradations", "backend", "enforcement", "started", "finished", "wall_minutes", "tool_calls", "action_budget", "stopped", "stages", "furthest_stage", "tolerance_rewritten_after_backtest", "score", "score_world", "audit", "leak", "issues_drafted", "issues_filed", "invalidated"],
+  "properties": {
+    "run_id": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$" },
+    "persona": { "type": "string" },
+    "company": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "world", "seed", "supaverse", "supaverse_commit", "artifacts"],
+      "properties": {
+        "id": { "type": "string" },
+        "world": { "type": "string" },
+        "seed": { "type": "integer" },
+        "supaverse": { "type": "string" },
+        "supaverse_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "artifacts": { "type": "string", "enum": ["stopgap", "exported"] }
+      }
+    },
+    "blast_radius": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "redactions": { "type": "array", "items": { "type": "object", "required": ["path", "reason"], "properties": { "path": { "type": "string" }, "reason": { "type": "string" } } } },
+    "artifact_degradations": { "type": "array", "description": "What the stager coarsened in the company's artifacts, as supaverse's degradations.json records what it did to observed/.", "items": { "type": "object", "required": ["kind", "note"], "properties": { "kind": { "type": "string" }, "note": { "type": "string" }, "details": { "type": "object" } } } },
+    "backend": { "type": "string", "enum": ["local", "sprite", "manual"] },
+    "enforcement": { "type": "string", "enum": ["sandbox", "instruction"] },
+    "home": { "type": "string", "enum": ["fresh", "inherited"], "description": "Local backend: whether the adopter ran with a fresh HOME (no operator CLAUDE.md or settings) or the operator's." },
+    "model": { "type": "string", "description": "The model the adopter ran on, from the transcript." },
+    "started": { "type": "string", "format": "date-time" },
+    "finished": { "type": "string", "format": "date-time" },
+    "wall_minutes": { "type": "number", "minimum": 0 },
+    "tool_calls": { "type": "integer", "minimum": 0 },
+    "action_budget": { "type": "integer", "minimum": 1 },
+    "stopped": { "type": "string", "enum": ["completed", "budget", "error"] },
+    "cost_usd": { "type": "number", "minimum": 0 },
+    "stages": {
+      "type": "object", "additionalProperties": false,
+      "required": ["clone_and_run_example", "vocabulary_declared", "severity_imported", "services_and_edges", "usage_mapped", "volume_wired", "incidents_found", "tolerance_declared", "backtest_run"],
+      "patternProperties": {
+        "^[a-z_]+$": {
+          "type": "object", "additionalProperties": false, "required": ["reached"],
+          "properties": { "reached": { "type": "boolean" }, "minutes": { "type": "number", "minimum": 0 }, "evidence": { "type": "string" } }
+        }
+      }
+    },
+    "furthest_stage": { "type": "integer", "minimum": -1, "maximum": 8 },
+    "claimed_stage": { "type": "string" },
+    "backtest_passed_for_adopter": { "type": "boolean", "description": "What the adopter's own backtest_result.json says, when its fingerprint matches the registers beside it; not the score." },
+    "tolerance_written_at": { "type": "string", "format": "date-time", "description": "When the transcript shows the tolerance file first written. The file's own declared_at is the adopter's claim." },
+    "first_backtest_at": { "type": "string", "format": "date-time", "description": "When the transcript shows the harness first run." },
+    "tolerance_rewritten_after_backtest": { "type": "boolean", "description": "Whether the tolerance was written again after a backtest had run: the rubric's 'declared before, not tuned after'." },
+    "score": {
+      "type": ["object", "null"],
+      "description": "The harness's result over the adopter's registers against the bundle's truth, computed by the runner. Null until the adopter reached a backtest and `pt score` ran.",
+      "additionalProperties": false,
+      "required": ["passed", "incidents"],
+      "properties": {
+        "passed": { "type": "boolean" },
+        "incidents": { "type": "array", "items": { "type": "object", "required": ["id", "mechanism", "passed", "ranking_ok", "missed"], "properties": {
+          "id": { "type": "string" }, "mechanism": { "type": "string" }, "ratio": { "type": ["number", "null"] }, "passed": { "type": "boolean" }, "ranking_ok": { "type": "boolean" }, "missed": { "type": "array", "items": { "type": "string" } }, "declared_by_adopter": { "type": "boolean" } } } },
+        "skipped": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "score_world": {
+      "type": ["object", "null"],
+      "description": "The same registers scored against the world's own tolerance (bundles from supaverse 0.2.0 carry one), the fixed bar that is comparable across runs. Null when the bundle has none.",
+      "additionalProperties": false,
+      "required": ["passed", "incidents"],
+      "properties": {
+        "passed": { "type": "boolean" },
+        "incidents": { "type": "array", "items": { "type": "object", "required": ["id", "mechanism", "passed", "ranking_ok", "missed"], "properties": {
+          "id": { "type": "string" }, "mechanism": { "type": "string" }, "ratio": { "type": ["number", "null"] }, "passed": { "type": "boolean" }, "ranking_ok": { "type": "boolean" }, "missed": { "type": "array", "items": { "type": "string" } }, "declared_by_adopter": { "type": "boolean" } } } },
+        "skipped": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "score_error": { "type": "string", "description": "Why scoring failed when a register directory existed; distinguishes 'could not score' from 'never reached a backtest'." },
+    "derived_vs_stated_findings": { "type": ["integer", "null"], "description": "Operator-counted: services the adopter's run named as under-ranked that the world does under-rank." },
+    "audit": {
+      "type": "object", "additionalProperties": false, "required": ["tool_calls", "failed_tool_calls", "source_reads", "escapes"],
+      "properties": {
+        "tool_calls": { "type": "integer" }, "shell_commands": { "type": "integer" }, "failed_tool_calls": { "type": "integer" },
+        "source_reads": { "type": "array", "items": { "type": "string" } },
+        "escapes": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "leak": {
+      "type": "object", "additionalProperties": false, "required": ["secrets", "visible", "hits"],
+      "properties": {
+        "secrets": { "type": "integer" }, "visible": { "type": "integer" },
+        "hits": { "type": "array", "items": { "type": "object", "required": ["file", "line", "token", "context"], "properties": { "file": { "type": "string" }, "line": { "type": "integer" }, "token": { "type": "string" }, "context": { "type": "string" } } } },
+        "modified": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "issues_drafted": { "type": "array", "items": { "type": "string" } },
+    "issues_filed": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+$" } },
+    "invalidated": { "type": ["string", "null"], "description": "Null, or the reason: answer-key leak, source read, escape, as judged by the operator from `leak` and `audit`." },
+    "notes": { "type": "string" }
+  }
+}

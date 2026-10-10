@@ -1,0 +1,12 @@
+{
+  "backend": "local",
+  "enforcement": "instruction",
+  "transcript": "/home/user/pressure-treatment/runs/2026-10-09-toy-gateway-sre-lead-4h-01/transcript.jsonl",
+  "started": "2026-10-09T12:25:16.248033208Z",
+  "finished": "2026-10-09T12:27:16.803863572Z",
+  "tool_calls": 16,
+  "stopped": "completed",
+  "exit_code": 0,
+  "cost_usd": 0.35938239999999994,
+  "home": "fresh"
+}

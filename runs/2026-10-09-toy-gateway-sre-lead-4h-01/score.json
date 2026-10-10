@@ -1,0 +1,44 @@
+{
+  "adopter": {
+    "passed": false,
+    "incidents": [
+      {
+        "id": "inc-0001",
+        "mechanism": "partial",
+        "ratio": 3.9511436942192084,
+        "passed": false,
+        "ranking_ok": true,
+        "missed": [],
+        "declared_by_adopter": true
+      },
+      {
+        "id": "inc-0002",
+        "mechanism": "shared_infrastructure",
+        "ratio": 1.6408398889125009,
+        "passed": true,
+        "ranking_ok": true,
+        "missed": [],
+        "declared_by_adopter": true
+      },
+      {
+        "id": "inc-0003",
+        "mechanism": "single_hop",
+        "ratio": 1.3008000366865542,
+        "passed": false,
+        "ranking_ok": false,
+        "missed": [],
+        "declared_by_adopter": true
+      },
+      {
+        "id": "inc-0004",
+        "mechanism": "boundary",
+        "ratio": 15.962974866099769,
+        "passed": false,
+        "ranking_ok": false,
+        "missed": [],
+        "declared_by_adopter": true
+      }
+    ]
+  },
+  "world": null
+}
