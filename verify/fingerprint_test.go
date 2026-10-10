@@ -49,7 +49,7 @@ func TestToleranceOrder(t *testing.T) {
 	ws := t.TempDir()
 	t0 := time.Date(2026, 10, 9, 12, 0, 0, 0, time.UTC)
 	tr := &transcript.Transcript{ToolUses: []transcript.ToolUse{
-		{Name: "Bash", Input: map[string]any{"command": "cat > out/registers/backtest_tolerance.json <<'E'\n{}\nE"}, T: t0.Add(1 * time.Minute)},
+		{Name: "Bash", Input: map[string]any{"command": "python3 -I - <<'E'\nimport json\np='out/registers/'\njson.dump({}, open(p+'backtest_tolerance.json','w'))\nE"}, T: t0.Add(1 * time.Minute)},
 		{Name: "Bash", Input: map[string]any{"command": "python3 -m core.backtest_cli out/registers"}, T: t0.Add(2 * time.Minute)},
 		{Name: "Bash", Input: map[string]any{"command": "cat > issues/01.md <<'E'\nI copied backtest_tolerance.json from the example\nE"}, T: t0.Add(3 * time.Minute)},
 	}}
