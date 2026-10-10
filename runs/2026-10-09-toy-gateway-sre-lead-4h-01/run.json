@@ -7,5 +7,6 @@
   "tool_calls": 16,
   "stopped": "completed",
   "exit_code": 0,
-  "cost_usd": 0.35938239999999994
+  "cost_usd": 0.35938239999999994,
+  "home": "fresh"
 }

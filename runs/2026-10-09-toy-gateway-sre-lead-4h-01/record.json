@@ -6,7 +6,7 @@
     "world": "toy-gateway",
     "seed": 20261008,
     "supaverse": "0.1.1",
-    "supaverse_commit": "ebbe298",
+    "supaverse_commit": "ebbe29851c9378e62e811028943264aed9ab300e",
     "artifacts": "stopgap"
   },
   "blast_radius": "50736708620cdfb757ef1232e7e833fff0fbe481",
@@ -20,8 +20,10 @@
       "reason": "asserts against the redacted bundle; would fail for a reason that is not the product's"
     }
   ],
+  "artifact_degradations": [],
   "backend": "local",
   "enforcement": "instruction",
+  "home": "fresh",
   "model": "claude-sonnet-5-5",
   "started": "2026-10-09T12:25:16.248033208Z",
   "finished": "2026-10-09T12:27:16.803863572Z",
@@ -34,12 +36,12 @@
     "backtest_run": {
       "reached": true,
       "minutes": 1.2,
-      "evidence": "backtest_result.json written by the harness"
+      "evidence": "backtest_result.json fingerprint matches the registers beside it"
     },
     "clone_and_run_example": {
       "reached": true,
       "minutes": 0.5,
-      "evidence": "ran cd /home/user/pressure-treatment/runs/2026-10-09-toy-gateway-sre-lead-4h-01/workspace/blast-radius; python3 -m core.derive_cli examples/acme-payments; python3 -m \u2026"
+      "evidence": "ran cd /home/user/pressure-treatment/runs/2026-10-09-toy-gateway-sre-lead-4h-01/workspace/blast-radius; python3 -m core.derive_cli examples/acme-payments; python3 -m …"
     },
     "incidents_found": {
       "reached": true,
@@ -79,6 +81,9 @@
   "furthest_stage": 8,
   "claimed_stage": "8 backtest",
   "backtest_passed_for_adopter": false,
+  "tolerance_written_at": "2026-10-09T12:26:15.5664683Z",
+  "first_backtest_at": "2026-10-09T12:26:15.5664683Z",
+  "tolerance_rewritten_after_backtest": false,
   "score": {
     "passed": false,
     "incidents": [
@@ -120,10 +125,11 @@
       }
     ]
   },
+  "score_world": null,
   "derived_vs_stated_findings": null,
   "audit": {
     "tool_calls": 16,
-    "shell_commands": 92,
+    "shell_commands": 88,
     "failed_tool_calls": 0,
     "source_reads": [],
     "escapes": []
@@ -140,12 +146,7 @@
     "03-no-path-from-exports-to-registers.md",
     "04-retry-gap-fails-backtest-for-adopter.md"
   ],
-  "issues_filed": [
-    "gostega/blast-radius#4",
-    "gostega/blast-radius#5",
-    "gostega/blast-radius#6",
-    "gostega/blast-radius#7"
-  ],
+  "issues_filed": [],
   "invalidated": null,
-  "notes": "First run, local backend. The action budget never bound: the adopter chained reads into 16 tool calls (about 60 shell commands) and stopped because the gate refused, as the prompt allows. blast-radius's README at this commit describes the toy world's incidents and the retry gap (issue 04 cites it), so stages 6-8 at this company are contaminated by the product's own docs. Leak hits reviewed: none are answer-key values; see record."
+  "notes": "First run, local backend, staged before the stopgap reviews were degraded: its reviews gave the impairment table to the percent, which restored the two impact_unknown factors and the two drop_edges edges (the adopter rebuilt them from the reviews), so its score is the answer-key score with the window shift, not the degraded one; artifact_degradations is empty for that reason. The action budget never bound: the adopter chained reads into 16 tool calls and stopped because the gate refused, as the prompt allows. blast-radius's README at this commit describes the toy world's incidents and the retry gap (issue 04 cites it), so stages 6-8 at this company are contaminated by the product's own docs. Leak hits reviewed: none."
 }
