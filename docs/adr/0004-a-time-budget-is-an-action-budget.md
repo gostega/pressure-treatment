@@ -27,7 +27,7 @@ known to work) before trusting the number.
 ## Note from run 01 (2026-10-09)
 
 The budget never bound. The adopter chained reads into one tool call each
-(16 calls carried about 90 shell commands) and finished in two minutes,
+(16 calls carried 88 shell commands by the audit's count) and finished in two minutes,
 stopping because the product's gate refused, which the prompt allows. A
 tool call is therefore not a fixed slice of a persona's afternoon. The audit
 now records `shell_commands` (Bash inputs split on `;`, `&&`, `||`) beside

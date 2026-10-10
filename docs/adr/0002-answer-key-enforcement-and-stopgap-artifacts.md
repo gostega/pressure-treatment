@@ -48,3 +48,47 @@ incidents and their mechanisms under *Findings from the toy world*. An
 adopter at this company therefore knows what incidents to look for before
 reading a review. That is the product's README and is not redacted; the
 run record's notes say so, and the second company (non-payments) is the fix.
+
+## Amendment after the review of PR 1 (2026-10-09)
+
+The first stopgap reviews printed the impairment table from
+`observed/incidents/` to the percent. That table is the world's true
+propagation, so the reviews gave back exactly what the bundle's
+`impact_unknown` and `drop_edges` degradations had taken out of the
+registers, and run 01's adopter rebuilt those factors and edges from them.
+Run 01's score is therefore the answer-key score with the window shift, not
+a score over degraded data; its record's notes say so and its
+`artifact_degradations` is empty.
+
+The reviews are now degraded the way the registers are, and the manifest and
+run record carry what was done (`artifact_degradations`), as supaverse's
+`degradations.json` does for `observed/`:
+
+- `round_losses` — two significant figures for the total, the affected count
+  and the three worst-hit units (as before).
+- `round_impairment` — the share of requests failing per impaired service is
+  given in words to the nearest quarter ("about three quarters"), never to
+  the percent.
+- `drop_impaired_rows` — one in three of the impaired services beside the one
+  that broke go unmentioned, chosen by the world's seed, so the same company
+  stages the same way every time; the dropped rows are listed.
+
+A real review does carry error rates, so some of what the first version
+leaked was realism; the point of degrading is that a run's score now
+measures the written path over data an organisation would actually have,
+and that the degradation is recorded rather than implicit.
+
+Two more decisions from the same review:
+
+- **The supaverse pin is checked.** `pt stage` reads `supaverse_version` and
+  `seed` from the bundle's `world.yaml`, resolves the company's
+  `supaverse_commit` in the checkout to a full sha (recorded in the
+  manifest and the record, as blast-radius's already was) and refuses when
+  the bundle on disk differs from that commit's. "Change one variable at a
+  time" rests on this.
+- **The refusal list names `incidents.json`, `/incidents/` and
+  `backtest_tolerance.json`.** supaverse 0.2.0 writes
+  `observed/incidents.json` with the full per-party truth as `actual`, and
+  the world's own tolerance, beside the registers; neither is the
+  organisation's data. `out/` is empty at stage time, so the adopter's own
+  files of those names, written later, are unaffected.

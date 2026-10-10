@@ -133,10 +133,22 @@ What it carries, and why:
   report's own last line, kept so the gap is visible (docs/research.md).
 - `score`: the harness's verdict over the adopter's registers against the
   bundle's truth, computed by the runner with the product's own harness at
-  the commit under test. The adopter's declared windows, severities and
-  mechanisms are kept; the actuals are the truth it never saw.
+  the commit under test, under the adopter's own tolerance. The adopter's
+  declared windows, severities and mechanisms are kept; the actuals are the
+  truth it never saw. `score_world` is the same registers under the world's
+  own tolerance when the bundle carries one (supaverse 0.2.0+): the fixed
+  bar that is comparable across runs, where `score.passed` is partly a
+  property of what the adopter chose to declare.
+- `tolerance_written_at`, `first_backtest_at`,
+  `tolerance_rewritten_after_backtest`: the tolerance's order of
+  declaration from the transcript, because the file's own `declared_at` is
+  the adopter's claim (run 01's adopter dated its tolerance three hours
+  before its session began).
 - `audit`: tool calls, shell commands, failures, reads of `core/`, escapes
-  from the workspace.
+  from the workspace. A heuristic on the local backend; ADR 0006 lists what
+  it misses.
+- `artifact_degradations`: what the stager coarsened in the company's
+  artifacts, so a score can be read against it (ADR 0002).
 - `leak`: answer-key tokens looked for, how many were excluded as visible,
   hits with context. Reviewed, not auto-invalidating.
 - `issues_drafted` / `issues_filed`, `invalidated`, `notes`.
@@ -173,8 +185,9 @@ Scored from the run record, per run:
 1. Furthest stage reached (verified), and minutes to each; the gap to the
    claimed stage.
 2. Backtest score against truth, when reached (the harness's own ratio and
-   ranking, plus whether the adopter's declared tolerance was honest:
-   declared before the first backtest, not tuned after).
+   ranking, under the adopter's tolerance and the world's), plus whether the
+   adopter's declared tolerance was honest: `tolerance_rewritten_after_backtest`
+   is false.
 3. Derived-vs-stated findings surfaced, against the world's known
    under-ranked services (operator-counted for now).
 4. Issues drafted: count, and after triage, how many were real.
@@ -203,20 +216,26 @@ stopgap, blast-radius `5073670`, local backend, Sonnet.
   incidents from the reviews, a tolerance declared before the first
   backtest, the backtest run, prospective mode correctly refused. Sixteen
   tool calls, two minutes, $0.36.
-- **The score reproduces supaverse's published findings** over the observed
-  view with the adopter's edge fixes: control case 1.30x with the wrong
-  ranking (the review's shifted window), cache 1.64x, auth 3.95x, scheme
-  degradation 16x. The adopter's own backtest failed harder (2.4x, 10x,
-  2.8x, 49x) because it could only enter the three named merchants per
-  incident; that is issue draft 01 and a real finding about `incidents.json`.
-- **Four issue drafts**, all citing a step: no way to give an incident
-  total; `--metric` undocumented and required with two metrics; no "now do
-  it for your company" path and no validator CLI, with a silent
-  `impact_factor` default on an edge whose notes say 65%; the retry gap
-  explained in the README but not actionable by an adopter. Filed as
-  gostega/blast-radius#4–#7.
+- **The score reproduces supaverse's published findings, but not for the
+  reason first claimed.** Control case 1.30x with the wrong ranking (the
+  review's shifted window), cache 1.64x, auth 3.95x, scheme degradation
+  16x. The reviews in run 01 gave the impairment table to the percent, which
+  handed back the two factors and two edges the bundle's degradations had
+  removed, and the adopter rebuilt them from the reviews. So this is the
+  answer-key score with a window shift, not a score over degraded data
+  (ADR 0002, amendment). The reviews are degraded from run 02 on. The
+  adopter's own backtest failed harder (2.4x, 10x, 2.8x, 49x) because it
+  could only enter the three named merchants per incident; that is issue
+  #4 and a real finding about `incidents.json`.
+- **Four issues**, all citing a step: no way to give an incident total;
+  `--metric` undocumented and required with two metrics; no "now do it for
+  your company" path and no validator CLI, with a silent `impact_factor`
+  default on an edge whose notes say 65%; the retry gap explained in the
+  README but not actionable by an adopter. Filed as gostega/blast-radius#4–#7
+  and all four fixed in blast-radius `438c866`, the commit run 02 should
+  target.
 - **The action budget never bound.** The agent chains reads into one tool
-  call (16 calls, about 90 shell commands) and finished in two minutes. A
+  call (16 calls, 88 shell commands by the audit's count) and finished in two minutes. A
   tool call is not an hour-sixtieth of a persona; see ADR 0004's note.
 - **The product's README contaminates stage 6–8 at this company**: it
   describes the toy world's incidents and the retry gap, and the adopter

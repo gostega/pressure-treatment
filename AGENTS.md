@@ -12,9 +12,13 @@ path works for someone who didn't write it.
 MVP built and run once (2026-10-09): the `pt` runner (stage, run, check,
 score, record), one persona, one company (toy-gateway, stopgap artifacts),
 one run on the local backend with its record committed under `runs/`. Its
-four issues are filed on blast-radius (#4–#7, label `fieldtest`) and await
-triage there. The sprite backend is written and has not been exercised.
-Next: triage, run again against the fixed commit, then a second persona.
+four issues (blast-radius #4–#7) were triaged and fixed in blast-radius
+`438c866`. The review of PR 1 changed the stopgap (reviews are now degraded
+and the degradation recorded), made the supaverse pin real, and tightened
+the audit, stage-8 verification and the record (ADR 0002 and 0006
+amendments). The sprite backend is written and has not been exercised.
+Next: run 02 against `438c866` with the same persona and company, then a
+second persona.
 
 ## Read in this order
 
