@@ -16,9 +16,11 @@ four issues (blast-radius #4–#7) were triaged and fixed in blast-radius
 `438c866`. The review of PR 1 changed the stopgap (reviews are now degraded
 and the degradation recorded), made the supaverse pin real, and tightened
 the audit, stage-8 verification and the record (ADR 0002 and 0006
-amendments). The sprite backend is written and has not been exercised.
-Next: run 02 against `438c866` with the same persona and company, then a
-second persona.
+amendments). Run 02 (2026-10-10) targeted `438c866` with nothing else changed: stage 8
+again, two issues (#11, #12), both one level below the four it fixed;
+DESIGN.md has the comparison. The sprite backend is written and has not
+been exercised. Next: triage #11 and #12, then a second persona that names
+the service being changed.
 
 ## Read in this order
 

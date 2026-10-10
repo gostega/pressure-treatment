@@ -246,6 +246,47 @@ stopgap, blast-radius `5073670`, local backend, Sonnet.
   service for Friday's change; the persona's situation now names neither,
   and the second persona should name a service.
 
+## Run 02 against the fixed commit (2026-10-10)
+
+`runs/2026-10-10-toy-gateway-sre-lead-4h-02/`. Same persona, company,
+backend and model; blast-radius `438c866`, the commit that closed #4–#7.
+The staged artifacts differ from run 01 only by what the review of PR 1
+changed: degraded reviews and the severity-framework pointer.
+
+| | run 01 (`5073670`) | run 02 (`438c866`) |
+| --- | --- | --- |
+| furthest stage (verified) | 8 | 8 |
+| tool calls / shell commands | 16 / 88 | 11 / 54 |
+| wall minutes / cost | 2 / $0.36 | 1.2 / $0.27 |
+| tolerance before first backtest, never rewritten | yes | yes |
+| adopter's own backtest | failed | failed |
+| score (adopter tolerance): auth, cache, ledger, scheme | 3.95x, 1.64x, 1.30x†, 15.96x | 4.56x, 1.56x, 1.30x†, 13.3x |
+| issues drafted / filed | 4 / #4–#7, all fixed | 2 / #11, #12 |
+
+† ranking wrong: the review's shifted window.
+
+- **The fixes landed where the adopter walks.** It ran the new
+  `validate_cli` unprompted, used `units_complete: false` and
+  `actual.total`, took `--metric` from the README's new section, and set
+  `impact_factor` from the reviews with `confidence: asserted` as the README
+  now says to. Five fewer tool calls, two fewer issues.
+- **What remains is one level down.** #11: with partial actuals the README
+  says "named units among the predicted worst-hit", the schema and the check
+  say top-N set equality, and a 1% near-tie at rank 3 fails the control
+  incident. #12: the README now explains why PIR shares overstate, but still
+  gives no step from a share plus a reconciled total to a factor, so the
+  backtest fails for every adopter whose first inputs are reviews.
+- **Degraded reviews moved the inputs the way they should.** The adopter
+  entered 0.75 where run 01 entered 0.65 and 0.8 (the words are coarser
+  than the percent), and 0.25 for the degradation's 0.3. `reporting ->
+  ledger` was not rebuilt because the review no longer mentioned reporting;
+  `router -> scheme.network` was, because `router` survived the drop. The
+  ratios moved accordingly and the ranking miss did not: that one is the
+  window shift, which no review carries.
+- **The budget still never bound**, and the adopter again declined to name
+  a service for Friday's change because the persona's situation does not.
+  The second persona should name one.
+
 ## Hazards
 
 - **Shared blind spots.** Agent adopters testing an agent-written product
