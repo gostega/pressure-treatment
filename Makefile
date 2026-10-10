@@ -9,6 +9,7 @@ RUN ?= runs/$(shell date -u +%Y-%m-%d)-$(notdir $(COMPANY))-$(basename $(notdir 
 .PHONY: test build stage run check score record
 
 test:
+	test -z "$$(gofmt -l .)"
 	go vet ./...
 	go test ./...
 
