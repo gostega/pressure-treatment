@@ -19,9 +19,16 @@ import (
 //go:embed score.py
 var scorePy []byte
 
+// Scores is the adopter's registers under their own tolerance and, when the
+// bundle carries one, under the world's.
+type Scores struct {
+	Adopter *record.Score `json:"adopter"`
+	World   *record.Score `json:"world"`
+}
+
 // Run scores registersDir (the adopter's) and writes <run>/score.json plus
-// the materialised harness directory under <run>/score/.
-func Run(runDir, blastRadius, bundle, registersDir string) (*record.Score, error) {
+// the materialised harness directories under <run>/score/.
+func Run(runDir, blastRadius, bundle, registersDir string) (*Scores, error) {
 	dir := filepath.Join(runDir, "score")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
@@ -43,9 +50,12 @@ func Run(runDir, blastRadius, bundle, registersDir string) (*record.Score, error
 	if json.Unmarshal(out, &probe) == nil && probe.Error != "" {
 		return nil, fmt.Errorf("score: %s", probe.Error)
 	}
-	var s record.Score
+	var s Scores
 	if err := json.Unmarshal(out, &s); err != nil {
 		return nil, fmt.Errorf("score.py output: %w: %s", err, string(out))
+	}
+	if s.Adopter == nil {
+		return nil, fmt.Errorf("score.py output has no adopter score: %s", string(out))
 	}
 	b, _ := json.MarshalIndent(s, "", "  ")
 	return &s, os.WriteFile(filepath.Join(runDir, "score.json"), append(b, '\n'), 0o644)

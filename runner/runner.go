@@ -29,7 +29,8 @@ type Options struct {
 // Result of a run. Transcript is <run>/transcript.jsonl.
 type Result struct {
 	Backend     string    `json:"backend"`
-	Enforcement string    `json:"enforcement"` // "sandbox" or "instruction"
+	Enforcement string    `json:"enforcement"`    // "sandbox" or "instruction"
+	Home        string    `json:"home,omitempty"` // local: "fresh" or "inherited" (PT_INHERIT_HOME)
 	Transcript  string    `json:"transcript"`
 	Started     time.Time `json:"started"`
 	Finished    time.Time `json:"finished"`

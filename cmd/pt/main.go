@@ -4,7 +4,7 @@
 //	pt run    --run runs/ID [--backend local|sprite] [--budget-usd N] [--model M] [--keep]
 //	pt check  --run runs/ID --supaverse ../supaverse
 //	pt score  --run runs/ID --supaverse ../supaverse [--blast-radius REPO]
-//	pt record --run runs/ID --supaverse ../supaverse [--blast-radius REPO] [--no-score] [--notes "..."]
+//	pt record --run runs/ID --supaverse ../supaverse [--blast-radius REPO] [--no-score] [--force] [--notes "..."]
 //
 // stage builds the workspace and prompt; run runs the adopter; check audits
 // the transcript and looks for answer-key leaks; score runs the harness over
@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strings"
@@ -72,7 +73,7 @@ func usage() {
   run     --run DIR [--backend local|sprite] [--budget-usd N] [--model M] [--keep]
   check   --run DIR --supaverse REPO
   score   --run DIR --supaverse REPO [--blast-radius REPO]
-  record  --run DIR --supaverse REPO [--blast-radius REPO] [--no-score] [--notes S]
+  record  --run DIR --supaverse REPO [--blast-radius REPO] [--no-score] [--force] [--notes S]
 `)
 }
 
@@ -270,12 +271,27 @@ func cmdScore(args []string) error {
 	return nil
 }
 
+// supaverseCommit returns the manifest's pinned supaverse commit as a full
+// sha, resolving it in the checkout for manifests staged before the pin was
+// recorded that way.
+func supaverseCommit(m stage.Manifest, supaverse string) (string, error) {
+	if len(m.SupaverseCommit) == 40 {
+		return m.SupaverseCommit, nil
+	}
+	out, err := exec.Command("git", "-C", supaverse, "rev-parse", "--verify", m.SupaverseCommit+"^{commit}").Output()
+	if err != nil {
+		return "", fmt.Errorf("resolve supaverse %s: %w", m.SupaverseCommit, err)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
 func cmdRecord(args []string) error {
 	fs := flag.NewFlagSet("record", flag.ExitOnError)
 	runDir := fs.String("run", "", "run directory")
 	sv := fs.String("supaverse", "", "supaverse checkout")
 	br := fs.String("blast-radius", "", "harness to score with; default the staged checkout")
 	noScore := fs.Bool("no-score", false, "skip scoring")
+	force := fs.Bool("force", false, "copy the adopter's deliverables into adopter/ even when the audit or leak check needs review")
 	notes := fs.String("notes", "", "operator notes")
 	fs.Parse(args)
 	if *runDir == "" || *sv == "" {
@@ -298,33 +314,48 @@ func cmdRecord(args []string) error {
 		return err
 	}
 	v := verify.Verify(m.Workspace, t, res.Started)
-	var s *record.Score
+	var s *score.Scores
+	scoreErr := ""
 	if !*noScore && v.RegistersDir != "" {
 		s, err = score.Run(abs, harness(*br, m), c.BundlePath(*sv), filepath.Join(m.Workspace, v.RegistersDir))
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "score:", err)
+			scoreErr = err.Error()
 			s = nil
 		}
 	}
+	svSha, err := supaverseCommit(m, *sv)
+	if err != nil {
+		return err
+	}
 	r := record.Record{
 		RunID: m.RunID, Persona: m.Persona,
-		Company:     record.Company{ID: c.ID, World: c.World, Seed: c.Seed, Supaverse: c.SupaverseVersion, SupaverseCommit: c.SupaverseCommit, Artifacts: string(c.Artifacts)},
-		BlastRadius: m.BlastRadius, Redactions: m.Redactions,
-		Backend: res.Backend, Enforcement: res.Enforcement, Model: modelOf(t),
+		Company:     record.Company{ID: c.ID, World: c.World, Seed: c.Seed, Supaverse: c.SupaverseVersion, SupaverseCommit: svSha, Artifacts: string(c.Artifacts)},
+		BlastRadius: m.BlastRadius, Redactions: m.Redactions, ArtifactDegradations: m.ArtifactDegradations,
+		Backend: res.Backend, Enforcement: res.Enforcement, Home: res.Home, Model: modelOf(t),
 		Started: res.Started, Finished: res.Finished,
 		WallMinutes: float64(int(res.Finished.Sub(res.Started).Minutes()*10)) / 10,
 		ToolCalls:   res.ToolCalls, ActionBudget: p.ActionBudget, Stopped: res.Stopped, CostUSD: res.CostUSD,
 		Stages: v.Stages, FurthestStage: v.Furthest, ClaimedStage: v.Claimed, BacktestPassedForAdopter: v.BacktestPass,
-		Score: s, Audit: a, Leak: lk, IssuesDrafted: v.IssuesDrafted, Notes: *notes,
+		ToleranceWrittenAt: v.ToleranceWrittenAt, FirstBacktestAt: v.FirstBacktestAt, ToleranceRewritten: v.ToleranceRewrittenAfterBacktest,
+		ScoreError: scoreErr, Audit: a, Leak: lk, IssuesDrafted: v.IssuesDrafted, Notes: *notes,
+	}
+	if s != nil {
+		r.Score, r.ScoreWorld = s.Adopter, s.World
 	}
 	path, err := record.Write(abs, filepath.Join(root(), "templates", "run-record.schema.json"), r)
 	if err != nil {
 		return err
 	}
-	if err := copyDeliverables(m.Workspace, abs); err != nil {
+	review := len(lk.Hits) > 0 || len(a.SourceReads) > 0 || len(a.Escapes) > 0
+	if review && !*force {
+		fmt.Println("adopter/ not copied: the audit or leak check needs review first; re-run with --force once reviewed")
+	} else if err := copyDeliverables(m.Workspace, abs); err != nil {
 		return err
 	}
 	printCheck(os.Stdout, a, lk)
+	if scoreErr != "" {
+		fmt.Printf("score: %s\n", scoreErr)
+	}
 	fmt.Printf("stages: furthest %d; claimed %q\n", v.Furthest, v.Claimed)
 	for i, n := range verify.Names {
 		st := v.Stages[n]
@@ -339,7 +370,7 @@ func cmdRecord(args []string) error {
 		fmt.Printf("  [%s] %d %-24s %s  %s\n", mark, i, n, min, st.Evidence)
 	}
 	fmt.Printf("wrote %s\n", path)
-	if len(lk.Hits) > 0 || len(a.SourceReads) > 0 || len(a.Escapes) > 0 {
+	if review {
 		fmt.Println("review needed: set `invalidated` in the record by hand if a hit is real")
 	}
 	return nil

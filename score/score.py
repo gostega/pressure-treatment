@@ -3,11 +3,15 @@ blast-radius's own harness.
 
     python3 -I score.py <blast-radius> <bundle> <adopter registers> <out dir>
 
-The adopter's six register files and declared tolerance are copied to <out>.
-incidents.json is rebuilt: for each bundle incident, the adopter's own row is
-used when one names the same impaired service over an overlapping window
-(their window, severity and mechanism are part of what they set up), and the
-`actual` losses come from truth either way. Prints one JSON object.
+The adopter's six register files and declared tolerance are copied to
+<out>/adopter. incidents.json is rebuilt: for each bundle incident, the
+adopter's own row is used when one names the same impaired service over an
+overlapping window (their window, severity and mechanism are part of what
+they set up), and the `actual` losses come from truth either way. When the
+bundle carries the world's own tolerance (observed/backtest_tolerance.json,
+supaverse 0.2.0+), the same registers are scored again under it in
+<out>/world: the fixed bar that is comparable across runs. Prints one JSON
+object: {"adopter": ..., "world": ... or null}.
 """
 
 import json
@@ -21,6 +25,24 @@ def utc(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
+def score_dir(regs, out, tol, rows, run_backtest, write_result, REGISTER_FILES, INCIDENTS_FILE, TOLERANCE_FILE, declared):
+    out.mkdir(parents=True, exist_ok=True)
+    for name in REGISTER_FILES:
+        shutil.copyfile(regs / name, out / name)
+    shutil.copyfile(tol, out / TOLERANCE_FILE)
+    (out / INCIDENTS_FILE).write_text(json.dumps(rows, indent=2) + "\n")
+    r = run_backtest(out)
+    write_result(out, r)
+    return {
+        "passed": r.passed,
+        "incidents": [{
+            "id": s.incident.id, "mechanism": s.incident.mechanism, "ratio": s.ratio,
+            "passed": s.passed, "ranking_ok": s.ranking_ok, "missed": sorted(s.missed),
+            "declared_by_adopter": declared.get(s.incident.id, False),
+        } for s in r.scores],
+    }
+
+
 def main():
     br, bundle, regs, out = (Path(a) for a in sys.argv[1:5])
     sys.path.insert(0, str(br))
@@ -28,18 +50,14 @@ def main():
     from core.bundle import REGISTER_FILES, load_bundle
 
     b = load_bundle(bundle, "observed")
-    out.mkdir(parents=True, exist_ok=True)
     for name in REGISTER_FILES:
-        src = regs / name
-        if not src.exists():
+        if not (regs / name).exists():
             print(json.dumps({"error": f"adopter registers lack {name}"}))
             return 3
-        shutil.copyfile(src, out / name)
     tol = regs / TOLERANCE_FILE
     if not tol.exists():
         print(json.dumps({"error": "adopter declared no tolerance"}))
         return 3
-    shutil.copyfile(tol, out / TOLERANCE_FILE)
 
     theirs = []
     if (regs / INCIDENTS_FILE).exists():
@@ -62,19 +80,16 @@ def main():
                 declared[inc.id] = True
                 break
         rows.append(row)
-    (out / INCIDENTS_FILE).write_text(json.dumps(rows, indent=2) + "\n")
 
-    r = run_backtest(out)
-    write_result(out, r)
-    print(json.dumps({
-        "passed": r.passed,
-        "incidents": [{
-            "id": s.incident.id, "mechanism": s.incident.mechanism, "ratio": s.ratio,
-            "passed": s.passed, "ranking_ok": s.ranking_ok, "missed": sorted(s.missed),
-            "declared_by_adopter": declared.get(s.incident.id, False),
-        } for s in r.scores],
-        "skipped": list(b.skipped),
-    }))
+    args = (rows, run_backtest, write_result, REGISTER_FILES, INCIDENTS_FILE, TOLERANCE_FILE, declared)
+    adopter = score_dir(regs, out / "adopter", tol, *args)
+    adopter["skipped"] = list(b.skipped)
+    world = None
+    world_tol = bundle / "observed" / TOLERANCE_FILE
+    if world_tol.exists():
+        world = score_dir(regs, out / "world", world_tol, *args)
+        world["skipped"] = list(b.skipped)
+    print(json.dumps({"adopter": adopter, "world": world}))
     return 0
 
 

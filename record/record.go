@@ -53,8 +53,10 @@ type Record struct {
 	Company                  Company                 `json:"company"`
 	BlastRadius              string                  `json:"blast_radius"`
 	Redactions               []stage.Redaction       `json:"redactions"`
+	ArtifactDegradations     []stage.Degradation     `json:"artifact_degradations"`
 	Backend                  string                  `json:"backend"`
 	Enforcement              string                  `json:"enforcement"`
+	Home                     string                  `json:"home,omitempty"`
 	Model                    string                  `json:"model,omitempty"`
 	Started                  time.Time               `json:"started"`
 	Finished                 time.Time               `json:"finished"`
@@ -67,7 +69,12 @@ type Record struct {
 	FurthestStage            int                     `json:"furthest_stage"`
 	ClaimedStage             string                  `json:"claimed_stage,omitempty"`
 	BacktestPassedForAdopter *bool                   `json:"backtest_passed_for_adopter,omitempty"`
+	ToleranceWrittenAt       *time.Time              `json:"tolerance_written_at,omitempty"`
+	FirstBacktestAt          *time.Time              `json:"first_backtest_at,omitempty"`
+	ToleranceRewritten       bool                    `json:"tolerance_rewritten_after_backtest"`
 	Score                    *Score                  `json:"score"`
+	ScoreWorld               *Score                  `json:"score_world"`
+	ScoreError               string                  `json:"score_error,omitempty"`
 	DerivedVsStatedFindings  *int                    `json:"derived_vs_stated_findings"`
 	Audit                    transcript.Audit        `json:"audit"`
 	Leak                     leak.Report             `json:"leak"`
@@ -98,6 +105,9 @@ func Validate(schemaPath string, data []byte) error {
 func Write(runDir, schemaPath string, r Record) (string, error) {
 	if r.Redactions == nil {
 		r.Redactions = []stage.Redaction{}
+	}
+	if r.ArtifactDegradations == nil {
+		r.ArtifactDegradations = []stage.Degradation{}
 	}
 	if r.IssuesDrafted == nil {
 		r.IssuesDrafted = []string{}

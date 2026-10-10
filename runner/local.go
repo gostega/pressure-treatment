@@ -46,8 +46,14 @@ func (l Local) Run(ctx context.Context, o Options) (Result, error) {
 	if err := os.WriteFile(filepath.Join(home, ".claude.json"), []byte(`{"hasCompletedOnboarding":true}`+"\n"), 0o644); err != nil {
 		return Result{}, err
 	}
+	// PT_INHERIT_HOME hands the adopter the operator's ~/.claude (credentials,
+	// but also any CLAUDE.md and settings). It is recorded in run.json and
+	// the record as "inherited" so such a run is never mistaken for a clean
+	// one (ADR 0006).
+	homeKind := "fresh"
 	if os.Getenv("PT_INHERIT_HOME") != "" {
 		home = os.Getenv("HOME")
+		homeKind = "inherited"
 	}
 	prompt, err := os.Open(o.PromptPath)
 	if err != nil {
@@ -74,7 +80,7 @@ func (l Local) Run(ctx context.Context, o Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	res := Result{Backend: l.Name(), Enforcement: "instruction", Transcript: filepath.Join(o.RunDir, "transcript.jsonl")}
+	res := Result{Backend: l.Name(), Enforcement: "instruction", Home: homeKind, Transcript: filepath.Join(o.RunDir, "transcript.jsonl")}
 	stopped := false
 	tw, err := newTranscriptWriter(o.RunDir, o.ActionBudget, func() {
 		stopped = true

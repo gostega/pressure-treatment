@@ -19,7 +19,7 @@ func TestWriteValidates(t *testing.T) {
 	}
 	r := Record{
 		RunID: "2026-10-09-toy-gateway-sre-lead-4h-01", Persona: "sre-lead-4h",
-		Company:     Company{ID: "toy-gateway", World: "toy-gateway", Seed: 20261008, Supaverse: "0.1.1", SupaverseCommit: "ebbe298", Artifacts: "stopgap"},
+		Company:     Company{ID: "toy-gateway", World: "toy-gateway", Seed: 20261008, Supaverse: "0.1.1", SupaverseCommit: "ebbe29851c9378e62e811028943264aed9ab300e", Artifacts: "stopgap"},
 		BlastRadius: "50736708620cdfb757ef1232e7e833fff0fbe481",
 		Backend:     "local", Enforcement: "instruction", Started: time.Now().UTC(), Finished: time.Now().UTC(),
 		ActionBudget: 150, Stopped: "completed", Stages: stages, FurthestStage: -1,
