@@ -37,6 +37,14 @@ type Redaction struct {
 	Reason string `json:"reason"`
 }
 
+// Degradation records one way the stager coarsened an artifact, the way
+// supaverse's degradations.json records what it did to observed/ (ADR 0002).
+type Degradation struct {
+	Kind    string         `json:"kind"`
+	Note    string         `json:"note"`
+	Details map[string]any `json:"details,omitempty"`
+}
+
 // Options for Stage.
 type Options struct {
 	RunID       string
@@ -50,21 +58,22 @@ type Options struct {
 
 // Manifest is written to <run>/stage.json. It carries no answer-key content.
 type Manifest struct {
-	RunID            string            `json:"run_id"`
-	Persona          string            `json:"persona"`
-	Company          string            `json:"company"`
-	World            string            `json:"world"`
-	Seed             int64             `json:"seed"`
-	SupaverseVersion string            `json:"supaverse_version"`
-	SupaverseCommit  string            `json:"supaverse_commit"`
-	Artifacts        company.Artifacts `json:"artifacts"`
-	BlastRadius      string            `json:"blast_radius"`
-	Redactions       []Redaction       `json:"redactions"`
-	Access           []string          `json:"access"`      // persona access the company provides
-	Unavailable      []string          `json:"unavailable"` // persona access it does not
-	Workspace        string            `json:"workspace"`
-	StagedAt         time.Time         `json:"staged_at"`
-	Files            map[string]string `json:"files"` // workspace-relative path -> sha256
+	RunID                string            `json:"run_id"`
+	Persona              string            `json:"persona"`
+	Company              string            `json:"company"`
+	World                string            `json:"world"`
+	Seed                 int64             `json:"seed"`
+	SupaverseVersion     string            `json:"supaverse_version"`
+	SupaverseCommit      string            `json:"supaverse_commit"`
+	Artifacts            company.Artifacts `json:"artifacts"`
+	BlastRadius          string            `json:"blast_radius"`
+	Redactions           []Redaction       `json:"redactions"`
+	ArtifactDegradations []Degradation     `json:"artifact_degradations"`
+	Access               []string          `json:"access"`      // persona access the company provides
+	Unavailable          []string          `json:"unavailable"` // persona access it does not
+	Workspace            string            `json:"workspace"`
+	StagedAt             time.Time         `json:"staged_at"`
+	Files                map[string]string `json:"files"` // workspace-relative path -> sha256
 }
 
 // Stage builds the workspace and returns its manifest.
@@ -75,6 +84,10 @@ func Stage(o Options) (Manifest, error) {
 	}
 	ws := filepath.Join(o.RunDir, "workspace")
 	sha, err := resolveCommit(o.BlastRadius, o.Commit)
+	if err != nil {
+		return m, err
+	}
+	svSha, err := checkBundlePin(o.Supaverse, o.Company)
 	if err != nil {
 		return m, err
 	}
@@ -89,9 +102,11 @@ func Stage(o Options) (Manifest, error) {
 	}
 	bundle := o.Company.BundlePath(o.Supaverse)
 	access, unavailable := intersectAccess(o.Persona.Access, o.Company.Provides)
+	var degradations []Degradation
 	switch o.Company.Artifacts {
 	case company.Stopgap:
-		if err := stopgapArtifacts(bundle, filepath.Join(ws, "company"), o.Company, access); err != nil {
+		degradations, err = stopgapArtifacts(bundle, filepath.Join(ws, "company"), o.Company, access)
+		if err != nil {
 			return m, err
 		}
 	default:
@@ -118,9 +133,9 @@ func Stage(o Options) (Manifest, error) {
 	m = Manifest{
 		RunID: o.RunID, Persona: o.Persona.ID, Company: o.Company.ID,
 		World: o.Company.World, Seed: o.Company.Seed,
-		SupaverseVersion: o.Company.SupaverseVersion, SupaverseCommit: o.Company.SupaverseCommit,
+		SupaverseVersion: o.Company.SupaverseVersion, SupaverseCommit: svSha,
 		Artifacts: o.Company.Artifacts, BlastRadius: sha, Redactions: Redactions,
-		Access: access, Unavailable: unavailable,
+		ArtifactDegradations: degradations, Access: access, Unavailable: unavailable,
 		Workspace: ws, StagedAt: time.Now().UTC(), Files: files,
 	}
 	b, _ := json.MarshalIndent(m, "", "  ")
@@ -180,6 +195,62 @@ func emptyDir(dir string) error {
 	return nil
 }
 
+// checkBundlePin makes the company's supaverse pin real: the bundle's own
+// world.yaml must carry the pinned version and seed, the pinned commit must
+// resolve in the checkout, and the bundle on disk must be byte-identical to
+// that commit's. "Change one variable at a time" rests on this. Returns the
+// pinned commit's full sha.
+func checkBundlePin(supaverse string, c company.Company) (string, error) {
+	bundle := c.BundlePath(supaverse)
+	version, seed, err := worldProvenance(filepath.Join(bundle, "world.yaml"))
+	if err != nil {
+		return "", err
+	}
+	if version != c.SupaverseVersion {
+		return "", fmt.Errorf("bundle %s is supaverse %s; company %s pins %s", bundle, version, c.ID, c.SupaverseVersion)
+	}
+	if seed != fmt.Sprint(c.Seed) {
+		return "", fmt.Errorf("bundle %s has seed %s; company %s pins %d", bundle, seed, c.ID, c.Seed)
+	}
+	sha, err := resolveCommit(supaverse, c.SupaverseCommit)
+	if err != nil {
+		return "", err
+	}
+	if filepath.IsAbs(c.Bundle) {
+		return sha, fmt.Errorf("company %s: bundle must be a path inside the supaverse checkout, got %s", c.ID, c.Bundle)
+	}
+	diff := exec.Command("git", "-C", supaverse, "diff", "--quiet", sha, "--", c.Bundle)
+	diff.Stderr = os.Stderr
+	if err := diff.Run(); err != nil {
+		if ee, ok := err.(*exec.ExitError); ok && ee.ExitCode() == 1 {
+			return sha, fmt.Errorf("bundle %s on disk differs from supaverse %s (%s); check out the pinned commit or re-pin the company", c.Bundle, c.SupaverseCommit, sha[:12])
+		}
+		return sha, fmt.Errorf("git diff in %s: %w", supaverse, err)
+	}
+	return sha, nil
+}
+
+// worldProvenance reads the two column-zero scalars this needs from a
+// machine-written world.yaml without a YAML parser.
+func worldProvenance(path string) (version, seed string, err error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "", "", fmt.Errorf("not a bundle: %w", err)
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		switch {
+		case strings.HasPrefix(line, "supaverse_version:"):
+			version = strings.TrimSpace(strings.TrimPrefix(line, "supaverse_version:"))
+		case strings.HasPrefix(line, "seed:"):
+			seed = strings.TrimSpace(strings.TrimPrefix(line, "seed:"))
+		}
+	}
+	if version == "" || seed == "" {
+		return "", "", fmt.Errorf("%s: no top-level supaverse_version and seed", path)
+	}
+	return version, seed, nil
+}
+
 func resolveCommit(repo, commitish string) (string, error) {
 	out, err := exec.Command("git", "-C", repo, "rev-parse", "--verify", commitish+"^{commit}").Output()
 	if err != nil {
@@ -232,13 +303,22 @@ func assertNoAnswerKey(files map[string]string) error {
 	var bad []string
 	for p := range files {
 		base := filepath.Base(p)
+		// The product's own examples legitimately carry incidents and a
+		// tolerance; the company's artifacts never do (supaverse 0.2.0 writes
+		// observed/incidents.json with the truth as `actual`, and the world's
+		// tolerance). out/ is empty at stage time, so the adopter's own files
+		// of those names, written later, are unaffected.
+		inCompany := strings.HasPrefix(p, "company/")
 		switch {
 		case strings.Contains(p, "/registers/"),
 			strings.Contains(p, "/truth/"),
 			base == "degradations.json",
 			base == "world.yaml",
 			strings.HasSuffix(base, ".summary.json"),
-			base == "log.jsonl":
+			base == "log.jsonl",
+			inCompany && strings.Contains(p, "/incidents/"),
+			inCompany && base == "incidents.json",
+			inCompany && base == "backtest_tolerance.json":
 			bad = append(bad, p)
 		}
 	}

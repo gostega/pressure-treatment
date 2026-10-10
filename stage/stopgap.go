@@ -3,6 +3,7 @@ package stage
 import (
 	"encoding/json"
 	"fmt"
+	"hash/fnv"
 	"math"
 	"os"
 	"path/filepath"
@@ -49,61 +50,118 @@ type truthSummary struct {
 	} `json:"units"`
 }
 
+// dropShare is the fraction of impaired-service rows (other than the service
+// that broke) a review forgets to mention: one in three, chosen by the
+// world's seed so the same company stages the same way every time.
+const dropShare = 3
+
 // stopgapArtifacts writes company/ from the bundle's observed/ view and
 // post-incident reviews that carry what an organisation would actually have:
 // the window as its own records have it, what was seen impaired, and losses
 // from finance rounded to two significant figures for the total and the
 // three worst-hit units. Everything else in truth/ stays hidden (ADR 0002).
-func stopgapArtifacts(bundle, dst string, c company.Company, access []string) error {
+//
+// The impairment table in observed/incidents/ is the world's true
+// propagation, so handed over to the percent it would restore the factors
+// and edges the bundle's degradations removed. The review degrades it the
+// way the registers are degraded: shares rounded to quarters in words, a
+// third of the rows dropped by seed. What was done is returned and recorded
+// in the manifest.
+func stopgapArtifacts(bundle, dst string, c company.Company, access []string) ([]Degradation, error) {
 	data := filepath.Join(dst, "platform-data")
 	if err := os.MkdirAll(data, 0o755); err != nil {
-		return err
+		return nil, err
 	}
 	for _, name := range registerFiles {
 		b, err := os.ReadFile(filepath.Join(bundle, "observed", name))
 		if err != nil {
-			return fmt.Errorf("stopgap: %w", err)
+			return nil, fmt.Errorf("stopgap: %w", err)
 		}
 		if err := os.WriteFile(filepath.Join(data, name), b, 0o644); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	pirs := filepath.Join(dst, "post-incident-reviews")
 	if err := os.MkdirAll(pirs, 0o755); err != nil {
-		return err
+		return nil, err
 	}
 	metric, err := bundleMetric(bundle)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	entries, err := os.ReadDir(filepath.Join(bundle, "observed", "incidents"))
 	if err != nil {
-		return fmt.Errorf("stopgap: %w", err)
+		return nil, fmt.Errorf("stopgap: %w", err)
 	}
-	var pirIDs []string
+	var pirIDs, dropped []string
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
 		var inc observedIncident
 		if err := readJSON(filepath.Join(bundle, "observed", "incidents", e.Name()), &inc); err != nil {
-			return err
+			return nil, err
 		}
 		if inc.Service == "" {
 			continue // beyond the registers; the organisation has no record to review
 		}
 		var sum truthSummary
 		if err := readJSON(filepath.Join(bundle, "truth", inc.ID+".summary.json"), &sum); err != nil {
-			return err
+			return nil, err
+		}
+		for _, s := range sortedKeys(inc.Impaired) {
+			if s != inc.Service && keepRow(c.Seed, inc.ID, s) == false {
+				delete(inc.Impaired, s)
+				dropped = append(dropped, inc.ID+":"+s)
+			}
 		}
 		md := renderPIR(inc, sum, metric, c)
 		if err := os.WriteFile(filepath.Join(pirs, inc.ID+".md"), []byte(md), 0o644); err != nil {
-			return err
+			return nil, err
 		}
 		pirIDs = append(pirIDs, inc.ID)
 	}
 	readme := companyReadme(c, access, pirIDs)
-	return os.WriteFile(filepath.Join(dst, "README.md"), []byte(readme), 0o644)
+	if err := os.WriteFile(filepath.Join(dst, "README.md"), []byte(readme), 0o644); err != nil {
+		return nil, err
+	}
+	return []Degradation{
+		{Kind: "round_losses", Note: "Finance figures in a review are rounded to two significant figures: the total, the affected count and the three worst-hit units; no other unit is named"},
+		{Kind: "round_impairment", Note: "The share of requests failing per impaired service is given in words to the nearest quarter, never to the percent", Details: map[string]any{"to": "quarter"}},
+		{Kind: "drop_impaired_rows", Note: "A third of the impaired services beside the one that broke go unmentioned in the review, chosen by seed", Details: map[string]any{"fraction": 1.0 / dropShare, "dropped": dropped}},
+	}, nil
+}
+
+func sortedKeys(m map[string]float64) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// keepRow decides, by seed, whether a review mentions an impaired service.
+func keepRow(seed int64, incident, service string) bool {
+	h := fnv.New64a()
+	fmt.Fprintf(h, "%d/%s/%s", seed, incident, service)
+	return h.Sum64()%dropShare != 0
+}
+
+// share says a fraction the way a review would: to the nearest quarter.
+func share(v float64) string {
+	switch {
+	case v >= 0.875:
+		return "all"
+	case v >= 0.625:
+		return "about three quarters"
+	case v >= 0.375:
+		return "about half"
+	case v >= 0.125:
+		return "about a quarter"
+	default:
+		return "a small share"
+	}
 }
 
 func bundleMetric(bundle string) (string, error) {
@@ -193,7 +251,7 @@ func renderPIR(inc observedIncident, sum truthSummary, metric string, c company.
 	case "stop":
 		fmt.Fprintf(&b, "`%s` stopped serving requests for the whole window.", inc.Service)
 	case "degrade":
-		fmt.Fprintf(&b, "`%s` was degraded: roughly %d%% of requests to it failed over the window.", inc.Service, int(math.Round(inc.Fault.Severity*100)))
+		fmt.Fprintf(&b, "`%s` was degraded: %s of requests to it failed over the window.", inc.Service, share(inc.Fault.Severity))
 	case "starve":
 		fmt.Fprintf(&b, "`%s` was starved of capacity by another workload on the same resource and effectively stopped for the window.", inc.Service)
 	default:
@@ -201,7 +259,7 @@ func renderPIR(inc observedIncident, sum truthSummary, metric string, c company.
 	}
 	fmt.Fprintf(&b, "\n\nServices the on-call saw impaired, with the share of their requests failing:\n\n")
 	for _, s := range impaired {
-		fmt.Fprintf(&b, "- `%s`: %d%%\n", s, int(math.Round(inc.Impaired[s]*100)))
+		fmt.Fprintf(&b, "- `%s`: %s\n", s, share(inc.Impaired[s]))
 	}
 	fmt.Fprintf(&b, "\n## Impact\n\n")
 	affected := len(losses)
