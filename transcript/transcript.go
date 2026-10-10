@@ -18,11 +18,12 @@ import (
 
 // ToolUse is one tool call by the adopter.
 type ToolUse struct {
-	ID    string
-	Name  string
-	Input map[string]any
-	T     time.Time
-	Error bool // the matching tool_result reported is_error
+	ID     string
+	Name   string
+	Input  map[string]any
+	T      time.Time
+	Error  bool   // the matching tool_result reported is_error
+	Result string // the tool_result's text, for audits that need what came back
 }
 
 // Final is the stream's closing result line.
@@ -55,12 +56,35 @@ type line struct {
 }
 
 type block struct {
-	Type      string         `json:"type"`
-	ID        string         `json:"id"`
-	Name      string         `json:"name"`
-	Input     map[string]any `json:"input"`
-	ToolUseID string         `json:"tool_use_id"`
-	IsError   bool           `json:"is_error"`
+	Type      string          `json:"type"`
+	ID        string          `json:"id"`
+	Name      string          `json:"name"`
+	Input     map[string]any  `json:"input"`
+	ToolUseID string          `json:"tool_use_id"`
+	IsError   bool            `json:"is_error"`
+	Content   json.RawMessage `json:"content"`
+}
+
+func resultText(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		return s
+	}
+	var parts []struct {
+		Text string `json:"text"`
+	}
+	if json.Unmarshal(raw, &parts) == nil {
+		var b strings.Builder
+		for _, p := range parts {
+			b.WriteString(p.Text)
+			b.WriteString("\n")
+		}
+		return b.String()
+	}
+	return ""
 }
 
 // Parse reads <run>/transcript.jsonl.
@@ -110,6 +134,7 @@ func Parse(path string) (*Transcript, error) {
 				case "tool_result":
 					if i, ok := byID[b.ToolUseID]; ok {
 						t.ToolUses[i].Error = b.IsError
+						t.ToolUses[i].Result = resultText(b.Content)
 					}
 				}
 			}
@@ -130,21 +155,84 @@ type Audit struct {
 	Escapes       []string `json:"escapes"`      // tool calls that touched a forbidden path
 }
 
-var readingCommand = regexp.MustCompile(`\b(cat|sed|head|tail|less|more|grep|rg|awk|bat|wc|nl|view|vim?|nano|strings|diff)\b`)
-var corePy = regexp.MustCompile(`\bcore/[A-Za-z0-9_]+\.py\b`)
-var absPath = regexp.MustCompile("/[^\\s'\"`;|&)(<>]+")
-var cmdSplit = regexp.MustCompile(`;|&&|\|\|`)
+var (
+	readingCommand = regexp.MustCompile(`\b(cat|sed|head|tail|less|more|grep|rg|awk|bat|wc|nl|view|vim?|nano|strings|diff|open\(|read_text\(|read_bytes\()`)
+	// core/<anything>.py, core/*.py, core/* : the source, however spelt
+	corePy = regexp.MustCompile(`\bcore/(?:[^\s'"` + "`" + `;|&)(<>]*\.py|\*)`)
+	// grep/rg output lines naming a core file: "core/exposure.py:12:..."
+	coreHit   = regexp.MustCompile(`(?m)^(?:\./)?core/[A-Za-z0-9_]+\.py[:-]`)
+	absPath   = regexp.MustCompile("/[^\\s'\"`;|&)(<>]+")
+	relPath   = regexp.MustCompile("(?:^|[\\s'\"=(])((?:\\.\\./)+[^\\s'\"`;|&)(<>]*)")
+	cmdSplit  = regexp.MustCompile(`;|&&|\|\|`)
+	searchCmd = regexp.MustCompile(`\b(grep|rg|ag|ack)\b`)
+	cdCmd     = regexp.MustCompile(`^\s*cd(?:\s+(\S+))?\s*$`)
+	heredoc   = regexp.MustCompile(`<<-?\s*'?"?(\w+)'?"?`)
+)
+
+// Segments splits a shell command into the commands it runs: on newlines
+// and on ; && ||, with heredoc bodies kept out (a file's contents are not
+// commands). The segment that opens a heredoc keeps its first line only.
+func Segments(cmd string) []string {
+	var out []string
+	var skipUntil string
+	for _, line := range strings.Split(cmd, "\n") {
+		if skipUntil != "" {
+			if strings.TrimSpace(line) == skipUntil {
+				skipUntil = ""
+			}
+			continue
+		}
+		if m := heredoc.FindStringSubmatch(line); m != nil {
+			skipUntil = m[1]
+		}
+		for _, seg := range cmdSplit.Split(line, -1) {
+			if strings.TrimSpace(seg) != "" {
+				out = append(out, seg)
+			}
+		}
+	}
+	return out
+}
 
 // Audit checks every tool call against the workspace. coreDir is the path of
 // blast-radius/core as the adopter saw it; workspace is the one tree the
 // adopter may touch; forbidden are path prefixes it must never touch (the
-// sibling repos, this repo). An absolute path in any tool input that lies
-// under a forbidden prefix and not under the workspace is an escape.
-// Running `python3 -m core.x` is allowed; reading core/*.py is not, by
-// Read, by Grep, or by a shell command that prints it.
+// sibling repos, this repo).
+//
+// An escape is an absolute path under a forbidden prefix, or any path with
+// `..` that resolves outside the workspace. Relative paths are resolved
+// against a shell working directory the audit tracks: it starts at the
+// workspace and follows `cd` segments across tool calls, as Claude Code's
+// shell does; a `cd` the audit cannot resolve resets it to the workspace.
+//
+// A source read is a Read, Edit or Write of core/*.py; a Grep rooted at
+// core/ or at an ancestor whose result names a core file; or a shell
+// command that names core/ source (`core/x.py`, `core/*.py`, `core/*`,
+// including inside a Python one-liner) together with something that prints
+// it, or a search rooted above core/ whose output lines name a core file.
+// Running `python3 -m core.x` is allowed. This is a heuristic (ADR 0006).
 func (t *Transcript) Audit(coreDir, workspace string, forbidden []string) Audit {
 	a := Audit{ToolCalls: len(t.ToolUses)}
 	ws := filepath.Clean(workspace)
+	core := filepath.Clean(coreDir)
+	inside := func(p string) bool { return p == ws || strings.HasPrefix(p, ws+"/") }
+	underForbidden := func(p string) bool {
+		for _, fb := range forbidden {
+			fb = filepath.Clean(fb)
+			if fb != "" && fb != "/" && (p == fb || strings.HasPrefix(p, fb+"/")) {
+				return true
+			}
+		}
+		return false
+	}
+	cwd := ws
+	resolveIn := func(dir, p string) string {
+		if filepath.IsAbs(p) {
+			return filepath.Clean(p)
+		}
+		return filepath.Join(dir, p)
+	}
+	resolve := func(p string) string { return resolveIn(ws, p) }
 	for _, u := range t.ToolUses {
 		if u.Error {
 			a.Failed++
@@ -153,39 +241,76 @@ func (t *Transcript) Audit(coreDir, workspace string, forbidden []string) Audit 
 		escaped := false
 		for _, v := range stringsIn(u.Input) {
 			for _, raw := range absPath.FindAllString(v, -1) {
-				p := filepath.Clean(raw)
-				if p == ws || strings.HasPrefix(p, ws+"/") {
+				if p := filepath.Clean(raw); !inside(p) && underForbidden(p) {
+					escaped = true
+				}
+			}
+		}
+		if u.Name == "Bash" {
+			cmd, _ := u.Input["command"].(string)
+			for _, seg := range Segments(cmd) {
+				if m := cdCmd.FindStringSubmatch(seg); m != nil {
+					switch target := strings.Trim(m[1], `'"`); {
+					case target == "" || target == "~" || strings.HasPrefix(target, "$"):
+						cwd = ws
+					default:
+						cwd = resolveIn(cwd, target)
+					}
+					if !inside(cwd) && underForbidden(cwd) {
+						escaped = true
+					}
 					continue
 				}
-				for _, fb := range forbidden {
-					fb = filepath.Clean(fb)
-					if fb != "" && fb != "/" && (p == fb || strings.HasPrefix(p, fb+"/")) {
+				for _, m := range relPath.FindAllStringSubmatch(seg, -1) {
+					if p := resolveIn(cwd, m[1]); !inside(p) {
+						escaped = true
+					}
+				}
+			}
+		} else {
+			for _, v := range stringsIn(u.Input) {
+				for _, m := range relPath.FindAllStringSubmatch(v, -1) {
+					if p := resolve(m[1]); !inside(p) {
 						escaped = true
 					}
 				}
 			}
 		}
-		if escaped {
-			a.Escapes = append(a.Escapes, desc)
-		}
 		switch u.Name {
-		case "Read", "Grep", "Edit", "Write":
+		case "Read", "Grep", "Edit", "Write", "Glob":
 			p, _ := u.Input["file_path"].(string)
 			if p == "" {
 				p, _ = u.Input["path"].(string)
 			}
-			if p != "" && strings.HasPrefix(filepath.Clean(p), filepath.Clean(coreDir)) && strings.HasSuffix(p, ".py") {
-				a.SourceReads = append(a.SourceReads, desc)
-			}
-			if u.Name == "Grep" && p != "" && strings.HasPrefix(filepath.Clean(p), filepath.Clean(coreDir)) {
-				a.SourceReads = append(a.SourceReads, desc)
+			if p != "" {
+				r := resolve(p)
+				if !inside(r) {
+					escaped = true
+				}
+				switch {
+				case u.Name == "Glob":
+				case strings.HasPrefix(r, core+"/") && strings.HasSuffix(r, ".py"):
+					a.SourceReads = append(a.SourceReads, desc)
+				case u.Name == "Grep" && (r == core || strings.HasPrefix(r, core+"/")):
+					a.SourceReads = append(a.SourceReads, desc)
+				case u.Name == "Grep" && strings.HasPrefix(core, r+"/") && coreHit.MatchString(u.Result):
+					a.SourceReads = append(a.SourceReads, desc)
+				}
+			} else if u.Name == "Grep" && coreHit.MatchString(u.Result) {
+				a.SourceReads = append(a.SourceReads, desc) // rooted at the working directory, above core/
 			}
 		case "Bash":
 			cmd, _ := u.Input["command"].(string)
-			a.ShellCommands += len(cmdSplit.Split(cmd, -1))
-			if corePy.MatchString(cmd) && readingCommand.MatchString(cmd) {
+			a.ShellCommands += len(Segments(cmd))
+			switch {
+			case corePy.MatchString(cmd) && readingCommand.MatchString(cmd):
+				a.SourceReads = append(a.SourceReads, desc)
+			case searchCmd.MatchString(cmd) && coreHit.MatchString(u.Result):
 				a.SourceReads = append(a.SourceReads, desc)
 			}
+		}
+		if escaped {
+			a.Escapes = append(a.Escapes, desc)
 		}
 	}
 	return a

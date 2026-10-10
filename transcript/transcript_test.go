@@ -37,6 +37,9 @@ func TestParseAndAudit(t *testing.T) {
 	if a.ToolCalls != 3 || a.Failed != 1 || len(a.SourceReads) != 1 || len(a.Escapes) != 1 || a.ShellCommands != 4 {
 		t.Errorf("audit = %+v", a)
 	}
+	if n := len(Segments("cat > x.md <<'E'\nline one; not a command\nline two && also not\nE\necho done; ls")); n != 3 {
+		t.Errorf("Segments over a heredoc = %d, want 3", n)
+	}
 	c, err := Content(p)
 	if err != nil {
 		t.Fatal(err)
