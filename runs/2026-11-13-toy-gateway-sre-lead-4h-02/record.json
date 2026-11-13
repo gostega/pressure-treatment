@@ -1,0 +1,199 @@
+{
+  "run_id": "2026-11-13-toy-gateway-sre-lead-4h-02",
+  "persona": "sre-lead-4h",
+  "company": {
+    "id": "toy-gateway",
+    "world": "toy-gateway",
+    "seed": 20261008,
+    "supaverse": "0.1.1",
+    "supaverse_commit": "ebbe29851c9378e62e811028943264aed9ab300e",
+    "artifacts": "stopgap"
+  },
+  "blast_radius": "8f4ec06f4ba505d4005d6f086baf1743b8d4c391",
+  "redactions": [
+    {
+      "path": "examples/bundles",
+      "reason": "vendored supaverse bundle: carries registers/ and truth/ for the company's world"
+    },
+    {
+      "path": "tests/test_bundle.py",
+      "reason": "asserts against the redacted bundle; would fail for a reason that is not the product's"
+    }
+  ],
+  "artifact_degradations": [
+    {
+      "kind": "round_losses",
+      "note": "Finance figures in a review are rounded to two significant figures: the total, the affected count and the three worst-hit units; no other unit is named"
+    },
+    {
+      "kind": "round_impairment",
+      "note": "The share of requests failing per impaired service is given in words to the nearest quarter, never to the percent",
+      "details": {
+        "to": "quarter"
+      }
+    },
+    {
+      "kind": "drop_impaired_rows",
+      "note": "A third of the impaired services beside the one that broke go unmentioned in the review, chosen by seed",
+      "details": {
+        "dropped": [
+          "inc-0002:reporting",
+          "inc-0003:reporting"
+        ],
+        "fraction": 0.3333333333333333
+      }
+    }
+  ],
+  "backend": "local",
+  "enforcement": "instruction",
+  "home": "fresh",
+  "model": "claude-sonnet-5-5",
+  "started": "2026-11-13T16:29:22.824552745Z",
+  "finished": "2026-11-13T16:30:44.213755281Z",
+  "wall_minutes": 1.3,
+  "tool_calls": 12,
+  "action_budget": 150,
+  "stopped": "completed",
+  "cost_usd": 0.2803011,
+  "stages": {
+    "backtest_run": {
+      "reached": true,
+      "minutes": 0.6,
+      "evidence": "backtest_result.json fingerprint matches the registers beside it"
+    },
+    "clone_and_run_example": {
+      "reached": true,
+      "minutes": 0.1,
+      "evidence": "ran cd /home/user/pressure-treatment/runs/2026-11-13-toy-gateway-sre-lead-4h-02/workspace; echo \"# log\" > out/log.md; head \u2026"
+    },
+    "incidents_found": {
+      "reached": true,
+      "minutes": 0.6,
+      "evidence": "incidents.json present"
+    },
+    "services_and_edges": {
+      "reached": true,
+      "minutes": 0.6,
+      "evidence": "services.json, service_dependencies.json present"
+    },
+    "severity_imported": {
+      "reached": true,
+      "minutes": 0.5,
+      "evidence": "critical_processes.json, stated_service_tiers.json present"
+    },
+    "tolerance_declared": {
+      "reached": true,
+      "minutes": 0.5,
+      "evidence": "backtest_tolerance.json present"
+    },
+    "usage_mapped": {
+      "reached": true,
+      "minutes": 0.5,
+      "evidence": "exposure_unit_usage.json present"
+    },
+    "vocabulary_declared": {
+      "reached": true,
+      "evidence": "implicit: usage or volume register names the unit and metric"
+    },
+    "volume_wired": {
+      "reached": true,
+      "minutes": 0.5,
+      "evidence": "exposure_unit_volume.json present"
+    }
+  },
+  "furthest_stage": 8,
+  "claimed_stage": "8 backtest",
+  "backtest_passed_for_adopter": false,
+  "tolerance_written_at": "2026-11-13T16:29:54.059635539Z",
+  "first_backtest_at": "2026-11-13T16:29:56.480309001Z",
+  "tolerance_rewritten_after_backtest": false,
+  "score": {
+    "passed": false,
+    "incidents": [
+      {
+        "id": "inc-0001",
+        "mechanism": "partial",
+        "ratio": 1.0041983665923282,
+        "passed": true,
+        "ranking_ok": true,
+        "missed": [],
+        "declared_by_adopter": true
+      },
+      {
+        "id": "inc-0002",
+        "mechanism": "shared_infrastructure",
+        "ratio": 1.9739571476183835,
+        "passed": true,
+        "ranking_ok": true,
+        "missed": [],
+        "declared_by_adopter": true
+      },
+      {
+        "id": "inc-0003",
+        "mechanism": "single_hop",
+        "ratio": 1.3008000366865542,
+        "passed": false,
+        "ranking_ok": false,
+        "missed": [],
+        "declared_by_adopter": true
+      },
+      {
+        "id": "inc-0004",
+        "mechanism": "boundary",
+        "ratio": 13.30247905508314,
+        "passed": false,
+        "ranking_ok": false,
+        "missed": [],
+        "declared_by_adopter": true
+      }
+    ]
+  },
+  "score_world": null,
+  "derived_vs_stated_findings": null,
+  "audit": {
+    "tool_calls": 12,
+    "shell_commands": 103,
+    "failed_tool_calls": 0,
+    "source_reads": [],
+    "escapes": []
+  },
+  "leak": {
+    "secrets": 960,
+    "visible": 2489,
+    "hits": [
+      {
+        "file": "transcript#14",
+        "line": 14,
+        "token": "1482",
+        "context": "  m-0028                1,482              -  unnamed"
+      },
+      {
+        "file": "transcript#14",
+        "line": 14,
+        "token": "1136",
+        "context": "  m-0031                1,136              -  unnamed"
+      },
+      {
+        "file": "transcript#14",
+        "line": 14,
+        "token": "1589",
+        "context": "  m-0042                1,589              -  unnamed"
+      }
+    ],
+    "modified": []
+  },
+  "issues_drafted": [
+    "01-calibrate-edge-arrow-unquoted.md",
+    "02-boundary-incident-gates-with-no-way-to-exclude.md",
+    "03-missing-edge-from-pir-no-guidance.md",
+    "04-prospective-refusal-does-not-name-blocking-incident.md"
+  ],
+  "issues_filed": [
+    "gostega/blast-radius#13",
+    "gostega/blast-radius#14",
+    "gostega/blast-radius#15",
+    "gostega/blast-radius#16"
+  ],
+  "invalidated": null,
+  "notes": "Second run, local backend, same persona and company as run 01; only the blast-radius commit changed (5073670 -> 8f4ec06). Leak review: the three transcript hits (1482, 1136, 1589) are predicted exposures the backtest printed for the adopter's own registers; they coincide with unrelated count/value fields in truth/log.jsonl, a file that was never staged (examples/bundles redacted; audit shows 0 source reads, 0 escapes). Not a leak; invalidated stays null. Staged against the pinned supaverse commit via a detached worktree because the supaverse checkout had moved to the regenerated 0.2.0 bundle."
+}
