@@ -17,8 +17,13 @@ four issues (blast-radius #4–#7) were triaged and fixed in blast-radius
 and the degradation recorded), made the supaverse pin real, and tightened
 the audit, stage-8 verification and the record (ADR 0002 and 0006
 amendments). The sprite backend is written and has not been exercised.
-Next: run 02 against `438c866` with the same persona and company, then a
-second persona.
+Run 02 (2026-11-13) used the same persona and company against blast-radius
+`8f4ec06`: stage 8 verified, backtest not passed for the adopter, four issues
+(blast-radius #13–#16) filed and fixed in `b418d80`. Staging needs the
+supaverse checkout at the company's pinned commit (`ebbe298`); the checkout's
+main has moved to a regenerated 0.2.0 bundle, so stage from a detached
+worktree or re-pin the company. Next: run 03 against `b418d80`, or a second
+persona.
 
 ## Read in this order
 
