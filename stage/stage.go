@@ -1,9 +1,10 @@
-// Package stage builds the adopter's workspace: a blast-radius checkout at a
-// pinned commit with the answer key stripped, the company's artifacts, and an
-// empty out/ directory. Enforcement by what is checked out, not by
-// instruction (DESIGN.md): nothing under registers/, truth/, incidents/,
-// degradations.json or world.yaml is ever copied, and blast-radius's own
-// vendored bundle is redacted because it carries the same answer key.
+// Package stage builds the adopter's workspace: the target's checkout at a
+// pinned commit with the target's redactions applied, the company's
+// artifacts, and an empty out/ directory. Enforcement by what is checked
+// out, not by instruction (DESIGN.md): nothing under registers/, truth/,
+// incidents/, degradations.json or world.yaml is ever copied, and a target
+// redacts anything of its own that carries the same answer key
+// (blast-radius: its vendored bundle).
 package stage
 
 import (
@@ -22,20 +23,14 @@ import (
 
 	"github.com/gostega/pressure-treatment/company"
 	"github.com/gostega/pressure-treatment/persona"
+	"github.com/gostega/pressure-treatment/target"
 )
 
-// Redactions are paths removed from the adopter's blast-radius checkout, with
-// the reason. They are recorded in the manifest and the run record because
-// the adopter's view of the product differs from the commit by exactly this.
-var Redactions = []Redaction{
-	{Path: "examples/bundles", Reason: "vendored supaverse bundle: carries registers/ and truth/ for the company's world"},
-	{Path: "tests/test_bundle.py", Reason: "asserts against the redacted bundle; would fail for a reason that is not the product's"},
-}
-
-type Redaction struct {
-	Path   string `json:"path"`
-	Reason string `json:"reason"`
-}
+// Redaction is a path removed from the adopter's checkout, with the reason,
+// as the target declares it. Redactions are recorded in the manifest and the
+// run record because the adopter's view of the product differs from the
+// commit by exactly this.
+type Redaction = target.Redaction
 
 // Degradation records one way the stager coarsened an artifact, the way
 // supaverse's degradations.json records what it did to observed/ (ADR 0002).
@@ -47,13 +42,14 @@ type Degradation struct {
 
 // Options for Stage.
 type Options struct {
-	RunID       string
-	Persona     persona.Persona
-	Company     company.Company
-	BlastRadius string // path to a blast-radius git checkout
-	Commit      string // commit-ish to stage; resolved to a full sha
-	Supaverse   string // path to a supaverse checkout (for the bundle)
-	RunDir      string // created; must not exist or be empty
+	RunID     string
+	Persona   persona.Persona
+	Company   company.Company
+	Target    target.Target
+	Repo      string // path to the target's git checkout
+	Commit    string // commit-ish to stage; resolved to a full sha
+	Supaverse string // path to a supaverse checkout (for the bundle)
+	RunDir    string // created; must not exist or be empty
 }
 
 // Manifest is written to <run>/stage.json. It carries no answer-key content.
@@ -66,7 +62,9 @@ type Manifest struct {
 	SupaverseVersion     string            `json:"supaverse_version"`
 	SupaverseCommit      string            `json:"supaverse_commit"`
 	Artifacts            company.Artifacts `json:"artifacts"`
-	BlastRadius          string            `json:"blast_radius"`
+	Target               string            `json:"target"`
+	TargetCommit         string            `json:"target_commit"`
+	TargetRepo           string            `json:"target_repo"` // the operator's checkout it was staged from
 	Redactions           []Redaction       `json:"redactions"`
 	ArtifactDegradations []Degradation     `json:"artifact_degradations"`
 	Access               []string          `json:"access"`      // persona access the company provides
@@ -74,6 +72,10 @@ type Manifest struct {
 	Workspace            string            `json:"workspace"`
 	StagedAt             time.Time         `json:"staged_at"`
 	Files                map[string]string `json:"files"` // workspace-relative path -> sha256
+
+	// BlastRadius is the commit in manifests staged before targets existed
+	// (ADR 0007); ReadManifest moves it to Target and TargetCommit.
+	BlastRadius string `json:"blast_radius,omitempty"`
 }
 
 // Stage builds the workspace and returns its manifest.
@@ -83,7 +85,10 @@ func Stage(o Options) (Manifest, error) {
 		return m, err
 	}
 	ws := filepath.Join(o.RunDir, "workspace")
-	sha, err := resolveCommit(o.BlastRadius, o.Commit)
+	if c := o.Company.Target; c != "" && c != o.Target.ID {
+		return m, fmt.Errorf("company %s is built for target %s, not %s", o.Company.ID, c, o.Target.ID)
+	}
+	sha, err := resolveCommit(o.Repo, o.Commit)
 	if err != nil {
 		return m, err
 	}
@@ -91,11 +96,11 @@ func Stage(o Options) (Manifest, error) {
 	if err != nil {
 		return m, err
 	}
-	brDir := filepath.Join(ws, "blast-radius")
-	if err := archive(o.BlastRadius, sha, brDir); err != nil {
+	brDir := filepath.Join(ws, o.Target.Checkout)
+	if err := archive(o.Repo, sha, brDir); err != nil {
 		return m, err
 	}
-	for _, r := range Redactions {
+	for _, r := range o.Target.Redact {
 		if err := os.RemoveAll(filepath.Join(brDir, r.Path)); err != nil {
 			return m, err
 		}
@@ -134,7 +139,8 @@ func Stage(o Options) (Manifest, error) {
 		RunID: o.RunID, Persona: o.Persona.ID, Company: o.Company.ID,
 		World: o.Company.World, Seed: o.Company.Seed,
 		SupaverseVersion: o.Company.SupaverseVersion, SupaverseCommit: svSha,
-		Artifacts: o.Company.Artifacts, BlastRadius: sha, Redactions: Redactions,
+		Artifacts: o.Company.Artifacts, Target: o.Target.ID, TargetCommit: sha, TargetRepo: absPath(o.Repo),
+		Redactions:           o.Target.Redact,
 		ArtifactDegradations: degradations, Access: access, Unavailable: unavailable,
 		Workspace: ws, StagedAt: time.Now().UTC(), Files: files,
 	}
@@ -149,7 +155,23 @@ func ReadManifest(runDir string) (Manifest, error) {
 	if err != nil {
 		return m, err
 	}
-	return m, json.Unmarshal(b, &m)
+	if err := json.Unmarshal(b, &m); err != nil {
+		return m, err
+	}
+	if m.Target == "" && m.BlastRadius != "" {
+		m.Target, m.TargetCommit, m.BlastRadius = "blast-radius", m.BlastRadius, ""
+	}
+	if m.Redactions == nil {
+		m.Redactions = []Redaction{}
+	}
+	return m, nil
+}
+
+func absPath(p string) string {
+	if a, err := filepath.Abs(p); err == nil {
+		return a
+	}
+	return p
 }
 
 // templatesDir finds templates/ relative to the module root, walking up from

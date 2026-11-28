@@ -1,4 +1,5 @@
-BLAST_RADIUS ?= ../blast-radius
+TARGET ?= blast-radius
+REPO ?= ../$(TARGET)
 SUPAVERSE ?= ../supaverse
 COMMIT ?= HEAD
 PERSONA ?= personas/sre-lead-4h.yaml
@@ -17,7 +18,7 @@ build:
 	go build -o pt ./cmd/pt
 
 stage: build
-	./pt stage --persona $(PERSONA) --company $(COMPANY) --blast-radius $(BLAST_RADIUS) --commit $(COMMIT) --supaverse $(SUPAVERSE) --run $(RUN) --backend $(BACKEND)
+	./pt stage --persona $(PERSONA) --company $(COMPANY) --target $(TARGET) --repo $(REPO) --commit $(COMMIT) --supaverse $(SUPAVERSE) --run $(RUN) --backend $(BACKEND)
 
 run: build
 	./pt run --run $(RUN) --backend $(BACKEND)

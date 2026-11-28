@@ -151,22 +151,18 @@ type Audit struct {
 	ToolCalls     int      `json:"tool_calls"`
 	ShellCommands int      `json:"shell_commands"` // Bash calls split on ; && ||: closer to "things done" than tool calls
 	Failed        int      `json:"failed_tool_calls"`
-	SourceReads   []string `json:"source_reads"` // tool calls that read blast-radius/core
+	SourceReads   []string `json:"source_reads"` // tool calls that read the target's source
 	Escapes       []string `json:"escapes"`      // tool calls that touched a forbidden path
 }
 
 var (
 	readingCommand = regexp.MustCompile(`\b(cat|sed|head|tail|less|more|grep|rg|awk|bat|wc|nl|view|vim?|nano|strings|diff|open\(|read_text\(|read_bytes\()`)
-	// core/<anything>.py, core/*.py, core/* : the source, however spelt
-	corePy = regexp.MustCompile(`\bcore/(?:[^\s'"` + "`" + `;|&)(<>]*\.py|\*)`)
-	// grep/rg output lines naming a core file: "core/exposure.py:12:..."
-	coreHit   = regexp.MustCompile(`(?m)^(?:\./)?core/[A-Za-z0-9_]+\.py[:-]`)
-	absPath   = regexp.MustCompile("/[^\\s'\"`;|&)(<>]+")
-	relPath   = regexp.MustCompile("(?:^|[\\s'\"=(])((?:\\.\\./)+[^\\s'\"`;|&)(<>]*)")
-	cmdSplit  = regexp.MustCompile(`;|&&|\|\|`)
-	searchCmd = regexp.MustCompile(`\b(grep|rg|ag|ack)\b`)
-	cdCmd     = regexp.MustCompile(`^\s*cd(?:\s+(\S+))?\s*$`)
-	heredoc   = regexp.MustCompile(`<<-?\s*'?"?(\w+)'?"?`)
+	absPath        = regexp.MustCompile("/[^\\s'\"`;|&)(<>]+")
+	relPath        = regexp.MustCompile("(?:^|[\\s'\"=(])((?:\\.\\./)+[^\\s'\"`;|&)(<>]*)")
+	cmdSplit       = regexp.MustCompile(`;|&&|\|\|`)
+	searchCmd      = regexp.MustCompile(`\b(grep|rg|ag|ack)\b`)
+	cdCmd          = regexp.MustCompile(`^\s*cd(?:\s+(\S+))?\s*$`)
+	heredoc        = regexp.MustCompile(`<<-?\s*'?"?(\w+)'?"?`)
 )
 
 // Segments splits a shell command into the commands it runs: on newlines
@@ -194,8 +190,30 @@ func Segments(cmd string) []string {
 	return out
 }
 
-// Audit checks every tool call against the workspace. coreDir is the path of
-// blast-radius/core as the adopter saw it; workspace is the one tree the
+// Source is the code the adopter may run but not read: Dir is its path as
+// the adopter saw it, Rel its path inside the product checkout (blast-radius:
+// "core"), Ext the extension that makes a file source ("" for any file).
+type Source struct {
+	Dir, Rel, Ext string
+}
+
+// patterns are the two shell-text patterns for a source tree: a command
+// naming source, however spelt (core/<anything>.py, core/*.py, core/*),
+// and grep/rg output lines naming a source file ("core/exposure.py:12:...").
+func (s Source) patterns() (named, hit *regexp.Regexp) {
+	rel := regexp.QuoteMeta(filepath.ToSlash(filepath.Clean(s.Rel)))
+	ext := regexp.QuoteMeta(s.Ext)
+	file := `[^\s'"` + "`" + `;|&)(<>]*` + ext
+	if s.Ext == "" {
+		file = `[^\s'"` + "`" + `;|&)(<>]+`
+	}
+	named = regexp.MustCompile(`\b` + rel + `/(?:` + file + `|\*)`)
+	hit = regexp.MustCompile(`(?m)^(?:\./)?` + rel + `/[A-Za-z0-9_]+` + ext + `[:-]`)
+	return named, hit
+}
+
+// Audit checks every tool call against the workspace. src is the target's
+// source tree; workspace is the one tree the
 // adopter may touch; forbidden are path prefixes it must never touch (the
 // sibling repos, this repo).
 //
@@ -205,16 +223,18 @@ func Segments(cmd string) []string {
 // workspace and follows `cd` segments across tool calls, as Claude Code's
 // shell does; a `cd` the audit cannot resolve resets it to the workspace.
 //
-// A source read is a Read, Edit or Write of core/*.py; a Grep rooted at
-// core/ or at an ancestor whose result names a core file; or a shell
-// command that names core/ source (`core/x.py`, `core/*.py`, `core/*`,
-// including inside a Python one-liner) together with something that prints
-// it, or a search rooted above core/ whose output lines name a core file.
-// Running `python3 -m core.x` is allowed. This is a heuristic (ADR 0006).
-func (t *Transcript) Audit(coreDir, workspace string, forbidden []string) Audit {
+// A source read is a Read, Edit or Write of a source file; a Grep rooted at
+// the source tree or at an ancestor whose result names a source file; or a
+// shell command that names source (blast-radius: `core/x.py`, `core/*.py`,
+// `core/*`, including inside a Python one-liner) together with something
+// that prints it, or a search rooted above the tree whose output lines name
+// a source file. Running it (`python3 -m core.x`) is allowed. This is a
+// heuristic (ADR 0006).
+func (t *Transcript) Audit(src Source, workspace string, forbidden []string) Audit {
 	a := Audit{ToolCalls: len(t.ToolUses)}
 	ws := filepath.Clean(workspace)
-	core := filepath.Clean(coreDir)
+	core := filepath.Clean(src.Dir)
+	corePy, coreHit := src.patterns()
 	inside := func(p string) bool { return p == ws || strings.HasPrefix(p, ws+"/") }
 	underForbidden := func(p string) bool {
 		for _, fb := range forbidden {
@@ -289,7 +309,7 @@ func (t *Transcript) Audit(coreDir, workspace string, forbidden []string) Audit 
 				}
 				switch {
 				case u.Name == "Glob":
-				case strings.HasPrefix(r, core+"/") && strings.HasSuffix(r, ".py"):
+				case strings.HasPrefix(r, core+"/") && strings.HasSuffix(r, src.Ext):
 					a.SourceReads = append(a.SourceReads, desc)
 				case u.Name == "Grep" && (r == core || strings.HasPrefix(r, core+"/")):
 					a.SourceReads = append(a.SourceReads, desc)

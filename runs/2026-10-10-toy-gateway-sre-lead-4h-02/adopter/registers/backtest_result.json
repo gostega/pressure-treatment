@@ -1,0 +1,142 @@
+{
+  "passed": false,
+  "run_at": "2026-10-10T12:17:42.240384Z",
+  "tolerance": {
+    "max_ratio": 3.0,
+    "ranking_top_n": 3,
+    "min_incidents": 3,
+    "required_mechanisms": [
+      "single_hop",
+      "partial",
+      "shared_infrastructure"
+    ],
+    "declared_at": "2026-10-10T08:00:00Z",
+    "declared_by": "sre-lead"
+  },
+  "incidents": [
+    "inc-0001",
+    "inc-0002",
+    "inc-0003",
+    "inc-0004"
+  ],
+  "scores": [
+    {
+      "id": "inc-0001",
+      "impaired_service": "auth",
+      "mechanism": "partial",
+      "severity": 1.0,
+      "units_complete": false,
+      "actual_total_declared": true,
+      "predicted_total": 30414436.156249996,
+      "actual_total": 6700000.0,
+      "ratio": 4.5394680830223875,
+      "ranking_ok": true,
+      "predicted_top": [
+        "m-0005",
+        "m-0016",
+        "m-0026"
+      ],
+      "actual_top": [
+        "m-0005",
+        "m-0016",
+        "m-0026"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "passed": false,
+      "failures": [
+        "total off by 4.54x (predicted 30,414,436, actual 6,700,000, tolerance 3.0x)"
+      ]
+    },
+    {
+      "id": "inc-0002",
+      "impaired_service": "shared-cache",
+      "mechanism": "shared_infrastructure",
+      "severity": 1.0,
+      "units_complete": false,
+      "actual_total_declared": true,
+      "predicted_total": 51196369.6875,
+      "actual_total": 33000000.0,
+      "ratio": 1.5514051420454547,
+      "ranking_ok": true,
+      "predicted_top": [
+        "m-0005",
+        "m-0016",
+        "m-0026"
+      ],
+      "actual_top": [
+        "m-0005",
+        "m-0016",
+        "m-0026"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "inc-0003",
+      "impaired_service": "ledger",
+      "mechanism": "single_hop",
+      "severity": 1.0,
+      "units_complete": false,
+      "actual_total_declared": true,
+      "predicted_total": 29457786.25,
+      "actual_total": 23000000.0,
+      "ratio": 1.2807733152173912,
+      "ranking_ok": false,
+      "predicted_top": [
+        "m-0005",
+        "m-0016",
+        "m-0010"
+      ],
+      "actual_top": [
+        "m-0005",
+        "m-0016",
+        "m-0026"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "passed": false,
+      "failures": [
+        "top-3 by predicted ['m-0005', 'm-0016', 'm-0010'] != by actual ['m-0005', 'm-0016', 'm-0026'] (actuals partial: named units must be among the predicted worst-hit)"
+      ]
+    },
+    {
+      "id": "inc-0004",
+      "impaired_service": "scheme.network",
+      "mechanism": "boundary",
+      "severity": 0.25,
+      "units_complete": false,
+      "actual_total_declared": true,
+      "predicted_total": 11022460.75,
+      "actual_total": 830000.0,
+      "ratio": 13.280073192771084,
+      "ranking_ok": false,
+      "predicted_top": [
+        "m-0005",
+        "m-0016",
+        "m-0026"
+      ],
+      "actual_top": [
+        "m-0005",
+        "m-0016",
+        "m-0020"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "passed": false,
+      "failures": [
+        "total off by 13.28x (predicted 11,022,461, actual 830,000, tolerance 3.0x)",
+        "top-3 by predicted ['m-0005', 'm-0016', 'm-0026'] != by actual ['m-0005', 'm-0016', 'm-0020'] (actuals partial: named units must be among the predicted worst-hit)"
+      ]
+    }
+  ],
+  "failures": [
+    "inc-0001: total off by 4.54x (predicted 30,414,436, actual 6,700,000, tolerance 3.0x)",
+    "inc-0003: top-3 by predicted ['m-0005', 'm-0016', 'm-0010'] != by actual ['m-0005', 'm-0016', 'm-0026'] (actuals partial: named units must be among the predicted worst-hit)",
+    "inc-0004: total off by 13.28x (predicted 11,022,461, actual 830,000, tolerance 3.0x)",
+    "inc-0004: top-3 by predicted ['m-0005', 'm-0016', 'm-0026'] != by actual ['m-0005', 'm-0016', 'm-0020'] (actuals partial: named units must be among the predicted worst-hit)"
+  ],
+  "registers_fingerprint": "sha256:491d3e49158ecada4ec1549dcf00220c137d15caabcc761e7a6ca8297ead9c93"
+}

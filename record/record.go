@@ -29,21 +29,10 @@ type Company struct {
 	Artifacts       string `json:"artifacts"`
 }
 
-// Score is the harness's verdict over the adopter's registers against truth.
-type Score struct {
-	Passed    bool            `json:"passed"`
-	Incidents []ScoreIncident `json:"incidents"`
-	Skipped   []string        `json:"skipped,omitempty"`
-}
-
-type ScoreIncident struct {
-	ID                string   `json:"id"`
-	Mechanism         string   `json:"mechanism"`
-	Ratio             *float64 `json:"ratio"`
-	Passed            bool     `json:"passed"`
-	RankingOK         bool     `json:"ranking_ok"`
-	Missed            []string `json:"missed"`
-	DeclaredByAdopter bool     `json:"declared_by_adopter"`
+// Target is the product under test and the commit run against.
+type Target struct {
+	ID     string `json:"id"`
+	Commit string `json:"commit"`
 }
 
 // Record is one run.
@@ -51,7 +40,8 @@ type Record struct {
 	RunID                    string                  `json:"run_id"`
 	Persona                  string                  `json:"persona"`
 	Company                  Company                 `json:"company"`
-	BlastRadius              string                  `json:"blast_radius"`
+	Target                   *Target                 `json:"target,omitempty"`
+	BlastRadius              string                  `json:"blast_radius,omitempty"` // records before ADR 0007
 	Redactions               []stage.Redaction       `json:"redactions"`
 	ArtifactDegradations     []stage.Degradation     `json:"artifact_degradations"`
 	Backend                  string                  `json:"backend"`
@@ -72,8 +62,8 @@ type Record struct {
 	ToleranceWrittenAt       *time.Time              `json:"tolerance_written_at,omitempty"`
 	FirstBacktestAt          *time.Time              `json:"first_backtest_at,omitempty"`
 	ToleranceRewritten       bool                    `json:"tolerance_rewritten_after_backtest"`
-	Score                    *Score                  `json:"score"`
-	ScoreWorld               *Score                  `json:"score_world"`
+	Score                    json.RawMessage         `json:"score"`       // the target scorer's adopter object, or null
+	ScoreWorld               json.RawMessage         `json:"score_world"` // the same under the world's bar, or null
 	ScoreError               string                  `json:"score_error,omitempty"`
 	DerivedVsStatedFindings  *int                    `json:"derived_vs_stated_findings"`
 	Audit                    transcript.Audit        `json:"audit"`

@@ -127,11 +127,11 @@ func Tokens(text string) map[string]struct{} {
 }
 
 // Check builds the secret set from the bundle minus everything visible in the
-// staged inputs (workspace/blast-radius, workspace/company, prompt.md), then
+// staged inputs (workspace/<checkout>, workspace/company, prompt.md), then
 // scans workspace/out and the transcript. staged maps workspace-relative
 // paths to the sha256 recorded at stage time; a visible file that no longer
 // matches is reported and left out of the baseline.
-func Check(bundle, workspace, promptPath, transcriptPath string, staged map[string]string) (Report, error) {
+func Check(bundle, workspace, checkout, promptPath, transcriptPath string, staged map[string]string) (Report, error) {
 	var r Report
 	keyFiles, err := answerKey(bundle)
 	if err != nil {
@@ -156,7 +156,7 @@ func Check(bundle, workspace, promptPath, transcriptPath string, staged map[stri
 	if b, err := os.ReadFile(promptPath); err == nil {
 		addVisible(string(b))
 	}
-	for _, sub := range []string{"blast-radius", "company"} {
+	for _, sub := range []string{checkout, "company"} {
 		root := filepath.Join(workspace, sub)
 		err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() {

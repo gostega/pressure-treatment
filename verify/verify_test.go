@@ -28,7 +28,7 @@ func TestVerify(t *testing.T) {
 	tr := &transcript.Transcript{ToolUses: []transcript.ToolUse{
 		{Name: "Bash", Input: map[string]any{"command": "python3 -m core.derive_cli examples/acme-payments"}, T: started.Add(2 * time.Minute)},
 	}}
-	r := Verify(ws, tr, started)
+	r := Verify(blastRadius(t), ws, tr, started)
 	if r.Furthest != 4 {
 		t.Errorf("furthest = %d, want 4: %+v", r.Furthest, r.Stages)
 	}
