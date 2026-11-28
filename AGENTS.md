@@ -17,13 +17,17 @@ four issues (blast-radius #4–#7) were triaged and fixed in blast-radius
 and the degradation recorded), made the supaverse pin real, and tightened
 the audit, stage-8 verification and the record (ADR 0002 and 0006
 amendments). The sprite backend is written and has not been exercised.
-Run 02 (2026-11-13) used the same persona and company against blast-radius
-`8f4ec06`: stage 8 verified, backtest not passed for the adopter, four issues
-(blast-radius #13–#16) filed and fixed in `b418d80`. Staging needs the
+Three runs so far, same persona and company, one blast-radius commit each:
+run 01 (2026-10-09, `5073670`, #4–#7 fixed in `438c866`); run 02
+(2026-10-10, `438c866`, #11–#12, both closed); and a second run also
+suffixed `-02` (2026-11-13, `8f4ec06`, #13–#16 fixed in `b418d80`), made in
+a parallel session before the 2026-10-10 record was merged. Run ids are
+dates plus a counter and are never reused, so both keep their ids; read
+them by date. DESIGN.md compares 01 with 2026-10-10. Staging needs the
 supaverse checkout at the company's pinned commit (`ebbe298`); the checkout's
 main has moved to a regenerated 0.2.0 bundle, so stage from a detached
 worktree or re-pin the company. Next: run 03 against `b418d80`, or a second
-persona.
+persona that names the service being changed.
 
 ## Read in this order
 
