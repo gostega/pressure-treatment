@@ -1,0 +1,12 @@
+- Read blast-radius README and company README, 4 PIRs, platform-data exports, DESIGN.md bootstrap stages (stage 0-8).
+- Ran README example (validate, derive, exposure on acme-payments): all worked.
+- Copied company platform-data to out/registers; validate: 0 errors, warnings for missing incidents/tolerance, 2 metrics, auth edge note says 65% but no impact_factor.
+- derive_cli: 5 of 6 internal services tier 1; auth, ledger, shared-cache under-ranked vs stated framework; usage map only covers api-edge and reporting.
+- Wrote incidents.json from the 4 PIRs (totals + 3 worst-hit named, units_complete false; inc-0004 boundary/reference severity 0.25), and declared backtest_tolerance.json before running the backtest.
+- Added router->scheme.network edge (discovered from PIR inc-0004), per README.
+- First backtest: inc-0001 6.05x, fails (auth edge factor defaulted to 1.0).
+- calibrate_cli on inc-0001 'api-edge->auth': factor 0.1652; applied, marked inc-0001 used_for_calibration.
+- Re-ran backtest: 0001 1.00x (calibration), 0002 1.97x, 0003 1.28x, 0004 13.28x reference. Overall FAIL: only 2 validation incidents (need 3) and none exercise 'partial'.
+- Tried prospective on ledger: refused (rc=3), reason matches the backtest failure. Did not loosen tolerance.
+- Ran retrospective 1h windows on core services for an indicative non-gated figure.
+- Wrote 2 issues and report.
