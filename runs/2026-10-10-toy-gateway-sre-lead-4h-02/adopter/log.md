@@ -1,0 +1,12 @@
+# log
+- Read blast-radius README, docs/DESIGN.md, company README: understood the registers, backtest gate, bootstrap stages.
+- Read company PIRs and platform-data exports (services, deps, usage, volume head, tiers, processes).
+- Ran README examples on examples/acme-payments (validate, derive, exposure): all worked.
+- Copied company exports to out/registers/; noted the exports had no incidents.json or backtest_tolerance.json.
+- Added impact_factor 0.75 to api-edge->auth and api-edge->shared-cache (PIR shares, asserted); added router->scheme.network edge (PIR inc-0004 saw router impaired).
+- Wrote incidents.json from the 4 PIRs (metric attempted_value_minor_units, units_complete false) and a backtest_tolerance.json (3x, top-3) before running the backtest.
+- validate_cli on out/registers: 0 errors, 1 warning (two metrics, name one).
+- derive_cli: 6 of 7 services tier 1; 4 under-ranked (auth, ledger, scheme.network, shared-cache).
+- backtest_cli: FAILED. inc-0001 4.54x, inc-0003 ranking wrong (near-tie), inc-0004 13.28x; inc-0002 passes. Wrote backtest_result.json.
+- exposure_cli --prospective for ledger: refused, gate locked. Stopped here, no tuning.
+- Wrote issues 01, 02 and report.md.

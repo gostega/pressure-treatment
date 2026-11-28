@@ -33,7 +33,7 @@ func TestParseAndAudit(t *testing.T) {
 	if tr.Finished.Sub(tr.Started).Minutes() != 1 {
 		t.Errorf("duration = %v", tr.Finished.Sub(tr.Started))
 	}
-	a := tr.Audit("/ws/blast-radius/core", "/home/user/pressure-treatment/runs/x/workspace", []string{"/home/user/supaverse", "/home/user/pressure-treatment"})
+	a := tr.Audit(Source{Dir: "/ws/blast-radius/core", Rel: "core", Ext: ".py"}, "/home/user/pressure-treatment/runs/x/workspace", []string{"/home/user/supaverse", "/home/user/pressure-treatment"})
 	if a.ToolCalls != 3 || a.Failed != 1 || len(a.SourceReads) != 1 || len(a.Escapes) != 1 || a.ShellCommands != 4 {
 		t.Errorf("audit = %+v", a)
 	}

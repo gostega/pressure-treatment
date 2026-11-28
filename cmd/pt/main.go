@@ -1,20 +1,24 @@
 // pt is the pressure-treatment runner.
 //
-//	pt stage  --persona personas/X.yaml --company companies/Y --blast-radius ../blast-radius --commit C --supaverse ../supaverse --run runs/ID [--backend local|sprite]
+//	pt stage  --persona personas/X.yaml --company companies/Y --target T --repo ../T --commit C --supaverse ../supaverse --run runs/ID [--backend local|sprite]
 //	pt run    --run runs/ID [--backend local|sprite] [--budget-usd N] [--model M] [--keep]
 //	pt check  --run runs/ID --supaverse ../supaverse
-//	pt score  --run runs/ID --supaverse ../supaverse [--blast-radius REPO]
-//	pt record --run runs/ID --supaverse ../supaverse [--blast-radius REPO] [--no-score] [--force] [--notes "..."]
+//	pt score  --run runs/ID --supaverse ../supaverse [--harness REPO]
+//	pt record --run runs/ID --supaverse ../supaverse [--harness REPO] [--no-score] [--force] [--notes "..."]
+//
+// A target is the product under test, targets/<id>/target.yaml (ADR 0007).
+// `--blast-radius REPO` is shorthand for `--target blast-radius --repo REPO`.
 //
 // stage builds the workspace and prompt; run runs the adopter; check audits
-// the transcript and looks for answer-key leaks; score runs the harness over
-// the adopter's registers; record does check, score when possible, and
-// writes record.json plus a copy of the adopter's deliverables.
+// the transcript and looks for answer-key leaks; score runs the target's
+// scorer over the adopter's work; record does check, score when possible,
+// and writes record.json plus a copy of the adopter's deliverables.
 package main
 
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -33,6 +37,7 @@ import (
 	"github.com/gostega/pressure-treatment/runner"
 	"github.com/gostega/pressure-treatment/score"
 	"github.com/gostega/pressure-treatment/stage"
+	"github.com/gostega/pressure-treatment/target"
 	"github.com/gostega/pressure-treatment/transcript"
 	"github.com/gostega/pressure-treatment/verify"
 )
@@ -69,11 +74,12 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `usage: pt <stage|run|check|score|record> [flags]
 
-  stage   --persona F --company DIR --blast-radius REPO --commit C --supaverse REPO --run DIR [--backend local|sprite]
+  stage   --persona F --company DIR --target ID --repo REPO --commit C --supaverse REPO --run DIR [--backend local|sprite]
+          (--blast-radius REPO is --target blast-radius --repo REPO)
   run     --run DIR [--backend local|sprite] [--budget-usd N] [--model M] [--keep]
   check   --run DIR --supaverse REPO
-  score   --run DIR --supaverse REPO [--blast-radius REPO]
-  record  --run DIR --supaverse REPO [--blast-radius REPO] [--no-score] [--force] [--notes S]
+  score   --run DIR --supaverse REPO [--harness REPO]
+  record  --run DIR --supaverse REPO [--harness REPO] [--no-score] [--force] [--notes S]
 `)
 }
 
@@ -93,14 +99,26 @@ func cmdStage(args []string) error {
 	fs := flag.NewFlagSet("stage", flag.ExitOnError)
 	personaPath := fs.String("persona", "", "persona file")
 	companyDir := fs.String("company", "", "company directory")
-	br := fs.String("blast-radius", "", "blast-radius checkout")
-	commit := fs.String("commit", "", "blast-radius commit-ish")
+	targetID := fs.String("target", "", "target id: targets/<id>/target.yaml")
+	repo := fs.String("repo", "", "the target's git checkout")
+	br := fs.String("blast-radius", "", "shorthand for --target blast-radius --repo REPO")
+	commit := fs.String("commit", "", "the target's commit-ish")
 	sv := fs.String("supaverse", "", "supaverse checkout")
 	runDir := fs.String("run", "", "run directory to create")
 	backend := fs.String("backend", "local", "backend the prompt's paths are rendered for")
 	fs.Parse(args)
-	if *personaPath == "" || *companyDir == "" || *br == "" || *commit == "" || *sv == "" || *runDir == "" {
-		return fmt.Errorf("stage: --persona, --company, --blast-radius, --commit, --supaverse and --run are required")
+	if *br != "" {
+		if *targetID != "" && *targetID != "blast-radius" || *repo != "" {
+			return fmt.Errorf("stage: --blast-radius is shorthand for --target blast-radius --repo; give one or the other")
+		}
+		*targetID, *repo = "blast-radius", *br
+	}
+	if *personaPath == "" || *companyDir == "" || *targetID == "" || *repo == "" || *commit == "" || *sv == "" || *runDir == "" {
+		return fmt.Errorf("stage: --persona, --company, --target, --repo, --commit, --supaverse and --run are required")
+	}
+	tg, err := target.LoadID(root(), *targetID)
+	if err != nil {
+		return err
 	}
 	p, err := persona.Load(*personaPath)
 	if err != nil {
@@ -116,7 +134,7 @@ func cmdStage(args []string) error {
 	}
 	m, err := stage.Stage(stage.Options{
 		RunID: filepath.Base(abs), Persona: p, Company: c,
-		BlastRadius: *br, Commit: *commit, Supaverse: *sv, RunDir: abs,
+		Target: tg, Repo: *repo, Commit: *commit, Supaverse: *sv, RunDir: abs,
 	})
 	if err != nil {
 		return err
@@ -125,12 +143,12 @@ func cmdStage(args []string) error {
 	if *backend == "sprite" {
 		ws = runner.RemoteWorkspace(abs)
 	}
-	path, err := prompt.Write(abs, filepath.Join(root(), "templates", "adopter-prompt.md"), p, c, m, ws)
+	path, err := prompt.Write(abs, filepath.Join(root(), "templates", "adopter-prompt.md"), p, c, tg, m, ws)
 	if err != nil {
 		return err
 	}
-	fmt.Printf("staged %s\n  blast-radius %s (redacted: %d paths)\n  company %s (%s artifacts)\n  workspace %s\n  prompt %s\n",
-		m.RunID, m.BlastRadius[:12], len(m.Redactions), c.ID, c.Artifacts, m.Workspace, path)
+	fmt.Printf("staged %s\n  %s %s (redacted: %d paths)\n  company %s (%s artifacts)\n  workspace %s\n  prompt %s\n",
+		m.RunID, tg.ID, m.TargetCommit[:12], len(m.Redactions), c.ID, c.Artifacts, m.Workspace, path)
 	return nil
 }
 
@@ -174,22 +192,50 @@ func cmdRun(args []string) error {
 	return err
 }
 
-func loadRun(runDir, supaverse string) (string, stage.Manifest, company.Company, error) {
-	abs, _ := filepath.Abs(runDir)
-	m, err := stage.ReadManifest(abs)
-	if err != nil {
-		return abs, m, company.Company{}, fmt.Errorf("not staged: %w", err)
-	}
-	c, err := company.Load(filepath.Join(root(), "companies", m.Company, "company.yaml"))
-	if err != nil {
-		return abs, m, c, err
-	}
-	return abs, m, c, nil
+// staged is a run as pt stage left it.
+type staged struct {
+	dir     string
+	m       stage.Manifest
+	company company.Company
+	target  target.Target
 }
 
-func check(abs string, m stage.Manifest, c company.Company, supaverse string) (*transcript.Transcript, transcript.Audit, leak.Report, error) {
+func loadRun(runDir string) (staged, error) {
+	var r staged
+	r.dir, _ = filepath.Abs(runDir)
+	m, err := stage.ReadManifest(r.dir)
+	if err != nil {
+		return r, fmt.Errorf("not staged: %w", err)
+	}
+	r.m = m
+	if r.company, err = company.Load(filepath.Join(root(), "companies", m.Company, "company.yaml")); err != nil {
+		return r, err
+	}
+	if r.target, err = target.LoadID(root(), m.Target); err != nil {
+		return r, err
+	}
+	return r, nil
+}
+
+// checkout is the target's checkout as the adopter saw it.
+func (r staged) checkout() string { return filepath.Join(r.m.Workspace, r.target.Checkout) }
+
+// workDir is the adopter's directory the scorer reads: the register
+// directory verification found, or out/ for a target without a marker.
+func (r staged) workDir(v verify.Result) string {
+	if v.RegistersDir != "" {
+		return filepath.Join(r.m.Workspace, v.RegistersDir)
+	}
+	if r.target.RegistersMarker == "" {
+		return filepath.Join(r.m.Workspace, "out")
+	}
+	return ""
+}
+
+func check(run staged, supaverse string) (*transcript.Transcript, transcript.Audit, leak.Report, error) {
 	var t *transcript.Transcript
 	var a transcript.Audit
+	abs, m, tg := run.dir, run.m, run.target
 	tp := filepath.Join(abs, "transcript.jsonl")
 	if _, err := os.Stat(tp); err == nil {
 		t, err = transcript.Parse(tp)
@@ -197,11 +243,17 @@ func check(abs string, m stage.Manifest, c company.Company, supaverse string) (*
 			return nil, a, leak.Report{}, err
 		}
 		// Everything of ours but the workspace: this repo (the run directory
-		// included), supaverse, and wherever blast-radius was staged from.
-		forbidden := []string{root(), filepath.Clean(supaverse), filepath.Join(filepath.Dir(root()), "blast-radius")}
-		a = t.Audit(filepath.Join(m.Workspace, "blast-radius", "core"), m.Workspace, forbidden)
+		// included), supaverse, and wherever the target was staged from
+		// (manifests from before ADR 0007 do not say: the sibling checkout).
+		repo := m.TargetRepo
+		if repo == "" {
+			repo = filepath.Join(filepath.Dir(root()), tg.Checkout)
+		}
+		forbidden := []string{root(), filepath.Clean(supaverse), repo}
+		src := transcript.Source{Dir: filepath.Join(run.checkout(), tg.Source.Dir), Rel: tg.Source.Dir, Ext: tg.Source.Ext}
+		a = t.Audit(src, m.Workspace, forbidden)
 	}
-	r, err := leak.Check(c.BundlePath(supaverse), m.Workspace, filepath.Join(abs, "prompt.md"), tp, m.Files)
+	r, err := leak.Check(run.company.BundlePath(supaverse), m.Workspace, tg.Checkout, filepath.Join(abs, "prompt.md"), tp, m.Files)
 	return t, a, r, err
 }
 
@@ -230,11 +282,11 @@ func cmdCheck(args []string) error {
 	if *runDir == "" || *sv == "" {
 		return fmt.Errorf("check: --run and --supaverse are required")
 	}
-	abs, m, c, err := loadRun(*runDir, *sv)
+	run, err := loadRun(*runDir)
 	if err != nil {
 		return err
 	}
-	_, a, r, err := check(abs, m, c, *sv)
+	_, a, r, err := check(run, *sv)
 	if err != nil {
 		return err
 	}
@@ -249,20 +301,21 @@ func cmdScore(args []string) error {
 	fs := flag.NewFlagSet("score", flag.ExitOnError)
 	runDir := fs.String("run", "", "run directory")
 	sv := fs.String("supaverse", "", "supaverse checkout")
-	br := fs.String("blast-radius", "", "harness to score with; default the staged checkout, which is the commit under test")
+	h := harnessFlag(fs)
 	fs.Parse(args)
 	if *runDir == "" || *sv == "" {
 		return fmt.Errorf("score: --run and --supaverse are required")
 	}
-	abs, m, c, err := loadRun(*runDir, *sv)
+	run, err := loadRun(*runDir)
 	if err != nil {
 		return err
 	}
-	v := verify.Verify(m.Workspace, nil, time.Time{})
-	if v.RegistersDir == "" {
+	v := verify.Verify(run.target, run.m.Workspace, nil, time.Time{})
+	work := run.workDir(v)
+	if work == "" {
 		return fmt.Errorf("no register directory under out/; nothing to score")
 	}
-	s, err := score.Run(abs, harness(*br, m), c.BundlePath(*sv), filepath.Join(m.Workspace, v.RegistersDir))
+	s, err := score.Run(run.dir, run.target, h.get(run), run.company.BundlePath(*sv), work)
 	if err != nil {
 		return err
 	}
@@ -289,7 +342,7 @@ func cmdRecord(args []string) error {
 	fs := flag.NewFlagSet("record", flag.ExitOnError)
 	runDir := fs.String("run", "", "run directory")
 	sv := fs.String("supaverse", "", "supaverse checkout")
-	br := fs.String("blast-radius", "", "harness to score with; default the staged checkout")
+	h := harnessFlag(fs)
 	noScore := fs.Bool("no-score", false, "skip scoring")
 	force := fs.Bool("force", false, "copy the adopter's deliverables into adopter/ even when the audit or leak check needs review")
 	notes := fs.String("notes", "", "operator notes")
@@ -297,10 +350,11 @@ func cmdRecord(args []string) error {
 	if *runDir == "" || *sv == "" {
 		return fmt.Errorf("record: --run and --supaverse are required")
 	}
-	abs, m, c, err := loadRun(*runDir, *sv)
+	run, err := loadRun(*runDir)
 	if err != nil {
 		return err
 	}
+	abs, m, c := run.dir, run.m, run.company
 	p, err := persona.Load(filepath.Join(root(), "personas", m.Persona+".yaml"))
 	if err != nil {
 		return err
@@ -309,17 +363,19 @@ func cmdRecord(args []string) error {
 	if err != nil {
 		return fmt.Errorf("no run.json; has the run finished? %w", err)
 	}
-	t, a, lk, err := check(abs, m, c, *sv)
+	t, a, lk, err := check(run, *sv)
 	if err != nil {
 		return err
 	}
-	v := verify.Verify(m.Workspace, t, res.Started)
+	v := verify.Verify(run.target, m.Workspace, t, res.Started)
 	var s *score.Scores
 	scoreErr := ""
-	if !*noScore && v.RegistersDir != "" {
-		s, err = score.Run(abs, harness(*br, m), c.BundlePath(*sv), filepath.Join(m.Workspace, v.RegistersDir))
+	if work := run.workDir(v); !*noScore && work != "" {
+		s, err = score.Run(abs, run.target, h.get(run), c.BundlePath(*sv), work)
 		if err != nil {
-			scoreErr = err.Error()
+			if !errors.Is(err, score.ErrNoScorer) {
+				scoreErr = err.Error()
+			}
 			s = nil
 		}
 	}
@@ -329,8 +385,8 @@ func cmdRecord(args []string) error {
 	}
 	r := record.Record{
 		RunID: m.RunID, Persona: m.Persona,
-		Company:     record.Company{ID: c.ID, World: c.World, Seed: c.Seed, Supaverse: c.SupaverseVersion, SupaverseCommit: svSha, Artifacts: string(c.Artifacts)},
-		BlastRadius: m.BlastRadius, Redactions: m.Redactions, ArtifactDegradations: m.ArtifactDegradations,
+		Company: record.Company{ID: c.ID, World: c.World, Seed: c.Seed, Supaverse: c.SupaverseVersion, SupaverseCommit: svSha, Artifacts: string(c.Artifacts)},
+		Target:  &record.Target{ID: m.Target, Commit: m.TargetCommit}, Redactions: m.Redactions, ArtifactDegradations: m.ArtifactDegradations,
 		Backend: res.Backend, Enforcement: res.Enforcement, Home: res.Home, Model: modelOf(t),
 		Started: res.Started, Finished: res.Finished,
 		WallMinutes: float64(int(res.Finished.Sub(res.Started).Minutes()*10)) / 10,
@@ -357,7 +413,7 @@ func cmdRecord(args []string) error {
 		fmt.Printf("score: %s\n", scoreErr)
 	}
 	fmt.Printf("stages: furthest %d; claimed %q\n", v.Furthest, v.Claimed)
-	for i, n := range verify.Names {
+	for i, n := range v.Names() {
 		st := v.Stages[n]
 		mark := " "
 		if st.Reached {
@@ -376,14 +432,26 @@ func cmdRecord(args []string) error {
 	return nil
 }
 
-// harness is the blast-radius checkout whose core/ scores the run: the
-// staged one unless overridden, so the harness version matches the commit
-// under test.
-func harness(flag string, m stage.Manifest) string {
-	if flag != "" {
-		return flag
+// harness is the target checkout the scorer runs against: the staged one
+// unless overridden, so the harness version matches the commit under test.
+// --blast-radius is kept as an alias from before ADR 0007.
+type harness struct{ flag, alias *string }
+
+func harnessFlag(fs *flag.FlagSet) harness {
+	return harness{
+		flag:  fs.String("harness", "", "checkout to score with; default the staged checkout, which is the commit under test"),
+		alias: fs.String("blast-radius", "", "alias for --harness"),
 	}
-	return filepath.Join(m.Workspace, "blast-radius")
+}
+
+func (h harness) get(run staged) string {
+	if *h.flag != "" {
+		return *h.flag
+	}
+	if *h.alias != "" {
+		return *h.alias
+	}
+	return run.checkout()
 }
 
 func modelOf(t *transcript.Transcript) string {

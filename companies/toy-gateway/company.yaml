@@ -9,6 +9,9 @@ supaverse_version: 0.1.1
 supaverse_commit: ebbe298
 bundle: bundles/toy-gateway
 artifacts: stopgap
+# The stopgap hands over blast-radius register files, so this company only
+# fits that target (ADR 0007).
+target: blast-radius
 exposure_unit_word: merchant
 provides:
   - platform data exports

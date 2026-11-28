@@ -53,7 +53,7 @@ func TestCheck(t *testing.T) {
 	prompt := filepath.Join(dir, "run", "prompt.md")
 	must(t, os.WriteFile(prompt, []byte("seed `20261008`"), 0o644))
 
-	r, err := Check(bundle, ws, prompt, "", staged)
+	r, err := Check(bundle, ws, "blast-radius", prompt, "", staged)
 	must(t, err)
 	if len(r.Modified) != 1 || r.Modified[0] != "company/platform-data/x.json" {
 		t.Errorf("modified = %v", r.Modified)

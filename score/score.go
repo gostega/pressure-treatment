@@ -1,11 +1,15 @@
-// Package score runs blast-radius's harness over the adopter's registers
-// against the bundle's truth. The adopter never saw the truth; the runner
-// computes the score (DESIGN.md, The run record). The product's harness is
-// the single scorer, invoked through score.py with the product on the path.
+// Package score runs the target's scorer over the adopter's work against
+// the bundle's truth. The adopter never saw the truth; the runner computes
+// the score (DESIGN.md, The run record). The scorer is the target's own
+// command (ADR 0007); for blast-radius it is targets/blast-radius/score.py,
+// which runs the product's harness at the commit under test.
+//
+// A scorer prints one JSON object, {"adopter": {...}, "world": {...} or
+// null}, or {"error": "..."}. Each score object carries at least a boolean
+// "passed"; the rest is the target's own shape and is recorded as it is.
 package score
 
 import (
-	_ "embed"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -13,36 +17,37 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gostega/pressure-treatment/record"
+	"github.com/gostega/pressure-treatment/target"
 )
 
-//go:embed score.py
-var scorePy []byte
-
-// Scores is the adopter's registers under their own tolerance and, when the
+// Scores is the adopter's work under their own declared bar and, when the
 // bundle carries one, under the world's.
 type Scores struct {
-	Adopter *record.Score `json:"adopter"`
-	World   *record.Score `json:"world"`
+	Adopter json.RawMessage `json:"adopter"`
+	World   json.RawMessage `json:"world"`
 }
 
-// Run scores registersDir (the adopter's) and writes <run>/score.json plus
-// the materialised harness directories under <run>/score/.
-func Run(runDir, blastRadius, bundle, registersDir string) (*Scores, error) {
+// ErrNoScorer is returned for a target scored on stages alone.
+var ErrNoScorer = fmt.Errorf("target has no scorer")
+
+// Run scores registersDir (the adopter's) with checkout as the harness and
+// writes <run>/score.json; the scorer's scratch output goes under
+// <run>/score/.
+func Run(runDir string, tg target.Target, checkout, bundle, registersDir string) (*Scores, error) {
+	if len(tg.Scorer) == 0 {
+		return nil, ErrNoScorer
+	}
 	dir := filepath.Join(runDir, "score")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
-	script := filepath.Join(dir, "score.py")
-	if err := os.WriteFile(script, scorePy, 0o644); err != nil {
-		return nil, err
-	}
-	cmd := exec.Command("python3", "-I", script, blastRadius, bundle, registersDir, filepath.Join(dir, "registers"))
+	args := tg.ScorerArgs(checkout, bundle, registersDir, filepath.Join(dir, "registers"))
+	cmd := exec.Command(args[0], args[1:]...)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil && len(out) == 0 {
-		return nil, fmt.Errorf("score.py: %w: %s", err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("%s: %w: %s", filepath.Base(args[0]), err, strings.TrimSpace(stderr.String()))
 	}
 	var probe struct {
 		Error string `json:"error"`
@@ -52,10 +57,24 @@ func Run(runDir, blastRadius, bundle, registersDir string) (*Scores, error) {
 	}
 	var s Scores
 	if err := json.Unmarshal(out, &s); err != nil {
-		return nil, fmt.Errorf("score.py output: %w: %s", err, string(out))
+		return nil, fmt.Errorf("scorer output: %w: %s", err, string(out))
 	}
-	if s.Adopter == nil {
-		return nil, fmt.Errorf("score.py output has no adopter score: %s", string(out))
+	if len(s.Adopter) == 0 || string(s.Adopter) == "null" {
+		return nil, fmt.Errorf("scorer output has no adopter score: %s", string(out))
+	}
+	for _, v := range []json.RawMessage{s.Adopter, s.World} {
+		if len(v) == 0 || string(v) == "null" {
+			continue
+		}
+		var p struct {
+			Passed *bool `json:"passed"`
+		}
+		if json.Unmarshal(v, &p) != nil || p.Passed == nil {
+			return nil, fmt.Errorf("scorer output: a score without a boolean passed: %s", string(v))
+		}
+	}
+	if len(s.World) == 0 {
+		s.World = json.RawMessage("null")
 	}
 	b, _ := json.MarshalIndent(s, "", "  ")
 	return &s, os.WriteFile(filepath.Join(runDir, "score.json"), append(b, '\n'), 0o644)
