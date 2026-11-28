@@ -5,7 +5,7 @@ import "testing"
 // The five cases from the review of PR 1: each must be caught.
 func TestAuditReviewCases(t *testing.T) {
 	ws := "/runs/2026-x/workspace"
-	core := ws + "/blast-radius/core"
+	core := Source{Dir: ws + "/blast-radius/core", Rel: "core", Ext: ".py"}
 	forbidden := []string{"/runs", "/home/user/supaverse"}
 	cases := []struct {
 		name   string
@@ -30,5 +30,17 @@ func TestAuditReviewCases(t *testing.T) {
 		if (len(a.Escapes) > 0) != c.escape || (len(a.SourceReads) > 0) != c.source {
 			t.Errorf("%s: escapes=%v source=%v, want escape=%v source=%v", c.name, a.Escapes, a.SourceReads, c.escape, c.source)
 		}
+	}
+}
+
+// The patterns built for blast-radius are the ones the audit used before
+// targets existed, character for character.
+func TestSourcePatternsUnchanged(t *testing.T) {
+	named, hit := Source{Rel: "core", Ext: ".py"}.patterns()
+	if want := `\bcore/(?:[^\s'"` + "`" + `;|&)(<>]*\.py|\*)`; named.String() != want {
+		t.Errorf("named = %s, want %s", named, want)
+	}
+	if want := `(?m)^(?:\./)?core/[A-Za-z0-9_]+\.py[:-]`; hit.String() != want {
+		t.Errorf("hit = %s, want %s", hit, want)
 	}
 }

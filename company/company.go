@@ -38,6 +38,11 @@ type Company struct {
 	Brief            string    `yaml:"brief"`
 	ExposureUnitWord string    `yaml:"exposure_unit_word"`
 
+	// Target is the product this company's artifacts are built for, when
+	// they are built for one (the stopgap hands over blast-radius's register
+	// files). The stager refuses any other target. Empty: any target.
+	Target string `yaml:"target"`
+
 	// Provides names the artifact classes the company actually has, in the
 	// persona's access vocabulary. A persona's access is intersected with it
 	// so the prompt never promises a document that is not there.

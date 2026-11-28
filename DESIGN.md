@@ -26,6 +26,16 @@ path works for someone who didn't write it.
 - This repo depends on both at pinned versions. Three repos make each pin
   explicit: product, world, field test.
 
+## Targets
+
+blast-radius is the first **target**, not the only one. Everything the
+runner knows about the product under test is in `targets/<id>/target.yaml`:
+the checkout's name, the source the adopter may run but not read, what is
+redacted and why, the stages with the evidence for each, a preregistration
+check, the scorer command, and where issues go (ADR 0007). The rest of this
+document describes the loop with blast-radius as the example; read
+"blast-radius" as "the target" wherever the loop is concerned.
+
 ## Vocabulary
 
 | Term | Meaning |
@@ -312,7 +322,8 @@ in a session that had not seen this record, and its notes say
 
 ```
 cmd/pt/        the runner CLI
-persona/ company/ stage/ prompt/ runner/ transcript/ leak/ verify/ record/ score/
+persona/ company/ target/ stage/ prompt/ runner/ transcript/ leak/ verify/ record/ score/
+targets/       one directory per product under test: target.yaml (+ its scorer)
 personas/      one YAML per persona
 companies/     one directory per company: company.yaml
 templates/     adopter-prompt.md, fieldtest-issue.md (canonical), run-record.schema.json

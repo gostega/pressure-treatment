@@ -8,6 +8,7 @@ import (
 
 	"github.com/gostega/pressure-treatment/company"
 	"github.com/gostega/pressure-treatment/persona"
+	"github.com/gostega/pressure-treatment/target"
 )
 
 func TestRound2(t *testing.T) {
@@ -37,8 +38,12 @@ func TestStageToyGateway(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	tg, err := target.Load("../targets/blast-radius/target.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
 	run := filepath.Join(t.TempDir(), "2026-01-01-test-01")
-	m, err := Stage(Options{RunID: "2026-01-01-test-01", Persona: p, Company: c, BlastRadius: br, Commit: "HEAD", Supaverse: sv, RunDir: run})
+	m, err := Stage(Options{RunID: "2026-01-01-test-01", Persona: p, Company: c, Target: tg, Repo: br, Commit: "HEAD", Supaverse: sv, RunDir: run})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,5 +63,16 @@ func TestStageToyGateway(t *testing.T) {
 	}
 	if len(m.Access) == 0 || len(m.Unavailable) == 0 {
 		t.Errorf("access = %v, unavailable = %v", m.Access, m.Unavailable)
+	}
+}
+
+// Manifests staged before targets existed read as blast-radius.
+func TestReadOldManifest(t *testing.T) {
+	m, err := ReadManifest("../runs/2026-11-13-toy-gateway-sre-lead-4h-02")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Target != "blast-radius" || len(m.TargetCommit) != 40 || m.BlastRadius != "" || len(m.Redactions) != 2 {
+		t.Errorf("target=%q commit=%q legacy=%q redactions=%d", m.Target, m.TargetCommit, m.BlastRadius, len(m.Redactions))
 	}
 }

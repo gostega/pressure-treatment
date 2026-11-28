@@ -1,0 +1,81 @@
+# The first target: blast-radius, the product pressure-treatment was built
+# to field-test. Everything the runner knows about the product under test is
+# here (ADR 0007); the runner's Go code knows nothing about blast-radius.
+id: blast-radius
+name: blast-radius
+
+# The adopter may run the source, never read it. The audit counts reads of
+# <checkout>/core/*.py; one is an invalidation.
+source:
+  dir: core
+  ext: .py
+
+# Removed from the adopter's checkout, recorded in the manifest and the run
+# record because the adopter's view differs from the commit by exactly this.
+redact:
+  - path: examples/bundles
+    reason: "vendored supaverse bundle: carries registers/ and truth/ for the company's world"
+  - path: tests/test_bundle.py
+    reason: "asserts against the redacted bundle; would fail for a reason that is not the product's"
+redaction_note: "The checkout omits `examples/bundles/` and its test; treat anything that depends on them as unavailable."
+
+# Where the adopter finds the stage names it reports its last line against.
+stage_table: the bootstrap table in docs/DESIGN.md
+
+# The adopter's register directory is the first directory under out/ that
+# holds this file.
+registers_marker: services.json
+
+# blast-radius's bootstrap stages 0–8 (docs/DESIGN.md there), each verified
+# from an artefact, never from the adopter's report.
+stages:
+  - name: clone_and_run_example
+    command: [examples/acme-payments, "core."]
+  - name: vocabulary_declared
+    implied_by: [usage_mapped, volume_wired]
+    evidence: "implicit: usage or volume register names the unit and metric"
+  - name: severity_imported
+    files: [critical_processes.json, stated_service_tiers.json]
+  - name: services_and_edges
+    files: [services.json, service_dependencies.json]
+  - name: usage_mapped
+    files: [exposure_unit_usage.json]
+  - name: volume_wired
+    files: [exposure_unit_volume.json]
+  - name: incidents_found
+    files: [incidents.json]
+  - name: tolerance_declared
+    files: [backtest_tolerance.json]
+  - name: backtest_run
+    result:
+      file: backtest_result.json
+      passed: passed
+      # The harness's own list, in its order (core/backtest.py): everything
+      # the engine reads plus its two inputs.
+      fingerprint:
+        field: registers_fingerprint
+        files:
+          - services.json
+          - service_dependencies.json
+          - critical_processes.json
+          - stated_service_tiers.json
+          - exposure_unit_usage.json
+          - exposure_unit_volume.json
+          - incidents.json
+          - backtest_tolerance.json
+
+# Declared before the first check, never rewritten after: the rubric's
+# "declared before, not tuned after", read from the transcript.
+preregistration:
+  file: backtest_tolerance.json
+  run: '\bbacktest_cli\b|\bbundle_cli\b|run_backtest\('
+
+# The product's own harness at the commit under test scores the adopter's
+# registers against the bundle's truth. Placeholders: {target} this
+# directory, {checkout} the harness checkout, {bundle} the company's bundle,
+# {registers} the adopter's register directory, {out} a scratch directory.
+scorer: [python3, -I, "{target}/score.py", "{checkout}", "{bundle}", "{registers}", "{out}"]
+
+issues:
+  repo: gostega/blast-radius
+  label: fieldtest
