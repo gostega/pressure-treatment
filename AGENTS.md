@@ -22,8 +22,14 @@ Run 02 (2026-11-13) used the same persona and company against blast-radius
 (blast-radius #13–#16) filed and fixed in `b418d80`. Staging needs the
 supaverse checkout at the company's pinned commit (`ebbe298`); the checkout's
 main has moved to a regenerated 0.2.0 bundle, so stage from a detached
-worktree or re-pin the company. Next: run 03 against `b418d80`, or a second
-persona.
+worktree or re-pin the company. Run 03 (2026-11-28), same persona and
+company against `b418d80`: stage 8 verified, all four run-02 fixes used, the
+backtest still not passed, now because the company's only `partial` incident
+went to calibration. Two issues (blast-radius #17–#18) filed and fixed in
+`cd26da5`. Issues per run have gone 4, 4, 2, and what blocks this persona now
+is the company's four reviews rather than the written path. Next: a second
+persona, or a company with a second soft-edge incident, rather than run 04 on
+the same pair.
 
 ## Read in this order
 
