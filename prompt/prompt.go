@@ -24,7 +24,7 @@ type Fields struct {
 	ActionBudget                                                      int
 	Product, ProductPath, SourceDir, RedactionNote, StageTable        string
 	Commit, ArtifactsPath, OutPath, WorkspacePath                     string
-	World, SupaverseVersion                                           string
+	CompanyID, World, SupaverseVersion                                string
 	Seed                                                              int64
 }
 
@@ -43,7 +43,7 @@ func Render(templatePath string, p persona.Persona, c company.Company, tg target
 		Product:      tg.Name, ProductPath: filepath.Join(workspace, tg.Checkout), SourceDir: filepath.ToSlash(filepath.Clean(tg.Source.Dir)),
 		RedactionNote: oneLine(tg.RedactionNote), StageTable: tg.StageTable, Commit: m.TargetCommit,
 		ArtifactsPath: filepath.Join(workspace, "company"), OutPath: filepath.Join(workspace, "out"),
-		WorkspacePath: workspace, World: c.World, SupaverseVersion: c.SupaverseVersion, Seed: c.Seed,
+		WorkspacePath: workspace, CompanyID: c.ID, World: c.World, SupaverseVersion: c.SupaverseVersion, Seed: c.Seed,
 	}
 	var buf bytes.Buffer
 	if err := t.Execute(&buf, f); err != nil {

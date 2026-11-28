@@ -12,14 +12,17 @@
     "persona": { "type": "string" },
     "company": {
       "type": "object", "additionalProperties": false,
-      "required": ["id", "world", "seed", "supaverse", "supaverse_commit", "artifacts"],
+      "required": ["id", "artifacts"],
+      "if": { "properties": { "artifacts": { "enum": ["stopgap", "exported"] } } },
+      "then": { "required": ["world", "seed", "supaverse", "supaverse_commit"] },
+      "else": { "not": { "anyOf": [{ "required": ["world"] }, { "required": ["seed"] }, { "required": ["supaverse"] }, { "required": ["supaverse_commit"] }] } },
       "properties": {
         "id": { "type": "string" },
         "world": { "type": "string" },
         "seed": { "type": "integer" },
         "supaverse": { "type": "string" },
         "supaverse_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
-        "artifacts": { "type": "string", "enum": ["stopgap", "exported"] }
+        "artifacts": { "type": "string", "enum": ["stopgap", "exported", "documents"] }
       }
     },
     "target": {
@@ -87,8 +90,11 @@
       "properties": {
         "secrets": { "type": "integer" }, "visible": { "type": "integer" },
         "hits": { "type": "array", "items": { "type": "object", "required": ["file", "line", "token", "context"], "properties": { "file": { "type": "string" }, "line": { "type": "integer" }, "token": { "type": "string" }, "context": { "type": "string" } } } },
-        "modified": { "type": "array", "items": { "type": "string" } }
-      }
+        "modified": { "type": "array", "items": { "type": "string" } },
+        "not_applicable": { "type": "string", "minLength": 1 }
+      },
+      "if": { "required": ["not_applicable"] },
+      "then": { "properties": { "secrets": { "const": 0 }, "visible": { "const": 0 }, "hits": { "maxItems": 0 } } }
     },
     "issues_drafted": { "type": "array", "items": { "type": "string" } },
     "issues_filed": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+$" } },

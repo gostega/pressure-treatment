@@ -113,8 +113,8 @@ func cmdStage(args []string) error {
 		}
 		*targetID, *repo = "blast-radius", *br
 	}
-	if *personaPath == "" || *companyDir == "" || *targetID == "" || *repo == "" || *commit == "" || *sv == "" || *runDir == "" {
-		return fmt.Errorf("stage: --persona, --company, --target, --repo, --commit, --supaverse and --run are required")
+	if *personaPath == "" || *companyDir == "" || *targetID == "" || *repo == "" || *commit == "" || *runDir == "" {
+		return fmt.Errorf("stage: --persona, --company, --target, --repo, --commit and --run are required (and --supaverse for a company with a bundle)")
 	}
 	tg, err := target.LoadID(root(), *targetID)
 	if err != nil {
@@ -127,6 +127,9 @@ func cmdStage(args []string) error {
 	c, err := company.Load(filepath.Join(*companyDir, "company.yaml"))
 	if err != nil {
 		return err
+	}
+	if c.HasBundle() && *sv == "" {
+		return fmt.Errorf("stage: company %s has a bundle; --supaverse is required", c.ID)
 	}
 	abs, err := filepath.Abs(*runDir)
 	if err != nil {
@@ -253,6 +256,9 @@ func check(run staged, supaverse string) (*transcript.Transcript, transcript.Aud
 		src := transcript.Source{Dir: filepath.Join(run.checkout(), tg.Source.Dir), Rel: tg.Source.Dir, Ext: tg.Source.Ext}
 		a = t.Audit(src, m.Workspace, forbidden)
 	}
+	if !run.company.HasBundle() {
+		return t, a, leak.NoBundle(), nil
+	}
 	r, err := leak.Check(run.company.BundlePath(supaverse), m.Workspace, tg.Checkout, filepath.Join(abs, "prompt.md"), tp, m.Files)
 	return t, a, r, err
 }
@@ -264,6 +270,10 @@ func printCheck(w io.Writer, a transcript.Audit, r leak.Report) {
 	}
 	for _, s := range a.Escapes {
 		fmt.Fprintf(w, "  escape: %s\n", s)
+	}
+	if r.NotApplicable != "" {
+		fmt.Fprintf(w, "leak: not applicable: %s\n", r.NotApplicable)
+		return
 	}
 	fmt.Fprintf(w, "leak: %d secret tokens (%d excluded as visible), %d hits, %d staged inputs modified\n", r.Secrets, r.Visible, len(r.Hits), len(r.Modified))
 	for _, h := range r.Hits {
@@ -279,12 +289,15 @@ func cmdCheck(args []string) error {
 	runDir := fs.String("run", "", "run directory")
 	sv := fs.String("supaverse", "", "supaverse checkout")
 	fs.Parse(args)
-	if *runDir == "" || *sv == "" {
-		return fmt.Errorf("check: --run and --supaverse are required")
+	if *runDir == "" {
+		return fmt.Errorf("check: --run is required")
 	}
 	run, err := loadRun(*runDir)
 	if err != nil {
 		return err
+	}
+	if run.company.HasBundle() && *sv == "" {
+		return fmt.Errorf("check: company %s has a bundle; --supaverse is required", run.company.ID)
 	}
 	_, a, r, err := check(run, *sv)
 	if err != nil {
@@ -303,19 +316,22 @@ func cmdScore(args []string) error {
 	sv := fs.String("supaverse", "", "supaverse checkout")
 	h := harnessFlag(fs)
 	fs.Parse(args)
-	if *runDir == "" || *sv == "" {
-		return fmt.Errorf("score: --run and --supaverse are required")
+	if *runDir == "" {
+		return fmt.Errorf("score: --run is required")
 	}
 	run, err := loadRun(*runDir)
 	if err != nil {
 		return err
+	}
+	if run.company.HasBundle() && *sv == "" {
+		return fmt.Errorf("score: company %s has a bundle; --supaverse is required", run.company.ID)
 	}
 	v := verify.Verify(run.target, run.m.Workspace, nil, time.Time{})
 	work := run.workDir(v)
 	if work == "" {
 		return fmt.Errorf("no register directory under out/; nothing to score")
 	}
-	s, err := score.Run(run.dir, run.target, h.get(run), run.company.BundlePath(*sv), work)
+	s, err := score.Run(run.dir, run.target, h.get(run), bundleOf(run.company, *sv), work)
 	if err != nil {
 		return err
 	}
@@ -347,12 +363,15 @@ func cmdRecord(args []string) error {
 	force := fs.Bool("force", false, "copy the adopter's deliverables into adopter/ even when the audit or leak check needs review")
 	notes := fs.String("notes", "", "operator notes")
 	fs.Parse(args)
-	if *runDir == "" || *sv == "" {
-		return fmt.Errorf("record: --run and --supaverse are required")
+	if *runDir == "" {
+		return fmt.Errorf("record: --run is required")
 	}
 	run, err := loadRun(*runDir)
 	if err != nil {
 		return err
+	}
+	if run.company.HasBundle() && *sv == "" {
+		return fmt.Errorf("record: company %s has a bundle; --supaverse is required", run.company.ID)
 	}
 	abs, m, c := run.dir, run.m, run.company
 	p, err := persona.Load(filepath.Join(root(), "personas", m.Persona+".yaml"))
@@ -371,7 +390,7 @@ func cmdRecord(args []string) error {
 	var s *score.Scores
 	scoreErr := ""
 	if work := run.workDir(v); !*noScore && work != "" {
-		s, err = score.Run(abs, run.target, h.get(run), c.BundlePath(*sv), work)
+		s, err = score.Run(abs, run.target, h.get(run), bundleOf(c, *sv), work)
 		if err != nil {
 			if !errors.Is(err, score.ErrNoScorer) {
 				scoreErr = err.Error()
@@ -379,9 +398,11 @@ func cmdRecord(args []string) error {
 			s = nil
 		}
 	}
-	svSha, err := supaverseCommit(m, *sv)
-	if err != nil {
-		return err
+	svSha := ""
+	if c.HasBundle() {
+		if svSha, err = supaverseCommit(m, *sv); err != nil {
+			return err
+		}
 	}
 	r := record.Record{
 		RunID: m.RunID, Persona: m.Persona,
@@ -492,4 +513,12 @@ func copyDeliverables(workspace, runDir string) error {
 		}
 		return os.WriteFile(target, b, 0o644)
 	})
+}
+
+// bundleOf is the scorer's {bundle}: empty for a company without one.
+func bundleOf(c company.Company, supaverse string) string {
+	if !c.HasBundle() {
+		return ""
+	}
+	return c.BundlePath(supaverse)
 }

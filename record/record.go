@@ -22,10 +22,10 @@ import (
 // Company provenance, as the record carries it.
 type Company struct {
 	ID              string `json:"id"`
-	World           string `json:"world"`
-	Seed            int64  `json:"seed"`
-	Supaverse       string `json:"supaverse"`
-	SupaverseCommit string `json:"supaverse_commit"`
+	World           string `json:"world,omitempty"` // empty for a documents company (ADR 0008)
+	Seed            int64  `json:"seed,omitempty"`
+	Supaverse       string `json:"supaverse,omitempty"`
+	SupaverseCommit string `json:"supaverse_commit,omitempty"`
 	Artifacts       string `json:"artifacts"`
 }
 

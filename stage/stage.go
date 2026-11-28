@@ -92,9 +92,11 @@ func Stage(o Options) (Manifest, error) {
 	if err != nil {
 		return m, err
 	}
-	svSha, err := checkBundlePin(o.Supaverse, o.Company)
-	if err != nil {
-		return m, err
+	svSha := ""
+	if o.Company.HasBundle() {
+		if svSha, err = checkBundlePin(o.Supaverse, o.Company); err != nil {
+			return m, err
+		}
 	}
 	brDir := filepath.Join(ws, o.Target.Checkout)
 	if err := archive(o.Repo, sha, brDir); err != nil {
@@ -105,13 +107,16 @@ func Stage(o Options) (Manifest, error) {
 			return m, err
 		}
 	}
-	bundle := o.Company.BundlePath(o.Supaverse)
 	access, unavailable := intersectAccess(o.Persona.Access, o.Company.Provides)
 	var degradations []Degradation
 	switch o.Company.Artifacts {
 	case company.Stopgap:
-		degradations, err = stopgapArtifacts(bundle, filepath.Join(ws, "company"), o.Company, access)
+		degradations, err = stopgapArtifacts(o.Company.BundlePath(o.Supaverse), filepath.Join(ws, "company"), o.Company, access)
 		if err != nil {
+			return m, err
+		}
+	case company.Documents:
+		if err := copyTree(o.Company.DocumentsDir(), filepath.Join(ws, "company")); err != nil {
 			return m, err
 		}
 	default:
@@ -349,4 +354,27 @@ func assertNoAnswerKey(files map[string]string) error {
 		return fmt.Errorf("answer-key-shaped paths in the workspace: %s", strings.Join(bad, ", "))
 	}
 	return nil
+}
+
+// copyTree copies a directory of regular files, refusing links, so a
+// documents company is staged exactly as committed (ADR 0008).
+func copyTree(src, dst string) error {
+	return filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(src, p)
+		to := filepath.Join(dst, rel)
+		switch {
+		case d.IsDir():
+			return os.MkdirAll(to, 0o755)
+		case !d.Type().IsRegular():
+			return fmt.Errorf("documents: %s is not a regular file", rel)
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(to, b, 0o644)
+	})
 }

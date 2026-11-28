@@ -110,6 +110,7 @@ The Makefile takes `TARGET` (default `blast-radius`) and `REPO` (default
   product with no ground truth to hide needs a company without a bundle,
   probably just a directory of artefacts and a brief. That's the next
   change once a second target exists to need it.
+  *Done 2026-11-29: ADR 0008, the `documents` artifacts kind.*
 - **The issue template** (`templates/fieldtest-issue.md`) is the canonical
   copy of blast-radius's `.github/ISSUE_TEMPLATE/fieldtest.md`. It is
   generic in content; a target with its own template would add `template:`
