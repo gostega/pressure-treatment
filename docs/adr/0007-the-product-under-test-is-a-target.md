@@ -118,6 +118,54 @@ The Makefile takes `TARGET` (default `blast-radius`) and `REPO` (default
 - **Filing** is still by hand (DESIGN.md, Open questions). `issues.repo` is
   where it goes; nothing reads the field yet besides the operator.
 
+## Amendment 1 — a fifth evidence kind, `instance` (2026-11-29)
+
+surfactor keeps what an adopter builds (paths, nodes, deadlines, the event
+log) in its database and serves it from its API. None of the four kinds
+can read it. A stage may now declare `instance: true`, with a target-level
+`instance:` block:
+
+| Field | Meaning | surfactor |
+| --- | --- | --- |
+| `binary` | the executable, relative to the checkout | the staged release binary |
+| `database` | the file name the adopter's own instance wrote | `surfactor.db` |
+| `env` | the instance's environment; `{database}`, `{port}` | `ENV_DB_PATH`, `SURFACTOR_PORT` |
+| `ready` | a GET path that answers 200 once up | `/api/version` |
+| `check` | the target's checker; `{target}`, `{url}` | `python3 -I {target}/stages.py {url}` |
+
+At record time (`instance/`), the runner works in this order:
+
+1. Find the most recently modified `database` anywhere in the workspace.
+2. Copy it, with its `-wal` and `-shm`, into a scratch directory. The
+   adopter's file is never opened for writing.
+3. Start `binary` in its own process group on a free loopback port, with
+   only `PATH`, `HOME` and `env`.
+4. Wait for `ready`, then run `check`.
+5. Stop the process group: SIGTERM, then SIGKILL after five seconds.
+
+The checker prints
+`{"stages": {"<name>": {"reached", "evidence", "at"}}}` or `{"error"}`.
+An error, a missing database or a binary that never answers leaves every
+instance stage unreached, with the reason as its evidence. A stage the
+checker leaves out is unreached.
+
+Why the public API and not the database: it's what the adopter used, it
+keeps SQLite out of the Go code, and what each stage means stays in the
+target's checker, not in Go. The checker has no timestamp to give unless
+the API carries one, so `minutes` is set only when the checker reports
+`at`.
+
+Not covered: anything the product keeps only in its process environment.
+surfactor's write token is the case. A restarted instance can't show
+whether the adopter set one, so that stage uses `command` evidence from
+the transcript instead.
+
+Tests: `instance/` starts a stand-in product built from
+`instance/testdata/fakeapp`. Its checker must see the `-wal`, the
+adopter's file must be unchanged, and the process must be gone afterwards.
+An instance that never answers is stopped and reported. `verify/` applies a
+report, and `target/` refuses an instance stage that has no block.
+
 ## Alternatives considered
 
 - **Go plugins or an interface per target.** That puts product knowledge

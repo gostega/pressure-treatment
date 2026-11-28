@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/gostega/pressure-treatment/company"
+	"github.com/gostega/pressure-treatment/instance"
 	"github.com/gostega/pressure-treatment/leak"
 	"github.com/gostega/pressure-treatment/persona"
 	"github.com/gostega/pressure-treatment/prompt"
@@ -386,7 +387,20 @@ func cmdRecord(args []string) error {
 	if err != nil {
 		return err
 	}
-	v := verify.Verify(run.target, m.Workspace, t, res.Started)
+	var inst *instance.Report
+	if run.target.Instance != nil {
+		scratch, err := os.MkdirTemp("", "pt-instance-")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(scratch)
+		ir := instance.Check(run.target, m.Workspace, run.checkout(), scratch)
+		inst = &ir
+		if ir.Error != "" {
+			fmt.Printf("instance: %s\n", ir.Error)
+		}
+	}
+	v := verify.VerifyWith(run.target, m.Workspace, t, res.Started, inst)
 	var s *score.Scores
 	scoreErr := ""
 	if work := run.workDir(v); !*noScore && work != "" {

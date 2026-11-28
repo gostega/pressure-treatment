@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gostega/pressure-treatment/instance"
 	"github.com/gostega/pressure-treatment/target"
 	"github.com/gostega/pressure-treatment/transcript"
 )
@@ -61,6 +62,13 @@ var claimedRe = regexp.MustCompile(`(?im)^furthest stage reached:\s*(.+?)\s*$`)
 // stages. started is the run's start, for minutes-to-stage; file
 // modification times give the rest.
 func Verify(tg target.Target, workspace string, t *transcript.Transcript, started time.Time) Result {
+	return VerifyWith(tg, workspace, t, started, nil)
+}
+
+// VerifyWith is Verify with the instance check's report, for a target
+// whose stages include instance evidence. A nil report leaves those
+// stages unreached.
+func VerifyWith(tg target.Target, workspace string, t *transcript.Transcript, started time.Time, inst *instance.Report) Result {
 	r := Result{Stages: map[string]Stage{}, Furthest: -1, names: tg.Names()}
 	for _, n := range r.names {
 		r.Stages[n] = Stage{}
@@ -117,6 +125,27 @@ func Verify(tg target.Target, workspace string, t *transcript.Transcript, starte
 				continue
 			}
 			r.result(idx, st.Name, *st.Result, filepath.Join(regs, st.Result.File), regs, started)
+		case st.Instance:
+			switch {
+			case inst == nil:
+			case inst.Error != "":
+				s := r.Stages[st.Name]
+				s.Evidence = "instance check: " + inst.Error
+				r.Stages[st.Name] = s
+			default:
+				is := inst.Stages[st.Name]
+				if !is.Reached {
+					s := r.Stages[st.Name]
+					s.Evidence = is.Evidence
+					r.Stages[st.Name] = s
+					continue
+				}
+				var at time.Time
+				if is.At != nil {
+					at = *is.At
+				}
+				r.set(idx, at, started, "instance on "+inst.Database+": "+is.Evidence)
+			}
 		}
 	}
 

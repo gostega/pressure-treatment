@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gostega/pressure-treatment/instance"
+	"github.com/gostega/pressure-treatment/target"
 	"github.com/gostega/pressure-treatment/transcript"
 )
 
@@ -47,5 +49,30 @@ func TestVerify(t *testing.T) {
 	}
 	if r.Claimed != "4 usage" || !r.Report || len(r.IssuesDrafted) != 1 || r.RegistersDir != "out/registers" {
 		t.Errorf("claimed=%q report=%v issues=%v regs=%q", r.Claimed, r.Report, r.IssuesDrafted, r.RegistersDir)
+	}
+}
+
+// Instance stages come from the instance check's report: reached with its
+// evidence, unreached with its reason, or all unreached with its error.
+func TestInstanceStages(t *testing.T) {
+	tg := target.Target{
+		Stages:   []target.Stage{{Name: "answers", Instance: true}, {Name: "has_path", Instance: true}},
+		Instance: &target.Instance{},
+	}
+	t0 := time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
+	at := t0.Add(12 * time.Minute)
+	ws := t.TempDir()
+	r := VerifyWith(tg, ws, nil, t0, &instance.Report{Database: "out/data/s.db", Stages: map[string]instance.Stage{
+		"answers": {Reached: true, Evidence: "GET /api/version 200", At: &at}, "has_path": {Evidence: "no path with three nodes"},
+	}})
+	if s := r.Stages["answers"]; !s.Reached || s.Minutes == nil || *s.Minutes != 12 || r.Furthest != 0 {
+		t.Errorf("answers = %+v, furthest %d", s, r.Furthest)
+	}
+	if s := r.Stages["has_path"]; s.Reached || s.Evidence != "no path with three nodes" {
+		t.Errorf("has_path = %+v", s)
+	}
+	r = VerifyWith(tg, ws, nil, t0, &instance.Report{Error: "no s.db anywhere in the workspace"})
+	if s := r.Stages["answers"]; s.Reached || s.Evidence != "instance check: no s.db anywhere in the workspace" {
+		t.Errorf("error case = %+v", s)
 	}
 }

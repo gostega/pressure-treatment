@@ -59,3 +59,21 @@ issues: {repo: o/x, label: fieldtest}
 		t.Errorf("defaults: %+v", tg)
 	}
 }
+
+// An instance stage needs an instance block, and the block needs a binary
+// inside the checkout, a database file name, a ready path and a check.
+func TestInstanceValidation(t *testing.T) {
+	tg := Target{ID: "x", Name: "x", Checkout: "x", Source: Source{Dir: "pkg"}, StageTable: "the list",
+		Stages: []Stage{{Name: "answers", Instance: true}}, Issues: Issues{Repo: "o/x", Label: "fieldtest"}}
+	if err := tg.validate("x"); err == nil {
+		t.Error("instance stage without an instance block accepted")
+	}
+	tg.Instance = &Instance{Binary: "bin/x", Database: "x.db", Ready: "/api/version", Check: []string{"true"}}
+	if err := tg.validate("x"); err != nil {
+		t.Error(err)
+	}
+	tg.Instance.Binary = "../x"
+	if err := tg.validate("x"); err == nil {
+		t.Error("binary outside the checkout accepted")
+	}
+}

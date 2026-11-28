@@ -37,6 +37,10 @@ type Target struct {
 
 	Preregistration *Preregistration `yaml:"preregistration"`
 
+	// Instance is how to start the product on the adopter's own data, for
+	// stages whose evidence is a running instance (ADR 0007 amendment 1).
+	Instance *Instance `yaml:"instance"`
+
 	// Scorer is the command that scores the adopter's work, with
 	// placeholders; empty for a target scored on stages alone.
 	Scorer []string `yaml:"scorer"`
@@ -69,12 +73,15 @@ type Redaction struct {
 //	implied_by  reached when any of the named stages is
 //	result      a result file the product wrote, optionally checked by
 //	            fingerprint against the files beside it
+//	instance    the target's checker, run against the product started on
+//	            the adopter's own database after the run, says so
 type Stage struct {
 	Name      string   `yaml:"name"`
 	Command   []string `yaml:"command"`
 	Files     []string `yaml:"files"`
 	ImpliedBy []string `yaml:"implied_by"`
 	Result    *Result  `yaml:"result"`
+	Instance  bool     `yaml:"instance"`
 	Evidence  string   `yaml:"evidence"` // the record's evidence line for implied_by
 }
 
@@ -99,6 +106,22 @@ type Fingerprint struct {
 type Preregistration struct {
 	File string `yaml:"file"`
 	Run  string `yaml:"run"`
+}
+
+// Instance starts the product after the run on a copy of the database the
+// adopter's own instance wrote, and runs the target's checker against it.
+// Its public API is the evidence: what the adopter actually used.
+//
+// Placeholders: {database} the copied database, {port} a free port, in
+// Env; {target} this directory and {url} the instance's base URL, in Check.
+type Instance struct {
+	Binary   string            `yaml:"binary"`   // the executable, relative to the checkout
+	Database string            `yaml:"database"` // the file name the adopter's instance created, found under the workspace
+	Env      map[string]string `yaml:"env"`
+	Ready    string            `yaml:"ready"` // a GET path that answers 200 once the instance is up
+	// Check prints {"stages": {"<name>": {"reached": bool, "evidence": "...", "at": "<RFC 3339>"}}}
+	// or {"error": "..."}.
+	Check []string `yaml:"check"`
 }
 
 // Issues says where the runner files the adopter's drafts.
@@ -181,13 +204,16 @@ func (t Target) validate(dir string) error {
 		}
 		seen[s.Name] = true
 		kinds := 0
-		for _, set := range []bool{len(s.Command) > 0, len(s.Files) > 0, len(s.ImpliedBy) > 0, s.Result != nil} {
+		for _, set := range []bool{len(s.Command) > 0, len(s.Files) > 0, len(s.ImpliedBy) > 0, s.Result != nil, s.Instance} {
 			if set {
 				kinds++
 			}
 		}
 		if kinds != 1 {
-			return fmt.Errorf("stage %s: exactly one of command, files, implied_by, result", s.Name)
+			return fmt.Errorf("stage %s: exactly one of command, files, implied_by, result, instance", s.Name)
+		}
+		if s.Instance && t.Instance == nil {
+			return fmt.Errorf("stage %s: instance evidence needs an instance block", s.Name)
 		}
 		if (len(s.Files) > 0 || s.Result != nil) && t.RegistersMarker == "" {
 			return fmt.Errorf("stage %s: files and result evidence need registers_marker", s.Name)
@@ -212,6 +238,17 @@ func (t Target) validate(dir string) error {
 		}
 		if _, err := regexp.Compile(p.Run); err != nil {
 			return fmt.Errorf("preregistration.run: %w", err)
+		}
+	}
+	if in := t.Instance; in != nil {
+		if in.Binary == "" || filepath.IsAbs(in.Binary) || strings.Contains(in.Binary, "..") {
+			return fmt.Errorf("instance.binary: a path inside the checkout")
+		}
+		if in.Database == "" || strings.ContainsAny(in.Database, `/\`) {
+			return fmt.Errorf("instance.database: a file name")
+		}
+		if !strings.HasPrefix(in.Ready, "/") || len(in.Check) == 0 {
+			return fmt.Errorf("instance needs ready (a path) and check")
 		}
 	}
 	if !repoRe.MatchString(t.Issues.Repo) || t.Issues.Label == "" {
