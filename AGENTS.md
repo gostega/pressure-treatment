@@ -18,20 +18,25 @@ four issues (blast-radius #4–#7) were triaged and fixed in blast-radius
 and the degradation recorded), made the supaverse pin real, and tightened
 the audit, stage-8 verification and the record (ADR 0002 and 0006
 amendments). The sprite backend is written and has not been exercised.
-Three runs so far, same persona and company, one blast-radius commit each:
+Four runs so far, same persona and company, one blast-radius commit each:
 run 01 (2026-10-09, `5073670`, #4–#7 fixed in `438c866`); run 02
-(2026-10-10, `438c866`, #11–#12, both closed); and a second run also
-suffixed `-02` (2026-11-13, `8f4ec06`, #13–#16 fixed in `b418d80`), made in
-a parallel session before the 2026-10-10 record was merged. Run ids are
-dates plus a counter and are never reused, so both keep their ids; read
-them by date. DESIGN.md compares 01 with 2026-10-10. Staging needs the
-supaverse checkout at the company's pinned commit (`ebbe298`); the checkout's
-main has moved to a regenerated 0.2.0 bundle, so stage from a detached
-worktree or re-pin the company. The product under test is now a target file
-(ADR 0007); blast-radius's prompt and staging are byte-identical to before.
-Next: run 03 against `b418d80`, a second persona that names the service being
-changed, or a second target (which will need a company without a supaverse
-bundle).
+(2026-10-10, `438c866`, #11–#12, both closed); a second run also suffixed
+`-02` (2026-11-13, `8f4ec06`, #13–#16 fixed in `b418d80`), made in a
+parallel session before the 2026-10-10 record was merged; and run 03
+(2026-11-28, `b418d80`, #17–#18 fixed in `cd26da5`). Run ids are dates plus
+a counter and are never reused, so all keep their ids; read them by date.
+DESIGN.md compares 01 with 2026-10-10. Run 03 reached stage 8 and used every
+run-02 fix; its backtest still failed, now because the company's only
+`partial` incident went to calibration. Issues per run, by date, have gone
+4, 2, 4, 2, and what blocks this persona now is the company's four reviews
+rather than the written path. Staging needs the supaverse checkout at the
+company's pinned commit (`ebbe298`); the checkout's main has moved to a
+regenerated 0.2.0 bundle, so stage from a detached worktree or re-pin the
+company. The product under test is now a target file (ADR 0007);
+blast-radius's prompt and staging are byte-identical to before. Next: a
+second persona that names the service being changed, a company with a
+second soft-edge incident, or a second target (which will need a company
+without a supaverse bundle), rather than run 04 on the same pair.
 
 ## Read in this order
 

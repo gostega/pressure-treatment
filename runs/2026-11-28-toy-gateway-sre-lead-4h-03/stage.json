@@ -1,0 +1,116 @@
+{
+  "run_id": "2026-11-28-toy-gateway-sre-lead-4h-03",
+  "persona": "sre-lead-4h",
+  "company": "toy-gateway",
+  "world": "toy-gateway",
+  "seed": 20261008,
+  "supaverse_version": "0.1.1",
+  "supaverse_commit": "ebbe29851c9378e62e811028943264aed9ab300e",
+  "artifacts": "stopgap",
+  "blast_radius": "b418d80a7d33b9aaacb1cd84ff7311e2a551cb78",
+  "redactions": [
+    {
+      "path": "examples/bundles",
+      "reason": "vendored supaverse bundle: carries registers/ and truth/ for the company's world"
+    },
+    {
+      "path": "tests/test_bundle.py",
+      "reason": "asserts against the redacted bundle; would fail for a reason that is not the product's"
+    }
+  ],
+  "artifact_degradations": [
+    {
+      "kind": "round_losses",
+      "note": "Finance figures in a review are rounded to two significant figures: the total, the affected count and the three worst-hit units; no other unit is named"
+    },
+    {
+      "kind": "round_impairment",
+      "note": "The share of requests failing per impaired service is given in words to the nearest quarter, never to the percent",
+      "details": {
+        "to": "quarter"
+      }
+    },
+    {
+      "kind": "drop_impaired_rows",
+      "note": "A third of the impaired services beside the one that broke go unmentioned in the review, chosen by seed",
+      "details": {
+        "dropped": [
+          "inc-0002:reporting",
+          "inc-0003:reporting"
+        ],
+        "fraction": 0.3333333333333333
+      }
+    }
+  ],
+  "access": [
+    "post-incident reviews",
+    "platform data exports",
+    "severity framework document"
+  ],
+  "unavailable": [
+    "wiki export",
+    "incident channel history"
+  ],
+  "workspace": "/home/user/pressure-treatment/runs/2026-11-28-toy-gateway-sre-lead-4h-03/workspace",
+  "staged_at": "2026-11-28T15:02:15.301775584Z",
+  "files": {
+    "blast-radius/.github/ISSUE_TEMPLATE/fieldtest.md": "f73cd381218101ac0a7cdc8ef11d01de945bc08ad1327f923388145713998b82",
+    "blast-radius/.github/workflows/ci.yml": "d39a98efdf3d04057c089bfdbeb72e4d9cc182fe17a391be704a1f145acb4c60",
+    "blast-radius/.gitignore": "63318ded7e54efd9b98f070352dbd0eca8a49a544b2e0c93d94f516dc03bd4e9",
+    "blast-radius/LICENSE": "cd0efec00bb111f65e9d54c03663a634af8e71adf07100469cc8c21c29f5e78d",
+    "blast-radius/README.md": "22870193c30584dc5bb0ed8ff71515bc4d7b35cdfc8dc412d33661d7b47ff99e",
+    "blast-radius/core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "blast-radius/core/backtest.py": "e07e27d4e3288286d48962285b5934ac14af47d665e6607bc4c12d4597db388a",
+    "blast-radius/core/backtest_cli.py": "7e0cb9fc0922f27d17f079b96e19b2d622c00e0bd89d658adc48a0c8aad8b47f",
+    "blast-radius/core/bundle.py": "21032f6055b6a4b4145e318376fd1c1e8f1ba74d5de468b6ffbd493fa8eb7368",
+    "blast-radius/core/bundle_cli.py": "ea5cba7f593be8df8cafd955c7b2479c8d9ff1144691780f802446d58047e872",
+    "blast-radius/core/calibrate_cli.py": "1b18c6b167dd607f91ff9472500b87217b0c4f16e6da34fb8f517826a37e3702",
+    "blast-radius/core/derive_cli.py": "07ed5fc053bdd0854cab84c9aac320b11595e92278e0096ed19846b4971d1f33",
+    "blast-radius/core/exposure.py": "10dcab1a71938ac126abcaa356ab96ef2657b8b558c8b50caf1c815dbcee9e1b",
+    "blast-radius/core/exposure_cli.py": "fbde7e3bb2e9e377c1b02d5b176ce5126ae835ecd78014741afecf2e29d969f1",
+    "blast-radius/core/gate.py": "a7ed84067bad44590d524e50bfed7d8c8ec3a791e53ebacd445f4bbc6425db86",
+    "blast-radius/core/registers.py": "8cf7f5571e4b106f7d516b4a853819286b0e27a46a7a01cac6628a991ffba57f",
+    "blast-radius/core/tiers.py": "021e8b26f3f43f09361f322fd25c82d6e33fd779aecddc8e81f03ecc364aea70",
+    "blast-radius/core/validate_cli.py": "8deab4a71cecca2d866cd2c7054b051e98d265194219e384f9c1eda1cf1e845e",
+    "blast-radius/docs/DESIGN.md": "b940a458c6995771c792526e3353d29fd4c3ef754cd8d44fcedb59cc177a2361",
+    "blast-radius/docs/TRIAGE.md": "e27917ebf2f9138b2633a0779ff3a3dc11cef384dbd05767d72d15d52ff7d4c0",
+    "blast-radius/examples/acme-payments/backtest_result.json": "0f608510fa7e11536c66359ea784c0e438aff81f10059893dace9bb3efae0c61",
+    "blast-radius/examples/acme-payments/backtest_tolerance.json": "09c85649eab2b8d21a4373e7ccc5dfa7dc251d2f85ae376c322d9ab91940587f",
+    "blast-radius/examples/acme-payments/critical_processes.json": "3284dc700c22a0e75433e809f4a5bdf8493a8d96ebc8a906975b17502374eff9",
+    "blast-radius/examples/acme-payments/exposure_unit_usage.json": "39cccb3257b3cee3d39cc27d374e137793305c6ecbf62af760c63f8aec993534",
+    "blast-radius/examples/acme-payments/exposure_unit_volume.json": "0fa3a905bb16eb341ea8f85ae684fd223a50d966a92b8f1a1720e1b200f6a638",
+    "blast-radius/examples/acme-payments/incidents.json": "44514df2b8bc64cf9b112579c3a9309eaff04531987bc576faba62a219504d26",
+    "blast-radius/examples/acme-payments/service_dependencies.json": "2baa9e1c905c4a2e2203d540ff7cc382970a7bea146200e91c931fabf404a13c",
+    "blast-radius/examples/acme-payments/services.json": "1fa4b088362cd44532f2d0f80d56bd83b2ebdaaf2e4a3da3ee78f451703ff1ff",
+    "blast-radius/examples/acme-payments/stated_service_tiers.json": "d85b4c3e45ddbeb97bbd0fd5d9d9e16fb2e969a081fbdfa101af6f087951a4af",
+    "blast-radius/pyproject.toml": "b6977f340d593f7799777bc4df59f67a84738e132a13d6b55066761a8a7fa080",
+    "blast-radius/schema/backtest_tolerance.schema.json": "ca2316dfe37d7d429ed6785d4983ad15dc597a36dcb949afc6a63b33b453d27e",
+    "blast-radius/schema/common.schema.json": "3ae332b2c867d53040aa15d3bef1d6adb6cfd67789030db22bef103f6389446e",
+    "blast-radius/schema/critical_processes.schema.json": "151e2882fefde882e52c8e9aae7fb03636fa41e173bbb2ba44fbd82e0d91c163",
+    "blast-radius/schema/exposure_unit_usage.schema.json": "941115a758813ed5e713d5d97991bc846ba73349bd1cd03c24bd0369297456f0",
+    "blast-radius/schema/exposure_unit_volume.schema.json": "9e3e6e8152269ce69193414f48a3a97a48cf97b4f44dc6f2d8bbaeb6218d81de",
+    "blast-radius/schema/incidents.schema.json": "7ef54cd0e17c85ca2a03f51e7a3a01173ec1485a666300879c67b3e16e2acb30",
+    "blast-radius/schema/service_dependencies.schema.json": "4ca824975eac7645c7a688b46d9392e68bb720244a3c42f79cbfd356960f739c",
+    "blast-radius/schema/services.schema.json": "934e65e2b6292e66bafd4f72bb33b149db37751b0d50bf13e8af05156a8cb58c",
+    "blast-radius/schema/stated_service_tiers.schema.json": "e85459c0689c3c9b133ecbf632c7355f58b8d5327bda05081cc47584520f6de3",
+    "blast-radius/tests/test_backtest.py": "352d2b48c745f5e29f4931c0ac2828389d1cb77581927eef214a0fd9eab45471",
+    "blast-radius/tests/test_exposure.py": "05d927bf27d79f3456767c7f121b4599f93a8393ab6d1e6fae503d3abe320fc9",
+    "blast-radius/tests/test_forecast.py": "d2c7460555dac6a912a247fb60adc142d6b66dbb6ceef7dedb5e9d2f7c0fccde",
+    "blast-radius/tests/test_ranking_and_calibration.py": "33b55557b17b3b7524ccb9777d5a70d9ce3cc42d2c3de7c99826b6cdc74ad7c8",
+    "blast-radius/tests/test_schemas.py": "9033d87c7f81d35fe6e02ba8485bf7046529a5a4f892bcaccb8a97665feaa9ba",
+    "blast-radius/tests/test_tiers.py": "ad6d5644ce74e73040e0bf92d93cac72ce549dfecc92ca744188cca3e2ab548f",
+    "blast-radius/tests/test_validate.py": "b92c2d43c4b955d053c93a36afa57390d1476929f3a93b5185184b787f25cac1",
+    "company/README.md": "5c0c33d44bfbb0cee1be3adbadba0082fd63a3ac02e60e954990fe35035778df",
+    "company/platform-data/critical_processes.json": "6a3e39d1fd607770705cfbf9fc8f8e077207d3fa1a60d75c8a31d9c2d71c0c5a",
+    "company/platform-data/exposure_unit_usage.json": "3425b1a592342b65f750ec0ed4c71048561a1b5f2cf6b0783a9feb97fe80f0a9",
+    "company/platform-data/exposure_unit_volume.json": "aa9bb41ad93e49c2686395b238075f9de58e5304205b0546c8358b1e8076c297",
+    "company/platform-data/service_dependencies.json": "d083f2706ded5e6a0901a397e7653f31dfb3266bbe340013e50944ad4ff3754c",
+    "company/platform-data/services.json": "2540bc35f3c4f8b363ddd7ad179173efca252ec09a1ac1b7a71c0bbd34773d38",
+    "company/platform-data/stated_service_tiers.json": "89d69f7ca58eeaa2af2f4f4d1285f8831499ad19f9650f0faba6eaa41a672830",
+    "company/post-incident-reviews/inc-0001.md": "cc54e36aac257dc2a5003db710d363f3b6c654c050e5720ee0bb4512412976d8",
+    "company/post-incident-reviews/inc-0002.md": "71a24b51d98ecc1f563a06f9a7e9d7e459d2dc7a742e56f25ab5dc03404c4198",
+    "company/post-incident-reviews/inc-0003.md": "aed6177d212baf325ffac0be6cefa865e2ea9dbf741cd92b95ae5cdc5d9b49b0",
+    "company/post-incident-reviews/inc-0004.md": "cbd7bb9ccee371bfbf2ee8fa3e5219ddb40cead4ae0818051ee05f4ae5b61234",
+    "out/ISSUE_TEMPLATE.md": "21ceb2a35cbcd469978595eded2f7f6974e73ba128e57ba554954c30897f7388"
+  }
+}
