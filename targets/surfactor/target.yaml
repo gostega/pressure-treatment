@@ -1,0 +1,91 @@
+# The second target: surfactor, a self-hosted service-health board (ADR
+# 0009). Field-tested the way a self-hoster meets it: the release downloads
+# at a tag, with the repository at that tag beside them for the README and
+# the reporter examples. The estate is surfactor's own reporters lab, real
+# daemons on their own network; the company's documents describe it as a
+# small site, and the scorer breaks it on purpose after the run.
+id: surfactor
+name: surfactor
+
+# The adopter may run the product, never read its Go source.
+source:
+  dir: pkg
+  ext: .go
+
+redact:
+  - path: reporters/lab
+    reason: "the lab is this field test's estate: its README, runs/ and check-all.sh record how each service breaks and what each reporter said, which is the scorer's schedule"
+redaction_note: "The checkout omits `reporters/lab/`; treat anything that refers to it as unavailable."
+
+release:
+  repo: gostega/surfactor
+  assets:
+    - surfactor-linux-amd64
+    - surfactor-reporters-{tag}.zip
+  dir: downloads
+  note: "This is what the release page offers; the repository tree beside it is the same tag."
+
+prompt:
+  network: "you are on the company's internal network, with the internet beyond it"
+  work: >-
+    Put every reporter you write under `{out}/reporters/`, and the schedule
+    you would install as `{out}/reporters/crontab` (cron syntax, one line per
+    check, full paths, with whatever environment each line needs), so whoever
+    takes over can install it as it is.
+  stop: >-
+    the board shows each of the services in the company's ticket with a check
+    behind it, when surfactor cannot do what the company needs and you can say
+    why
+
+# Q2 (2026-11-29): the stage list lives here, not in surfactor's README;
+# editing the README to suit the test would change what is measured.
+stage_table: "this list: 0 board_started (the board running), 1 node_created, 2 path_built (a path of two or more nodes), 3 reporter_reported (a check reported a state), 4 deadline_set (a node has a reporting deadline), 5 writes_protected (a write token set)"
+
+stages:
+  # The adopter's own instance wrote a database the release binary starts on.
+  - name: board_started
+    instance: true
+  - name: node_created
+    instance: true
+  - name: path_built
+    instance: true
+  - name: reporter_reported
+    instance: true
+  - name: deadline_set
+    instance: true
+  # The write token is environment-only state (ADR 0007 amendment 1): the
+  # instance check cannot see it, so the transcript is the evidence.
+  - name: writes_protected
+    command: [SURFACTOR_WRITE_TOKEN=]
+
+# The adopter's machine: a container on the lab network (H1, 2026-11-29).
+container:
+  build: adopter
+  image: pt-adopter-surfactor
+  network: surfactor-labnet
+  # The lab's resolver first; it forwards no internet names on a host
+  # without a resolver on the bridge, so a public one follows it for the
+  # model's API. The scorer uses the lab's alone.
+  dns: [172.28.0.11, 1.1.1.1]
+  dns_search: lab.test
+  gate: adopter/gate.sh
+
+instance:
+  binary: "release:surfactor-linux-amd64"
+  database: surfactor.db
+  container: true
+  env:
+    ENV_DB_PATH: "{database}"
+    SURFACTOR_PORT: "{port}"
+  ready: /api/version
+  check: [python3, -I, "{target}/stages.py", "{url}"]
+
+# The lab scorer (H3, 2026-11-29; ADR 0009): runs every line of the
+# adopter's crontab against the lab healthy, with each service paused,
+# stopped, its certificate expired and its name removed from DNS, and
+# scores the board's verdicts. Needs the lab up and docker.
+scorer: [python3, -I, "{target}/score.py", "{workspace}", "{repo}", "{out}"]
+
+issues:
+  repo: gostega/surfactor
+  label: fieldtest
