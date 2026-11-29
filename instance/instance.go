@@ -46,9 +46,11 @@ var (
 	CheckTimeout = 2 * time.Minute
 )
 
-// Check runs the target's instance check. checkout is the product as staged;
-// scratch is an empty directory of the operator's for the copied database.
-func Check(tg target.Target, workspace, checkout, scratch string) Report {
+// Check runs the target's instance check. binary is the operator's own copy
+// of the product (Binary resolves it), never the adopter's, which the
+// adopter may have changed; scratch is an empty directory of the
+// operator's for the copied database.
+func Check(tg target.Target, workspace, binary, scratch string) Report {
 	in := tg.Instance
 	if in == nil {
 		return Report{Error: "target declares no instance"}
@@ -77,29 +79,38 @@ func Check(tg target.Target, workspace, checkout, scratch string) Report {
 		rep.Error = err.Error()
 		return rep
 	}
-	bin := filepath.Join(checkout, in.Binary)
-	cmd := exec.Command(bin)
-	cmd.Dir = scratch
-	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + scratch}
-	r := strings.NewReplacer("{database}", dbCopy, "{port}", fmt.Sprint(port))
+	bin := filepath.Join(scratch, "bin", filepath.Base(binary))
+	if err := os.MkdirAll(filepath.Dir(bin), 0o755); err != nil {
+		rep.Error = err.Error()
+		return rep
+	}
+	if b, err := os.ReadFile(binary); err != nil {
+		rep.Error = fmt.Sprintf("binary: %v", err)
+		return rep
+	} else if err := os.WriteFile(bin, b, 0o755); err != nil {
+		rep.Error = err.Error()
+		return rep
+	}
 	keys := make([]string, 0, len(in.Env))
 	for k := range in.Env {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	for _, k := range keys {
-		cmd.Env = append(cmd.Env, k+"="+r.Replace(in.Env[k]))
-	}
 	var logs bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &logs, &logs
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	if err := cmd.Start(); err != nil {
-		rep.Error = fmt.Sprintf("start %s: %v", in.Binary, err)
+	var stopFn func()
+	var exited <-chan struct{}
+	if in.Container {
+		stopFn, err = startContainer(tg, scratch, bin, dbCopy, port, keys, &logs)
+	} else {
+		stopFn, exited, err = startLocal(in, scratch, bin, dbCopy, port, keys, &logs)
+	}
+	if err != nil {
+		rep.Error = err.Error()
 		return rep
 	}
-	defer stop(cmd)
+	defer stopFn()
 	url := fmt.Sprintf("http://127.0.0.1:%d", port)
-	if err := waitReady(url+in.Ready, cmd); err != nil {
+	if err := waitReady(url+in.Ready, exited); err != nil {
 		rep.Error = fmt.Sprintf("%s did not answer %s: %v; its output: %s", in.Binary, in.Ready, err, tail(logs.String(), 400))
 		return rep
 	}
@@ -145,6 +156,16 @@ func Check(tg target.Target, workspace, checkout, scratch string) Report {
 	return rep
 }
 
+// Binary is the operator's copy of the instance's executable: inside the
+// staged checkout, or, for release:<asset>, the cached release asset the
+// workspace copy was made from.
+func Binary(tg target.Target, checkout, releaseCache string) string {
+	if name, ok := strings.CutPrefix(tg.Instance.Binary, "release:"); ok {
+		return filepath.Join(releaseCache, name)
+	}
+	return filepath.Join(checkout, tg.Instance.Binary)
+}
+
 // findDatabase is the most recently modified file with the given name
 // anywhere under the workspace: the adopter chose where to run the product.
 func findDatabase(workspace, name string) (string, error) {
@@ -182,9 +203,9 @@ func freePort() (int, error) {
 	return l.Addr().(*net.TCPAddr).Port, nil
 }
 
-func waitReady(url string, cmd *exec.Cmd) error {
-	exited := make(chan struct{})
-	go func() { cmd.Process.Wait(); close(exited) }()
+// waitReady polls url until it answers 200; exited, when not nil, closes if
+// the instance dies first.
+func waitReady(url string, exited <-chan struct{}) error {
 	c := http.Client{Timeout: 2 * time.Second}
 	deadline := time.Now().Add(ReadyTimeout)
 	for time.Now().Before(deadline) {
@@ -202,6 +223,75 @@ func waitReady(url string, cmd *exec.Cmd) error {
 		time.Sleep(200 * time.Millisecond)
 	}
 	return fmt.Errorf("timed out after %s", ReadyTimeout)
+}
+
+// startLocal runs the binary on this host with only PATH, HOME and the
+// target's Env, in its own process group.
+func startLocal(in *target.Instance, scratch, bin, dbCopy string, port int, keys []string, logs *bytes.Buffer) (func(), <-chan struct{}, error) {
+	cmd := exec.Command(bin)
+	cmd.Dir = scratch
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + scratch}
+	r := strings.NewReplacer("{database}", dbCopy, "{port}", fmt.Sprint(port))
+	for _, k := range keys {
+		cmd.Env = append(cmd.Env, k+"="+r.Replace(in.Env[k]))
+	}
+	cmd.Stdout, cmd.Stderr = logs, logs
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := cmd.Start(); err != nil {
+		return nil, nil, fmt.Errorf("start %s: %v", in.Binary, err)
+	}
+	ch := make(chan struct{})
+	go func() { cmd.Process.Wait(); close(ch) }()
+	return func() { stop(cmd) }, ch, nil
+}
+
+// startContainer runs the binary in the target's adopter image, gated by
+// the target's gate script before it starts (so a webhook or heartbeat the
+// adopter configured reaches nothing outside the lab), and published on
+// this host's loopback only. The scratch directory is /pt-instance inside.
+func startContainer(tg target.Target, scratch, bin, dbCopy string, port int, keys []string, logs *bytes.Buffer) (func(), error) {
+	c := tg.Container
+	if c == nil {
+		return nil, fmt.Errorf("instance.container needs the target's container block")
+	}
+	inner := func(p string) string {
+		return "/pt-instance/" + strings.TrimPrefix(p, scratch+string(filepath.Separator))
+	}
+	gate := filepath.Join(scratch, "gate")
+	if err := os.MkdirAll(gate, 0o755); err != nil {
+		return nil, err
+	}
+	name := fmt.Sprintf("pt-instance-%d-%d", os.Getpid(), port)
+	args := []string{"run", "-d", "--rm", "--name", name, "--network", c.Network,
+		"-p", fmt.Sprintf("127.0.0.1:%d:%d", port, port),
+		"--user", fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()), "--cap-drop", "ALL",
+		"-v", scratch + ":/pt-instance", "-v", gate + ":/gate:ro", "-w", "/pt-instance", "-e", "HOME=/pt-instance"}
+	r := strings.NewReplacer("{database}", inner(dbCopy), "{port}", fmt.Sprint(port))
+	for _, k := range keys {
+		args = append(args, "-e", k+"="+r.Replace(tg.Instance.Env[k]))
+	}
+	args = append(args, "--entrypoint", "sh", c.Image, "-c",
+		`n=0; while [ ! -e /gate/ready ]; do n=$((n+1)); [ $n -gt 600 ] && exit 97; sleep 0.1; done; exec "$0"`, inner(bin))
+	if out, err := exec.Command("docker", args...).CombinedOutput(); err != nil {
+		return nil, fmt.Errorf("docker run instance: %v: %s", err, tail(string(out), 300))
+	}
+	stopFn := func() {
+		if out, err := exec.Command("docker", "logs", name).CombinedOutput(); err == nil {
+			logs.Write(out)
+		}
+		exec.Command("docker", "kill", name).Run()
+	}
+	gateArgs := []string{"run", "--rm", "--network", "container:" + name, "--cap-add", "NET_ADMIN", "--user", "0",
+		"-v", filepath.Join(tg.Dir, c.Gate) + ":/pt-gate.sh:ro", "--entrypoint", "sh", c.Image, "/pt-gate.sh"}
+	if out, err := exec.Command("docker", gateArgs...).CombinedOutput(); err != nil {
+		stopFn()
+		return nil, fmt.Errorf("instance gate: %v: %s", err, tail(string(out), 300))
+	}
+	if err := os.WriteFile(filepath.Join(gate, "ready"), []byte("ok\n"), 0o644); err != nil {
+		stopFn()
+		return nil, err
+	}
+	return stopFn, nil
 }
 
 // stop ends the instance and anything it started: SIGTERM to the process

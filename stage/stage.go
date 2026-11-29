@@ -76,6 +76,9 @@ type Manifest struct {
 	// BlastRadius is the commit in manifests staged before targets existed
 	// (ADR 0007); ReadManifest moves it to Target and TargetCommit.
 	BlastRadius string `json:"blast_radius,omitempty"`
+
+	// Release is set for a target staged from a release (ADR 0009).
+	Release *Release `json:"release,omitempty"`
 }
 
 // Stage builds the workspace and returns its manifest.
@@ -106,6 +109,19 @@ func Stage(o Options) (Manifest, error) {
 		if err := os.RemoveAll(filepath.Join(brDir, r.Path)); err != nil {
 			return m, err
 		}
+	}
+	var rel *Release
+	if r := o.Target.Release; r != nil {
+		// A release is staged by its tag, so the checkout is exactly the
+		// tree the release was cut from.
+		if !isTag(o.Repo, o.Commit, sha) {
+			return m, fmt.Errorf("target %s is staged from a release: --commit must be a tag, not %q", o.Target.ID, o.Commit)
+		}
+		got, err := stageRelease(*r, o.Commit, filepath.Join(ws, r.Dir))
+		if err != nil {
+			return m, err
+		}
+		rel = &got
 	}
 	access, unavailable := intersectAccess(o.Persona.Access, o.Company.Provides)
 	var degradations []Degradation
@@ -147,7 +163,7 @@ func Stage(o Options) (Manifest, error) {
 		Artifacts: o.Company.Artifacts, Target: o.Target.ID, TargetCommit: sha, TargetRepo: absPath(o.Repo),
 		Redactions:           o.Target.Redact,
 		ArtifactDegradations: degradations, Access: access, Unavailable: unavailable,
-		Workspace: ws, StagedAt: time.Now().UTC(), Files: files,
+		Workspace: ws, StagedAt: time.Now().UTC(), Files: files, Release: rel,
 	}
 	b, _ := json.MarshalIndent(m, "", "  ")
 	return m, os.WriteFile(filepath.Join(o.RunDir, "stage.json"), append(b, '\n'), 0o644)

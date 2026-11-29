@@ -44,7 +44,7 @@ func TestCheck(t *testing.T) {
 	os.WriteFile(db+"-wal", []byte("recent\n"), 0o644)
 	before, _ := os.Stat(db)
 
-	rep := Check(tg, ws, checkout, filepath.Join(t.TempDir(), "scratch"))
+	rep := Check(tg, ws, Binary(tg, checkout, ""), filepath.Join(t.TempDir(), "scratch"))
 	if rep.Error != "" {
 		t.Fatal(rep.Error)
 	}
@@ -63,7 +63,7 @@ func TestCheck(t *testing.T) {
 	}
 	// Nothing should still be listening from the instance's process group:
 	// the fake product binds a fresh port, so check none of ours is left.
-	if out, _ := exec.Command("pgrep", "-f", filepath.Join(checkout, "fakeapp")).Output(); len(out) > 0 {
+	if out, _ := exec.Command("pgrep", "-f", "scratch/bin/fakeapp").Output(); len(out) > 0 {
 		t.Errorf("instance still running: %s", out)
 	}
 }
@@ -71,7 +71,7 @@ func TestCheck(t *testing.T) {
 // No database: every instance stage is unreached, with the reason.
 func TestCheckNoDatabase(t *testing.T) {
 	tg, checkout := fakeTarget(t)
-	rep := Check(tg, t.TempDir(), checkout, t.TempDir())
+	rep := Check(tg, t.TempDir(), Binary(tg, checkout, ""), t.TempDir())
 	if rep.Error == "" {
 		t.Fatal("no error without a database")
 	}
@@ -86,7 +86,7 @@ func TestCheckNotReady(t *testing.T) {
 	ws := t.TempDir()
 	os.WriteFile(filepath.Join(ws, "app.db"), []byte("x"), 0o644)
 	start := time.Now()
-	rep := Check(tg, ws, checkout, t.TempDir())
+	rep := Check(tg, ws, Binary(tg, checkout, ""), t.TempDir())
 	if rep.Error == "" || time.Since(start) > 15*time.Second {
 		t.Errorf("error %q after %s", rep.Error, time.Since(start))
 	}

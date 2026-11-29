@@ -30,13 +30,22 @@
       "description": "The product under test (targets/<id>/target.yaml) and the full commit run against.",
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "release": {
+          "type": "object", "additionalProperties": false, "required": ["repo", "tag", "assets"],
+          "description": "Set when the target was staged from a release (ADR 0009): the tag and each staged asset's sha256.",
+          "properties": {
+            "repo": { "type": "string" },
+            "tag": { "type": "string", "minLength": 1 },
+            "assets": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" } }
+          }
+        }
       }
     },
     "blast_radius": { "type": "string", "pattern": "^[0-9a-f]{40}$", "description": "The blast-radius commit, in records written before targets existed (ADR 0007)." },
     "redactions": { "type": "array", "items": { "type": "object", "required": ["path", "reason"], "properties": { "path": { "type": "string" }, "reason": { "type": "string" } } } },
     "artifact_degradations": { "type": "array", "description": "What the stager coarsened in the company's artifacts, as supaverse's degradations.json records what it did to observed/.", "items": { "type": "object", "required": ["kind", "note"], "properties": { "kind": { "type": "string" }, "note": { "type": "string" }, "details": { "type": "object" } } } },
-    "backend": { "type": "string", "enum": ["local", "sprite", "manual"] },
+    "backend": { "type": "string", "enum": ["local", "sprite", "container", "manual"] },
     "enforcement": { "type": "string", "enum": ["sandbox", "instruction"] },
     "home": { "type": "string", "enum": ["fresh", "inherited"], "description": "Local backend: whether the adopter ran with a fresh HOME (no operator CLAUDE.md or settings) or the operator's." },
     "model": { "type": "string", "description": "The model the adopter ran on, from the transcript." },

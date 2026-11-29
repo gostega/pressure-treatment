@@ -31,8 +31,16 @@ type Company struct {
 
 // Target is the product under test and the commit run against.
 type Target struct {
-	ID     string `json:"id"`
-	Commit string `json:"commit"`
+	ID      string   `json:"id"`
+	Commit  string   `json:"commit"`
+	Release *Release `json:"release,omitempty"`
+}
+
+// Release is the release a target was staged from (ADR 0009).
+type Release struct {
+	Repo   string            `json:"repo"`
+	Tag    string            `json:"tag"`
+	Assets map[string]string `json:"assets"`
 }
 
 // Record is one run.

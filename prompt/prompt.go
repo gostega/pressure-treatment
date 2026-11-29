@@ -6,6 +6,7 @@ package prompt
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,6 +26,7 @@ type Fields struct {
 	Product, ProductPath, SourceDir, RedactionNote, StageTable        string
 	Commit, ArtifactsPath, OutPath, WorkspacePath                     string
 	CompanyID, World, SupaverseVersion                                string
+	Network, Work, Stop, Downloads                                    string
 	Seed                                                              int64
 }
 
@@ -44,6 +46,19 @@ func Render(templatePath string, p persona.Persona, c company.Company, tg target
 		RedactionNote: oneLine(tg.RedactionNote), StageTable: tg.StageTable, Commit: m.TargetCommit,
 		ArtifactsPath: filepath.Join(workspace, "company"), OutPath: filepath.Join(workspace, "out"),
 		WorkspacePath: workspace, CompanyID: c.ID, World: c.World, SupaverseVersion: c.SupaverseVersion, Seed: c.Seed,
+	}
+	out := strings.NewReplacer("{out}", f.OutPath)
+	f.Network, f.Work, f.Stop = out.Replace(oneLine(tg.Prompt.Network)), out.Replace(oneLine(tg.Prompt.Work)), out.Replace(oneLine(tg.Prompt.Stop))
+	if r := tg.Release; r != nil && m.Release != nil {
+		names := r.AssetNames(m.Release.Tag)
+		quoted := make([]string, len(names))
+		for i, n := range names {
+			quoted[i] = "`" + n + "`"
+		}
+		f.Downloads = fmt.Sprintf("the %s release downloads for %s at `%s`: %s.", tg.Name, m.Release.Tag, filepath.Join(workspace, r.Dir), strings.Join(quoted, ", "))
+		if r.Note != "" {
+			f.Downloads += " " + oneLine(r.Note)
+		}
 	}
 	var buf bytes.Buffer
 	if err := t.Execute(&buf, f); err != nil {
