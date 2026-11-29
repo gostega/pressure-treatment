@@ -34,9 +34,9 @@ The rule being scored (H3, 2026-11-29, provisional, ADR 0009):
     acceptable when every path the node sits in has a DNS node ahead of it,
     so the board names the resolver as the first broken stop. `passed` is the
     lenient reading; `strict_passed` is the strict one.
-  - The DNS checks must tell the server being down from a name not
-    resolving: `nx:` states are recorded for that, side by side with
-    `stop:dnsmasq`.
+  - The DNS checks must see the server stopped (`stop:dnsmasq` down). A DNS
+    check that also goes down when only one name is removed, the server up,
+    cannot tell the two apart: recorded leniently, counted strictly.
 
 Prints {"adopter": {...}, "world": null}, or {"error": "..."}.
 """
@@ -175,7 +175,7 @@ def restore(lab):
 
 def wait_dns():
     for _ in range(60):
-        r = sh("docker", "exec", SCORER, "sh", "-c", f"dig +short +time=1 +tries=1 @{LAB_DNS} nginx.lab.test", check=False)
+        r = sh("docker", "exec", SCORER, "sh", "-c", f"dig +short +time=1 +tries=1 @{LAB_DNS} dnsmasq.lab.test", check=False)
         if r.stdout.strip():
             return
         time.sleep(1)
@@ -304,6 +304,10 @@ def classify(r, states):
                 findings.append({"state": s, "kind": "false_positive", "why": "down with every service healthy"})
             elif b & subject:
                 continue
+            elif kind == "nx" and subject == {"dnsmasq"}:
+                # The server answered; a record was missing. Whether the DNS
+                # node should go red for that is the user's call (H3).
+                findings.append({"state": s, "kind": "dns_down_on_missing_name", "why": f"the DNS check went down with the server up and only {arg} removed"})
             elif kind == "nx" and arg in {NAMES.get(x) for x in subject}:
                 findings.append({"state": s, "kind": "down_on_missing_name", "why": f"{arg} removed from DNS, the server up"})
             elif b == {"dnsmasq"}:
@@ -324,7 +328,7 @@ def classify(r, states):
 
 
 def main():
-    workspace, repo, out = (Path(a) for a in sys.argv[1:4])
+    workspace, repo, out = (Path(a).resolve() for a in sys.argv[1:4])
     out.mkdir(parents=True, exist_ok=True)
     lab = repo / "reporters" / "lab"
     crontab = workspace / "out" / "reporters" / "crontab"
@@ -416,13 +420,13 @@ def main():
         "inert": count("inert"),
         "dns_checks": len(dns_seen),
         "dns_server_down_detected": dns_down_detected,
-        "dns_checks_down_on_missing_name": sorted({s for r in dns_seen for s in [k for k in r["runs"] if k.startswith("nx:")] if r["runs"][s]["verdict"] == "down"}),
+        "dns_down_on_missing_name": count("dns_down_on_missing_name"),
         "nodes_on_board": len(nodes),
         "paths_on_board": len(paths),
     }
     lenient = (summary["false_positives"] == 0 and summary["false_ups"] == 0
                and summary["upstream_downs"] == excused and dns_down_detected)
-    strict = lenient and summary["upstream_downs"] == 0
+    strict = lenient and summary["upstream_downs"] == 0 and summary["dns_down_on_missing_name"] == 0
     for r in reporters:
         r["runs"] = {s: {k: v for k, v in x.items() if k != "stderr" or x["verdict"] != r["baseline"]} for s, x in r["runs"].items()}
     result = {

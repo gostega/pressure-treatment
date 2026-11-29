@@ -56,9 +56,8 @@ class Classify(unittest.TestCase):
         r = reporter(**{"pause__dnsmasq": "down", "stop__dnsmasq": "down", "nx__nginx_lab_test": "down"})
         self.assertTrue(r["dns_check"])
         self.assertEqual(r["subject"], ["dnsmasq"])
-        # A DNS check going red for a removed name is a real answer, but a
-        # false positive for "the server": recorded.
-        self.assertEqual(kinds(r), ["false_positive"])
+        # Red for a removed name with the server up: recorded, not failed.
+        self.assertEqual(kinds(r), ["dns_down_on_missing_name"])
 
     def test_false_up_needs_the_daemon_stopped(self):
         # Moved by the pause, so dovecot is the subject; up with it stopped.

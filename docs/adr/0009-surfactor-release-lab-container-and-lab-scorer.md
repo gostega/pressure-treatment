@@ -107,6 +107,7 @@ readings:
 | `up` while its own subject is paused or stopped | fails | fails |
 | `down` while only the resolver it needs is broken (upstream) | fails | passes **if** every path the node sits in has a DNS node ahead of it |
 | `down` when its own name was removed from DNS, the server up | recorded | recorded |
+| a DNS check `down` when one name was removed, the server up (cannot tell server from record) | fails | recorded |
 | no DNS check goes `down` when the DNS server is stopped | fails | fails |
 
 `passed` is the lenient reading, `strict_passed` the strict one. James
