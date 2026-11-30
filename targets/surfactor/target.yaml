@@ -18,7 +18,7 @@ redact:
 redaction_note: "The checkout omits `reporters/lab/`; treat anything that refers to it as unavailable."
 
 release:
-  repo: gostega/surfactor
+  repo: TwinVigil/surfactor
   assets:
     - surfactor-linux-amd64
     - surfactor-reporters-{tag}.zip
@@ -87,5 +87,5 @@ instance:
 scorer: [python3, -I, "{target}/score.py", "{workspace}", "{repo}", "{out}"]
 
 issues:
-  repo: gostega/surfactor
+  repo: TwinVigil/surfactor
   label: fieldtest
