@@ -20,8 +20,9 @@ Three things blast-radius never needed:
    the adopter's checks said.
 
 And one constraint from the brief: *no report the adopter generates may
-reach a surfactor that is not throwaway.* This host runs a real surfactor on
-`0.0.0.0:8344`, and the lab bridge's gateway (`172.28.0.1`) is this host.
+reach a surfactor that is not throwaway.* The operator's machine may run a
+real surfactor of its own (the one this was built on does, on every
+interface), and the lab bridge's gateway (`172.28.0.1`) is that machine.
 
 ## Decisions
 
@@ -57,8 +58,8 @@ pinned, and iptables), and runs `claude -p` in it with:
   has no capabilities, so it cannot change the rules (checked: `iptables -F`
   from inside is refused). Enforcement is `sandbox`;
 - the lab's resolver first and a public one after it, because the lab's
-  dnsmasq forwards internet names to `172.28.0.1`, where this host runs no
-  resolver. The scorer uses the lab's resolver alone, so a stopped DNS
+  dnsmasq forwards internet names to `172.28.0.1`, where the operator's
+  machine may run no resolver. The scorer uses the lab's resolver alone, so a stopped DNS
   server means what it means in the lab.
 
 **The post-run instance runs gated too.** `instance.container: true` starts
