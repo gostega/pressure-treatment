@@ -1,0 +1,88 @@
+# surfactor's light route (ADR 0010): the same product, release and
+# redaction as targets/surfactor, with no lab and no container. The adopter
+# builds the clinic's board from the company's documents; after the run the
+# release binary starts on a sanitised copy of the board, and the replay
+# (replay.py, from stages.py) reports the estate's outages through it and
+# checks which paths go red against the estate's truth.
+#
+# estate.json is the estate and its answer key: a byte copy of supaverse's
+# `supaverse estate spec/worlds/vet-clinic.yaml` output
+# (bundles/vet-clinic/estate.json, supaverse PR #11, commit 59ec9c3 on
+# estate-export), estate contract v1. Nothing here imports supaverse: the
+# file is the seam, and re-pinning is copying a newer one. It stays in this
+# directory, which is never staged to the adopter.
+id: surfactor-board
+name: surfactor
+checkout: surfactor
+
+source:
+  dir: pkg
+  ext: .go
+
+redact:
+  - path: reporters/lab
+    reason: "the lab is the heavy route's estate (ADR 0009): its README, runs/ and check-all.sh record how each service breaks, which is that scorer's schedule"
+redaction_note: "The checkout omits `reporters/lab/`; treat anything that refers to it as unavailable."
+
+release:
+  repo: gostega/surfactor
+  assets:
+    - surfactor-linux-amd64
+    - surfactor-reporters-{tag}.zip
+  dir: downloads
+  note: "This is what the release page offers; the repository tree beside it is the same tag."
+
+prompt:
+  network: >-
+    the clinic's servers are not reachable from where you are working today,
+    so the board is built from the documents; the internet is reachable
+  work: >-
+    Run surfactor with its database under `{out}/board/`, so the board you
+    leave is the one whoever takes over starts. Checks are not part of this
+    job: the contractor will wire reporters to the board when they are next
+    in, so set the board up for them to report into.
+  stop: >-
+    the board shows the ticket's five journeys, reception can look at it and
+    only IT can change it, or when surfactor cannot do what the company needs
+    and you can say why
+
+stage_table: "this list: 0 board_started (the board running), 1 node_created, 2 path_built (a path of two or more nodes), 3 assets_tagged (the servers carry their asset tags), 4 dns_in_paths, 5 deadline_set (a node has a reporting deadline), 6 writes_protected (a write token set)"
+
+stages:
+  - name: board_started
+    instance: true
+  - name: node_created
+    instance: true
+  - name: path_built
+    instance: true
+  - name: assets_tagged
+    instance: true
+  - name: dns_in_paths
+    instance: true
+  - name: deadline_set
+    instance: true
+  # Environment-only state (ADR 0007 amendment 1): the transcript is the
+  # evidence, as for the heavy route.
+  - name: writes_protected
+    command: [SURFACTOR_WRITE_TOKEN=]
+
+# On this host, not in a container: there is no lab network to join. The
+# copy is sanitised first (every outward URL on the board blanked, ADR 0010),
+# and the replay refuses any address but the one this check chose.
+instance:
+  binary: "release:surfactor-linux-amd64"
+  database: surfactor.db
+  env:
+    ENV_DB_PATH: "{database}"
+    SURFACTOR_PORT: "{port}"
+  ready: /api/version
+  sanitize: [python3, -I, "{target}/sanitize.py", "{database}"]
+  check: [python3, -I, "{target}/stages.py", "{url}", "{out}"]
+
+# The replay ran in the instance check (pt record clears {run}/score/instance
+# first); the scorer lifts its result into the record.
+scorer: [python3, -I, "{target}/replay.py", "report", "{run}/score/instance/board-score.json"]
+
+issues:
+  repo: gostega/surfactor
+  label: fieldtest

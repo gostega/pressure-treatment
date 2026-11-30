@@ -24,14 +24,9 @@ def earliest(items, key):
     return times[0] if times else None
 
 
-def main():
-    base = sys.argv[1].rstrip("/")
-    try:
-        nodes = get(base + "/api/nodes")
-        paths = get(base + "/api/paths")
-    except Exception as e:  # noqa: BLE001 - any failure is the checker's error
-        print(json.dumps({"error": f"surfactor API: {e}"}))
-        return 0
+def board_stages(nodes, paths):
+    """The stages both surfactor targets read from the board (ADR 0010
+    reuses them for surfactor-board)."""
     out = {"board_started": {"reached": True, "evidence": "the adopter's database opens in the release binary"}}
 
     def stage(name, items, key, evidence):
@@ -52,7 +47,18 @@ def main():
     deadlines = [n for n in nodes if (n.get("expect_every") or 0) > 0]
     stage("deadline_set", deadlines, "updated_at",
           f"{len(deadlines)} nodes have a reporting deadline (expect_every)")
-    print(json.dumps({"stages": out}))
+    return out
+
+
+def main():
+    base = sys.argv[1].rstrip("/")
+    try:
+        nodes = get(base + "/api/nodes")
+        paths = get(base + "/api/paths")
+    except Exception as e:  # noqa: BLE001 - any failure is the checker's error
+        print(json.dumps({"error": f"surfactor API: {e}"}))
+        return 0
+    print(json.dumps({"stages": board_stages(nodes, paths)}))
     return 0
 
 
