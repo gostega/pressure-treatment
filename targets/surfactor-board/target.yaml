@@ -25,7 +25,7 @@ redact:
 redaction_note: "The checkout omits `reporters/lab/`; treat anything that refers to it as unavailable."
 
 release:
-  repo: gostega/surfactor
+  repo: TwinVigil/surfactor
   assets:
     - surfactor-linux-amd64
     - surfactor-reporters-{tag}.zip
@@ -46,7 +46,7 @@ prompt:
     only IT can change it, or when surfactor cannot do what the company needs
     and you can say why
 
-stage_table: "this list: 0 board_started (the board running), 1 node_created, 2 path_built (a path of two or more nodes), 3 assets_tagged (the servers carry their asset tags), 4 dns_in_paths, 5 deadline_set (a node has a reporting deadline), 6 writes_protected (a write token set)"
+stage_table: "this list: 0 board_started (the board running), 1 node_created, 2 path_built (a path of two or more nodes), 3 assets_tagged (the servers carry their asset tags), 4 paths_complete (each journey's path holds every server it relies on), 5 deadline_set (a node has a reporting deadline), 6 writes_protected (a write token set)"
 
 stages:
   - name: board_started
@@ -57,7 +57,7 @@ stages:
     instance: true
   - name: assets_tagged
     instance: true
-  - name: dns_in_paths
+  - name: paths_complete
     instance: true
   - name: deadline_set
     instance: true
@@ -84,5 +84,5 @@ instance:
 scorer: [python3, -I, "{target}/replay.py", "report", "{run}/score/instance/board-score.json"]
 
 issues:
-  repo: gostega/surfactor
+  repo: TwinVigil/surfactor
   label: fieldtest

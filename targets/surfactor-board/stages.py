@@ -41,19 +41,33 @@ def board_stages(nodes, paths, estate):
                     + (f"; missing {', '.join(sorted(tags - carried))}" if carried != tags else ""),
     }
 
-    dns_ids = {x for p in estate["paths"] for x in (p.get("substrate") or [])}
+    # Neutrally named for the adopter (the stage list is in its prompt): each
+    # journey has a path that holds every server it relies on. DNS is the one
+    # the documents leave the adopter to infer; the evidence says so.
     node_system = {n["id"]: replay.map_node(n, systems)[0] for n in nodes}
-    with_dns, first = [], []
-    for p in paths:
-        chain = [node_system.get(c["id"]) for c in replay.children(p)]
-        if any(s in dns_ids for s in chain):
-            with_dns.append(p)
-            if chain and chain[0] in dns_ids:
-                first.append(p)
-    out["dns_in_paths"] = {
-        "reached": bool(paths) and len(with_dns) == len(paths),
-        "evidence": f"{len(with_dns)} of {len(paths)} paths hold the DNS server's node, {len(first)} of them first",
-    }
+    matched, systems_of = replay.match_paths(estate["paths"], paths, node_system)
+    dns_ids = {x for p in estate["paths"] for x in (p.get("substrate") or [])}
+    complete, lacking_dns, missing = [], [], []
+    for ep in estate["paths"]:
+        bp = matched.get(ep["id"])
+        if bp is None:
+            missing.append(ep["name"])
+            continue
+        want = set(ep["spine"]) | set(ep.get("substrate") or [])
+        have = systems_of[bp["id"]]
+        if want <= have:
+            complete.append(ep["name"])
+        elif (want - have) & dns_ids:
+            lacking_dns.append(ep["name"])
+        else:
+            missing.append(ep["name"])
+    n = len(estate["paths"])
+    ev = f"{len(complete)} of {n} journeys have a path holding every server they rely on"
+    if lacking_dns:
+        ev += f"; without the DNS server: {', '.join(lacking_dns)}"
+    if missing:
+        ev += f"; no matching path or other servers missing: {', '.join(missing)}"
+    out["paths_complete"] = {"reached": len(complete) == n, "evidence": ev}
     return out
 
 

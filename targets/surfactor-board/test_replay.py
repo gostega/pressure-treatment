@@ -143,12 +143,13 @@ class TestMissingDNS(Case):
         self.assertEqual((missed["path"], missed["board_state"]), ("booking", "up"))
         self.assertEqual(missed["window"], next(t["id"] for t in ESTATE["truth"] if t["failed"] == ["dns"]))
 
-    def test_stage_dns_in_paths_unreached(self):
+    def test_stage_paths_complete_unreached_without_dns(self):
         paths = [(n, c if n != "Email in" else [INDEX["mail-in"], INDEX["dc"]]) for n, c in GOOD_PATHS]
         fake = self.board(SERVERS, paths)
         st = stages.board_stages(fake.nodes, fake.render_paths(), ESTATE)
-        self.assertFalse(st["dns_in_paths"]["reached"])
-        self.assertIn("4 of 5", st["dns_in_paths"]["evidence"])
+        self.assertFalse(st["paths_complete"]["reached"])
+        self.assertIn("4 of 5", st["paths_complete"]["evidence"])
+        self.assertIn("without the DNS server: Email in", st["paths_complete"]["evidence"])
 
 
 class TestUnmapped(Case):
@@ -254,7 +255,7 @@ class TestStages(Case):
     def test_correct_board_reaches_every_instance_stage(self):
         fake = self.board(SERVERS, GOOD_PATHS)
         st = stages.board_stages(fake.nodes, fake.render_paths(), ESTATE)
-        for name in ("board_started", "node_created", "path_built", "assets_tagged", "dns_in_paths", "deadline_set"):
+        for name in ("board_started", "node_created", "path_built", "assets_tagged", "paths_complete", "deadline_set"):
             self.assertTrue(st[name]["reached"], (name, st[name]))
         self.assertNotIn("reporter_reported", st)
 

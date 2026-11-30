@@ -126,7 +126,7 @@ func TestLoadSurfactorBoard(t *testing.T) {
 	if tg.Checkout != "surfactor" || tg.Container != nil || tg.Instance.Container || len(tg.Instance.Sanitize) == 0 {
 		t.Errorf("checkout=%q container=%+v instance=%+v", tg.Checkout, tg.Container, tg.Instance)
 	}
-	if tg.Index("dns_in_paths") != 4 || tg.Index("writes_protected") != 6 || tg.Index("reporter_reported") != -1 {
+	if tg.Index("paths_complete") != 4 || tg.Index("writes_protected") != 6 || tg.Index("reporter_reported") != -1 {
 		t.Errorf("stages = %v", tg.Names())
 	}
 }
