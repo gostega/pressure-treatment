@@ -49,8 +49,14 @@ var (
 // Check runs the target's instance check. binary is the operator's own copy
 // of the product (Binary resolves it), never the adopter's, which the
 // adopter may have changed; scratch is an empty directory of the
-// operator's for the copied database.
-func Check(tg target.Target, workspace, binary, scratch string) Report {
+// operator's for the copied database; out is {out} in the check, a
+// directory of the run's for files that outlive the check (scratch when
+// empty).
+//
+// The checker also gets PT_INSTANCE_URL in its environment, the URL this
+// function chose, so a checker that writes to the instance can refuse any
+// other (ADR 0010).
+func Check(tg target.Target, workspace, binary, scratch, out string) Report {
 	in := tg.Instance
 	if in == nil {
 		return Report{Error: "target declares no instance"}
@@ -71,6 +77,12 @@ func Check(tg target.Target, workspace, binary, scratch string) Report {
 	for _, suffix := range []string{"", "-wal", "-shm"} {
 		if err := copyFile(db+suffix, dbCopy+suffix); err != nil && !(suffix != "" && os.IsNotExist(err)) {
 			rep.Error = fmt.Sprintf("copy database: %v", err)
+			return rep
+		}
+	}
+	if len(in.Sanitize) > 0 {
+		if err := sanitize(tg, scratch, dbCopy); err != nil {
+			rep.Error = err.Error()
 			return rep
 		}
 	}
@@ -116,16 +128,20 @@ func Check(tg target.Target, workspace, binary, scratch string) Report {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), CheckTimeout)
 	defer cancel()
-	cr := strings.NewReplacer("{target}", tg.Dir, "{url}", url)
+	if out == "" {
+		out = scratch
+	}
+	cr := strings.NewReplacer("{target}", tg.Dir, "{url}", url, "{out}", out)
 	args := make([]string, len(in.Check))
 	for i, a := range in.Check {
 		args[i] = cr.Replace(a)
 	}
 	check := exec.CommandContext(ctx, args[0], args[1:]...)
 	check.Dir = scratch
+	check.Env = append(os.Environ(), "PT_INSTANCE_URL="+url)
 	var stderr bytes.Buffer
 	check.Stderr = &stderr
-	out, err := check.Output()
+	printed, err := check.Output()
 	if err != nil {
 		rep.Error = fmt.Sprintf("checker: %v: %s", err, tail(stderr.String(), 400))
 		return rep
@@ -134,7 +150,7 @@ func Check(tg target.Target, workspace, binary, scratch string) Report {
 		Stages map[string]Stage `json:"stages"`
 		Error  string           `json:"error"`
 	}
-	if err := json.Unmarshal(out, &got); err != nil {
+	if err := json.Unmarshal(printed, &got); err != nil {
 		rep.Error = fmt.Sprintf("checker printed no JSON: %v", err)
 		return rep
 	}
@@ -154,6 +170,24 @@ func Check(tg target.Target, workspace, binary, scratch string) Report {
 		rep.Stages[s.Name] = st
 	}
 	return rep
+}
+
+// sanitize runs the target's sanitize command on the copied database. A
+// failure stops the check: an unsanitised board must not start.
+func sanitize(tg target.Target, scratch, dbCopy string) error {
+	r := strings.NewReplacer("{target}", tg.Dir, "{database}", dbCopy)
+	args := make([]string, len(tg.Instance.Sanitize))
+	for i, a := range tg.Instance.Sanitize {
+		args[i] = r.Replace(a)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), CheckTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
+	cmd.Dir = scratch
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("sanitize: %v: %s; the instance was not started", err, tail(string(out), 400))
+	}
+	return nil
 }
 
 // Binary is the operator's copy of the instance's executable: inside the

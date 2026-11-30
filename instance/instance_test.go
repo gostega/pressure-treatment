@@ -1,9 +1,11 @@
 package instance
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -44,7 +46,7 @@ func TestCheck(t *testing.T) {
 	os.WriteFile(db+"-wal", []byte("recent\n"), 0o644)
 	before, _ := os.Stat(db)
 
-	rep := Check(tg, ws, Binary(tg, checkout, ""), filepath.Join(t.TempDir(), "scratch"))
+	rep := Check(tg, ws, Binary(tg, checkout, ""), filepath.Join(t.TempDir(), "scratch"), "")
 	if rep.Error != "" {
 		t.Fatal(rep.Error)
 	}
@@ -71,7 +73,7 @@ func TestCheck(t *testing.T) {
 // No database: every instance stage is unreached, with the reason.
 func TestCheckNoDatabase(t *testing.T) {
 	tg, checkout := fakeTarget(t)
-	rep := Check(tg, t.TempDir(), Binary(tg, checkout, ""), t.TempDir())
+	rep := Check(tg, t.TempDir(), Binary(tg, checkout, ""), t.TempDir(), "")
 	if rep.Error == "" {
 		t.Fatal("no error without a database")
 	}
@@ -86,8 +88,58 @@ func TestCheckNotReady(t *testing.T) {
 	ws := t.TempDir()
 	os.WriteFile(filepath.Join(ws, "app.db"), []byte("x"), 0o644)
 	start := time.Now()
-	rep := Check(tg, ws, Binary(tg, checkout, ""), t.TempDir())
+	rep := Check(tg, ws, Binary(tg, checkout, ""), t.TempDir(), "")
 	if rep.Error == "" || time.Since(start) > 15*time.Second {
 		t.Errorf("error %q after %s", rep.Error, time.Since(start))
+	}
+}
+
+// Sanitize rewrites the copy before the instance starts, never the
+// adopter's file; the checker gets {out} and PT_INSTANCE_URL, the URL
+// Check chose (ADR 0010).
+func TestCheckSanitizeAndOut(t *testing.T) {
+	tg, checkout := fakeTarget(t)
+	tg.Instance.Sanitize = []string{"sh", "-c", `printf 'sanitised\n' > "$1"`, "sh", "{database}"}
+	tg.Instance.Check = []string{"python3", "-I", "{target}/check_out.py", "{url}", "{out}"}
+	ws := t.TempDir()
+	db := filepath.Join(ws, "app.db")
+	os.WriteFile(db, []byte("webhook: http://example.invalid/\n"), 0o644)
+	out := t.TempDir()
+	rep := Check(tg, ws, Binary(tg, checkout, ""), t.TempDir(), out)
+	if rep.Error != "" {
+		t.Fatal(rep.Error)
+	}
+	if ev := rep.Stages["has_board"].Evidence; ev != "sanitised" {
+		t.Errorf("the instance served %q, not the sanitised copy", ev)
+	}
+	if b, _ := os.ReadFile(db); string(b) != "webhook: http://example.invalid/\n" {
+		t.Errorf("the adopter's database changed: %q", b)
+	}
+	b, err := os.ReadFile(filepath.Join(out, "seen.json"))
+	if err != nil {
+		t.Fatalf("the checker wrote nothing to {out}: %v", err)
+	}
+	var seen map[string]string
+	if err := json.Unmarshal(b, &seen); err != nil {
+		t.Fatal(err)
+	}
+	if env := seen["env_url"]; env == "" || env != seen["argv_url"] || !strings.HasPrefix(env, "http://127.0.0.1:") {
+		t.Errorf("PT_INSTANCE_URL %q, {url} %q", env, seen["argv_url"])
+	}
+}
+
+// A sanitize step that fails keeps the instance from starting at all.
+func TestCheckSanitizeFails(t *testing.T) {
+	tg, checkout := fakeTarget(t)
+	tg.Instance.Sanitize = []string{"sh", "-c", "echo refused >&2; exit 3"}
+	ws := t.TempDir()
+	os.WriteFile(filepath.Join(ws, "app.db"), []byte("paths: 2\n"), 0o644)
+	scratch := t.TempDir()
+	rep := Check(tg, ws, Binary(tg, checkout, ""), scratch, "")
+	if !strings.Contains(rep.Error, "sanitize") || !strings.Contains(rep.Error, "refused") {
+		t.Fatalf("error = %q", rep.Error)
+	}
+	if _, err := os.Stat(filepath.Join(scratch, "bin")); err == nil {
+		t.Error("the binary was staged to start after a failed sanitize")
 	}
 }

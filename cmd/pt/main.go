@@ -415,7 +415,16 @@ func cmdRecord(args []string) error {
 				return err
 			}
 		}
-		ir := instance.Check(run.target, m.Workspace, instance.Binary(run.target, run.checkout(), cache), scratch)
+		// {out} for the checker: cleared first, so a file a failed check did
+		// not rewrite is never read as this record's.
+		out := filepath.Join(abs, "score", "instance")
+		if err := os.RemoveAll(out); err != nil {
+			return err
+		}
+		if err := os.MkdirAll(out, 0o755); err != nil {
+			return err
+		}
+		ir := instance.Check(run.target, m.Workspace, instance.Binary(run.target, run.checkout(), cache), scratch, out)
 		inst = &ir
 		if ir.Error != "" {
 			fmt.Printf("instance: %s\n", ir.Error)
