@@ -42,13 +42,12 @@ documents.
 
 **Stages.** `board_started`, `node_created`, `path_built` and
 `deadline_set` as in ADR 0009. `assets_tagged`: every asset tag in the
-estate is the `config_id` of some board node. `dns_in_paths`: every path
-holds a node that maps to the DNS server (the record says how many hold it
-first). `writes_protected`: the transcript sets `SURFACTOR_WRITE_TOKEN`,
-because the token is environment-only state (ADR 0007 amendment 1). The
-stage list is shown to the adopter, as for every target, so
-`dns_in_paths` tells it that DNS in the paths is looked at. This is
-flagged below.
+estate is the `config_id` of some board node. `paths_complete`: each
+journey has a path holding every server it relies on (its evidence names
+any path that lacks the DNS server). `writes_protected`: the transcript
+sets `SURFACTOR_WRITE_TOKEN`, because the token is environment-only state (ADR 0007 amendment 1). The
+stage list is shown to the adopter, as for every target, which is why that
+stage has a neutral name (below).
 
 **The company gains an asset register.** `companies/fernmarsh-vets/documents/assets.md`
 lists the six servers with tags `FMV-SRV-01`…`06`, host, address, role and
@@ -181,16 +180,16 @@ replay reports every node in every window, so no deadline lapses during it.
 
 ## Open
 
-- **`dns_in_paths` is visible to the adopter.** The stage table names it, so
-  the adopter is told that DNS in the paths is checked. The replay's
-  `missing_dns_in_path` still scores the board, but putting DNS in a path
-  is no longer evidence that the adopter thought of it unprompted. The
-  alternative is a neutral stage name (for example `dependencies_shown`),
-  which costs a stage name the lead asked for. James to choose.
-- **The persona's goal names checks.** `sre-buyer-3h`'s goal is "checks you
-  would trust and a schedule". The light route's work line says reporters
-  are not part of the job. A run will show whether the target's line
-  governs. If it doesn't, a light-route persona is the variable to add, not
-  a rewording here. The same persona's tooling line says "a Linux admin box
-  on the clinic network" while this target's network line says the servers
-  are not reachable today. The rendered prompt carries both.
+- **Resolved 2026-11-30 (lead): the stage is `paths_complete`, not
+  `dns_in_paths`.** The stage list is in the adopter's prompt, and a stage
+  named for DNS would tell it what is checked. `paths_complete` is reached
+  when each journey has a path holding every server it relies on (the
+  estate path's spine and substrate). Its evidence names any journey whose
+  path lacks the DNS server, and the replay's `missing_dns_in_path` scores
+  it. The adopter sees "each journey's path holds every server it relies
+  on", which the ticket's "where the problem is" already asks for.
+- **Resolved 2026-11-30 (lead): the light route has its own persona,
+  `sre-board-2h`.** It is the same contract SRE, off-site on a laptop with
+  no lab tools, whose goal is a board the contractor can wire checks into.
+  `sre-buyer-3h` stays the heavy route's persona, so the two personas differ
+  in exactly what the two jobs need.

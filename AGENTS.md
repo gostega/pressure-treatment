@@ -79,6 +79,9 @@ scorer lifts into the record. Findings: `missing_dns_in_path`, `false_red`,
    product under test (`docs/TRIAGE.md` there is the other half of the
    loop); [supaverse](https://github.com/gostega/supaverse) supplies
    companies (worlds and, when it exists, `artifacts/`).
+7. Working-out that is not needed to write the next commit (briefs, session
+   reports, probe notes, the gotcha register) is in James's vault under
+   `APPDEV/PressureTreatment/`, not here.
 
 ## Rules that should not drift
 
@@ -133,7 +136,7 @@ make run RUN=runs/<id> [BACKEND=sprite]    # the adopter; local needs a working 
 make stage TARGET=surfactor COMMIT=v0.10.0 PERSONA=personas/sre-buyer-3h.yaml COMPANY=companies/fernmarsh-vets BACKEND=container RUN=runs/<id>
 make run RUN=runs/<id> BACKEND=container   # token: CLAUDE_CODE_OAUTH_TOKEN or ~/.config/pressure-treatment/claude-token (0600)
 # surfactor light route: no lab; the replay runs inside `make record`
-make stage TARGET=surfactor-board REPO=../surfactor COMMIT=v0.10.0 PERSONA=personas/sre-buyer-3h.yaml COMPANY=companies/fernmarsh-vets RUN=runs/<id>
+make stage TARGET=surfactor-board REPO=../surfactor COMMIT=v0.10.0 PERSONA=personas/sre-board-2h.yaml COMPANY=companies/fernmarsh-vets RUN=runs/<id>
 make check RUN=runs/<id>                   # audit + leak check only
 make record RUN=runs/<id>                  # audit, leak check, stages, score, record.json, adopter/
 ```
