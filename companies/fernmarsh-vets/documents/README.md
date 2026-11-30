@@ -6,6 +6,7 @@ Read this first. The folder holds:
 |---|---|
 | `ticket-0412.md` | the practice manager's ticket: what she is asking for |
 | `network.md` | the contractor's notes on the network: every host and what it does |
+| `assets.md` | the asset register: every server's asset tag, host, address and owner |
 | `accounts.md` | the accounts IT uses for testing and monitoring |
 | `company-ca.crt` | the clinic's internal certificate authority; the intranet's certificate is signed by it |
 

@@ -88,8 +88,8 @@ func Stage(o Options) (Manifest, error) {
 		return m, err
 	}
 	ws := filepath.Join(o.RunDir, "workspace")
-	if c := o.Company.Target; c != "" && c != o.Target.ID {
-		return m, fmt.Errorf("company %s is built for target %s, not %s", o.Company.ID, c, o.Target.ID)
+	if err := companyFits(o.Company, o.Target); err != nil {
+		return m, err
 	}
 	sha, err := resolveCommit(o.Repo, o.Commit)
 	if err != nil {
@@ -209,6 +209,17 @@ func templatesDir() string {
 }
 
 // intersectAccess keeps the persona's access in the persona's order.
+// companyFits refuses a company built for another product. A company's
+// target names the product, so it fits every target of that product: the
+// target's id or its checkout (surfactor and surfactor-board both check out
+// surfactor, ADR 0010).
+func companyFits(c company.Company, tg target.Target) error {
+	if c.Target == "" || c.Target == tg.ID || c.Target == tg.Checkout {
+		return nil
+	}
+	return fmt.Errorf("company %s is built for target %s, not %s", c.ID, c.Target, tg.ID)
+}
+
 func intersectAccess(access, provides []string) (have, missing []string) {
 	has := map[string]bool{}
 	for _, p := range provides {

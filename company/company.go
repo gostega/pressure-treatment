@@ -43,7 +43,8 @@ type Company struct {
 
 	// Target is the product this company's artifacts are built for, when
 	// they are built for one (the stopgap hands over blast-radius's register
-	// files). The stager refuses any other target. Empty: any target.
+	// files). The stager refuses a target of any other product (its id or its
+	// checkout must match). Empty: any target.
 	Target string `yaml:"target"`
 
 	// Provides names the artifact classes the company actually has, in the
