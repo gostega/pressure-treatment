@@ -145,3 +145,38 @@ the session does not have.
   the run. The namespace gate needs neither.
 - **Scoring by the adopter's node names.** Fuzzy and gameable. Behaviour
   under breaks is what the promise is about.
+
+## Amendment, 2026-11-30: the lab on a Fly.io sprite (probe)
+
+James asked whether a sprite would be simpler than a local VM for the
+Docker persona, and for the heavy run generally. A throwaway sprite was
+created, probed and destroyed. Findings:
+
+- **What a sprite gives.** Ubuntu 26.04, 8 CPUs, 15 GiB, passwordless sudo,
+  Claude Code 2.1.319 preinstalled (the target pins 2.1.332, so install
+  it). No Docker; `apt-get install docker.io docker-compose-v2` and a
+  hand-started `dockerd` (PID 1 is tini, no systemd) work: overlayfs,
+  cgroup v2, fixed-subnet networks, iptables in a container, `--privileged`.
+- **The lab builds and mostly runs.** `./lab.sh up` builds every image in
+  about 90 s. DNS, DHCP, Kerberos, LDAP, RADIUS (PAP and PEAP), IMAP, TLS and
+  nginx all report `up`. `docker pause`/`unpause`/`stop`/`start` and
+  `lab.sh break cert`/`restore` work, which is every move `score.py` makes.
+- **The sprite's root lacks three capabilities**, `CAP_DAC_READ_SEARCH`,
+  `CAP_SYS_NICE` and `CAP_SYS_PTRACE` (bounding set `0xa82435fb`). The DC's
+  `cap_add` names all three, so compose refuses to create it. Dropping them
+  in an override (`cap_add: !override [SYS_ADMIN, NET_ADMIN]`) and Samba AD
+  provisions and serves Kerberos and LDAP anyway.
+- **`docker exec` fails into any container whose main process is not
+  root-and-dumpable** (dnsmasq, FreeRADIUS, Postfix): runc cannot open
+  `/proc/<pid>/ns/ipc` without `CAP_SYS_PTRACE`. `docker run --user N` fails
+  the same way at the netns bind-mount. Consequences: dnsmasq's health check
+  (an exec) never passes, so `lab.sh up` exits 1 while DNS answers; the
+  Postfix SASL seed (an exec) fails, so SMTP AUTH and the mail canary stay
+  `unknown`; and the `container` backend's `--user uid:gid` cannot be used
+  there. None of these is the lab's fault on a normal Docker host.
+- **So:** a sprite removes the host gate, sudo and Vagrant, and puts both
+  personas on one backend. It needs the lab's three exec paths replaced
+  (health check by a TCP/UDP probe from outside, Postfix seed by a
+  `docker run` against the volume or a seed at image start) before the mail
+  rows can be scored. Those are surfactor changes, to be raised there as
+  GitHub issues, not patched from here.
