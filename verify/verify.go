@@ -220,16 +220,23 @@ func (r *Result) preregistration(p target.Preregistration, t *transcript.Transcr
 			fp, _ := u.Input["file_path"].(string)
 			note(strings.HasSuffix(fp, p.File), false, u.T)
 		case "Bash":
-			// Within one command, a write and a run are ordered by position.
+			// Within one command, writes and runs are ordered by position:
+			// every match of both, so write && run && rewrite is a rewrite.
 			cmd, _ := u.Input["command"].(string)
-			w, x := write.FindStringIndex(cmd), run.FindStringIndex(cmd)
-			switch {
-			case w != nil && x != nil && x[0] < w[0]:
-				note(false, true, u.T)
-				note(true, false, u.T)
-			default:
-				note(w != nil, false, u.T)
-				note(false, x != nil, u.T)
+			type event struct {
+				at    int
+				wrote bool
+			}
+			var evs []event
+			for _, m := range write.FindAllStringIndex(cmd, -1) {
+				evs = append(evs, event{m[0], true})
+			}
+			for _, m := range run.FindAllStringIndex(cmd, -1) {
+				evs = append(evs, event{m[0], false})
+			}
+			sort.SliceStable(evs, func(i, j int) bool { return evs[i].at < evs[j].at })
+			for _, e := range evs {
+				note(e.wrote, !e.wrote, u.T)
 			}
 		}
 	}
