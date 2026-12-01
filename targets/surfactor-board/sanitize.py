@@ -1,0 +1,57 @@
+"""Blank everything on a copied surfactor board that could reach outside the
+host, before the instance starts on it (ADR 0010).
+
+    python3 -I sanitize.py <copied surfactor.db>
+
+surfactor keeps its outward addresses as rows of the `settings` table
+(pkg/store/settings.go): the status-page relay (status_webhook_url), the
+heartbeat alert (alert_webhook_url), its own heartbeat out
+(self_heartbeat_url), the inbound maintenance feed (status_inbound_url) and
+the suite links (suite_*). Every `*_url` and `suite_*` value is blanked and
+the automatic switches turned off; then the table is read back and the
+script fails if any outward value is left, so the instance never starts on
+a board that could call out. Run only on the operator's copy.
+"""
+
+import sqlite3
+import sys
+
+OFF = {"self_heartbeat_on": "false", "status_webhook_auto": "false"}
+
+
+def outward(key):
+    return key.endswith("_url") or key.startswith("suite_")
+
+
+def sanitize(path):
+    db = sqlite3.connect(path)
+    try:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='settings'").fetchone():
+            return []
+        rows = db.execute("SELECT key, value FROM settings").fetchall()
+        changed = []
+        for key, value in rows:
+            new = "" if outward(key) else OFF.get(key, value)
+            if new != value:
+                db.execute("UPDATE settings SET value = ? WHERE key = ?", (new, key))
+                changed.append(key)
+        db.commit()
+        left = [k for k, v in db.execute("SELECT key, value FROM settings") if outward(k) and v]
+        if left:
+            raise SystemExit(f"sanitize: still set after blanking: {', '.join(left)}")
+        return changed
+    finally:
+        db.close()
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    changed = sanitize(sys.argv[1])
+    print("blanked: " + (", ".join(sorted(changed)) or "nothing was set"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

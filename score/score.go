@@ -42,6 +42,9 @@ func Run(runDir string, tg target.Target, checkout, bundle, registersDir, worksp
 		return nil, err
 	}
 	args := tg.ScorerArgsWith(checkout, bundle, registersDir, filepath.Join(dir, "registers"), workspace, repo)
+	for i := range args {
+		args[i] = strings.ReplaceAll(args[i], "{run}", runDir)
+	}
 	cmd := exec.Command(args[0], args[1:]...)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr

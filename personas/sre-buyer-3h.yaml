@@ -15,6 +15,7 @@ access:
   - network notes
   - service account sheet
   - internal CA certificate
+  - asset register
 tooling: >-
   a Linux admin box on the clinic network with a shell, Python 3, git, curl,
   dig, openssl, nc, ldap-utils, krb5-user, freeradius-utils, eapol_test and

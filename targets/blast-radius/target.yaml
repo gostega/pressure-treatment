@@ -84,5 +84,5 @@ prompt:
   stop: you have a number you would put in front of your director, when the tool tells you it cannot give you one yet and why
 
 issues:
-  repo: gostega/blast-radius
+  repo: TwinVigil/blast-radius
   label: fieldtest

@@ -3,6 +3,9 @@
 # Every host, address and credential in documents/ is the lab's own, and the
 # lab publishes all of them on purpose (surfactor reporters/lab/README.md,
 # "Everything here is a secret nobody keeps"). The clinic is invented.
+# It serves both surfactor routes: the lab (targets/surfactor, ADR 0009) and
+# the board replay (targets/surfactor-board, ADR 0010). `target` names the
+# product, so the stager accepts either.
 id: fernmarsh-vets
 name: Fernmarsh Veterinary Clinic
 artifacts: documents
@@ -12,6 +15,7 @@ provides:
   - network notes
   - service account sheet
   - internal CA certificate
+  - asset register
 brief: >
   Fernmarsh Veterinary Clinic is one site: two consulting rooms, a surgery,
   a front desk and about twenty staff. An outside contractor set up the

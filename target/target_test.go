@@ -115,3 +115,18 @@ func TestLoadSurfactor(t *testing.T) {
 		t.Errorf("stages = %v", tg.Names())
 	}
 }
+
+// The light route (ADR 0010): the same product checked out, no container,
+// a sanitised local instance whose check writes to {out}.
+func TestLoadSurfactorBoard(t *testing.T) {
+	tg, err := Load("../targets/surfactor-board/target.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tg.Checkout != "surfactor" || tg.Container != nil || tg.Instance.Container || len(tg.Instance.Sanitize) == 0 {
+		t.Errorf("checkout=%q container=%+v instance=%+v", tg.Checkout, tg.Container, tg.Instance)
+	}
+	if tg.Index("paths_complete") != 4 || tg.Index("writes_protected") != 6 || tg.Index("reporter_reported") != -1 {
+		t.Errorf("stages = %v", tg.Names())
+	}
+}

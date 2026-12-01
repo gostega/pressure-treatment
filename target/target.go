@@ -55,7 +55,8 @@ type Target struct {
 	Container *Container `yaml:"container"`
 
 	// Scorer is the command that scores the adopter's work, with
-	// placeholders; empty for a target scored on stages alone.
+	// placeholders ({target}, {checkout}, {bundle}, {registers}, {out},
+	// {workspace}, {repo}, {run}); empty for a target scored on stages alone.
 	Scorer []string `yaml:"scorer"`
 
 	Issues Issues `yaml:"issues"`
@@ -126,7 +127,9 @@ type Preregistration struct {
 // Its public API is the evidence: what the adopter actually used.
 //
 // Placeholders: {database} the copied database, {port} a free port, in
-// Env; {target} this directory and {url} the instance's base URL, in Check.
+// Env; {target} this directory and {database}, in Sanitize; {target}, {url}
+// the instance's base URL and {out} a directory of the run's that outlives
+// the check (ADR 0010), in Check.
 type Instance struct {
 	Binary   string            `yaml:"binary"`   // the executable, relative to the checkout, or release:<asset> for the operator's cached copy
 	Database string            `yaml:"database"` // the file name the adopter's instance created, found under the workspace
@@ -135,6 +138,11 @@ type Instance struct {
 	// Container runs the instance in the target's adopter image behind its
 	// gate, published on loopback only (ADR 0009), instead of on this host.
 	Container bool `yaml:"container"`
+	// Sanitize, when set, runs on the copied database before the instance
+	// starts, and the instance does not start unless it succeeds: it blanks
+	// whatever on the board could reach outside the host (ADR 0010). The
+	// adopter's own file is never touched.
+	Sanitize []string `yaml:"sanitize"`
 	// Check prints {"stages": {"<name>": {"reached": bool, "evidence": "...", "at": "<RFC 3339>"}}}
 	// or {"error": "..."}.
 	Check []string `yaml:"check"`
@@ -393,7 +401,8 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// ScorerArgs fills the scorer's placeholders. {workspace} is the staged
+// ScorerArgs fills the scorer's placeholders. {run} (the run directory) is
+// filled by score.Run. {workspace} is the staged
 // workspace and {repo} the operator's checkout the run was staged from;
 // ScorerArgs leaves them for ScorerArgsWith.
 func (t Target) ScorerArgs(checkout, bundle, registers, out string) []string {

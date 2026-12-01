@@ -5,7 +5,8 @@ agent who works at a fictional company, with only what an employee would
 have, sets the product up from its README and writes up what broke. It tests
 whether the written path works for someone who didn't write it.
 blast-radius is the first target (`targets/blast-radius/`, ADR 0007); surfactor
-is the second (`targets/surfactor/`, ADR 0009).
+is the second (`targets/surfactor/`, ADR 0009), with a light route
+(`targets/surfactor-board/`, ADR 0010).
 
 `CLAUDE.md` is a symlink to this file.
 
@@ -53,6 +54,16 @@ The container run needs a token: `claude setup-token`, saved to
 `~/.config/pressure-treatment/claude-token` at mode 600. The Docker persona
 waits for a VM backend (H2).
 
+**surfactor's light route (2026-11-30, ADR 0010; built, not run).** No lab
+and no container: the adopter builds the clinic's board from the documents
+(now with an asset register), and `pt record` starts the release binary on a
+sanitised copy of it (the instance block's `sanitize` blanks every outward
+URL), and the instance check replays the estate's outages through it
+(`targets/surfactor-board/replay.py`, estate pinned from supaverse
+`supaverse estate`) and writes `score/instance/board-score.json`, which the
+scorer lifts into the record. Findings: `missing_dns_in_path`, `false_red`,
+`missed_red`, `unmapped_node`, `unmatched_path`.
+
 ## Read in this order
 
 1. `DESIGN.md` — the loop, personas, companies, the run record, the issue
@@ -68,6 +79,9 @@ waits for a VM backend (H2).
    product under test (`docs/TRIAGE.md` there is the other half of the
    loop); [supaverse](https://github.com/gostega/supaverse) supplies
    companies (worlds and, when it exists, `artifacts/`).
+7. Working-out that is not needed to write the next commit (briefs, session
+   reports, probe notes, the gotcha register) is in James's vault under
+   `APPDEV/PressureTreatment/`, not here.
 
 ## Rules that should not drift
 
@@ -105,7 +119,7 @@ target/        strict target loader: the product under test (ADR 0007)
 stage/         workspace builder, stopgap artifacts, answer-key refusal
 prompt/        adopter prompt from templates/adopter-prompt.md
 runner/        backends: local (claude -p), sprite (sprites-go), container (target network + gate); transcript writer; action budget
-instance/      the product started on the adopter's database after the run (ADR 0007 amendment 1)
+instance/      the product started on a (sanitised) copy of the adopter's database after the run (ADR 0007 amendment 1, ADR 0010)
 transcript/    stream-json parser; audit (source reads, escapes, shell commands)
 leak/          answer-key token check          verify/    stages from artefacts
 record/        run record + schema validation  score/     the target's scorer over the adopter's work
@@ -115,12 +129,14 @@ targets/ personas/ companies/ templates/ runs/ docs/
 ## Commands
 
 ```bash
-make test                                  # gofmt, go vet, go test (stage test needs ../blast-radius and ../supaverse)
+make test                                  # gofmt, go vet, go test, the targets' Python tests (stage test needs ../blast-radius and ../supaverse)
 make stage COMMIT=<sha> RUN=runs/<id>      # workspace + prompt; TARGET=<id> REPO=<checkout> (default blast-radius, ../blast-radius)
 make run RUN=runs/<id> [BACKEND=sprite]    # the adopter; local needs a working `claude`, sprite needs SPRITE_TOKEN and CLAUDE_CODE_OAUTH_TOKEN
 # surfactor: bring the lab up first (../surfactor/reporters/lab/lab.sh up && lab.sh seed), then
 make stage TARGET=surfactor COMMIT=v0.10.0 PERSONA=personas/sre-buyer-3h.yaml COMPANY=companies/fernmarsh-vets BACKEND=container RUN=runs/<id>
 make run RUN=runs/<id> BACKEND=container   # token: CLAUDE_CODE_OAUTH_TOKEN or ~/.config/pressure-treatment/claude-token (0600)
+# surfactor light route: no lab; the replay runs inside `make record`
+make stage TARGET=surfactor-board REPO=../surfactor COMMIT=v0.10.0 PERSONA=personas/sre-board-2h.yaml COMPANY=companies/fernmarsh-vets RUN=runs/<id>
 make check RUN=runs/<id>                   # audit + leak check only
 make record RUN=runs/<id>                  # audit, leak check, stages, score, record.json, adopter/
 ```

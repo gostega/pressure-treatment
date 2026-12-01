@@ -120,3 +120,20 @@ func TestStageDocumentsCompany(t *testing.T) {
 		t.Errorf("supaverse fields set: %q %q", m.SupaverseCommit, m.World)
 	}
 }
+
+// A company names a product: it fits every target that checks that product
+// out, and no other (ADR 0010).
+func TestCompanyFits(t *testing.T) {
+	c := company.Company{ID: "clinic", Target: "surfactor"}
+	for _, tg := range []target.Target{{ID: "surfactor", Checkout: "surfactor"}, {ID: "surfactor-board", Checkout: "surfactor"}} {
+		if err := companyFits(c, tg); err != nil {
+			t.Errorf("%s: %v", tg.ID, err)
+		}
+	}
+	if companyFits(c, target.Target{ID: "blast-radius", Checkout: "blast-radius"}) == nil {
+		t.Error("a surfactor company fitted blast-radius")
+	}
+	if companyFits(company.Company{ID: "any"}, target.Target{ID: "blast-radius", Checkout: "blast-radius"}) != nil {
+		t.Error("a company with no target refused one")
+	}
+}
