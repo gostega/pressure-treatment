@@ -89,9 +89,14 @@ func stageRelease(r target.Release, tag, dst string) (Release, error) {
 		return rel, err
 	}
 	for _, name := range r.AssetNames(tag) {
+		// No published digest means nothing to check the bytes against, and
+		// one of these assets is a binary the operator's machine will run.
+		if want[name] == "" {
+			return rel, fmt.Errorf("release asset %s: %s %s publishes no digest for it, so it cannot be verified", name, r.Repo, tag)
+		}
 		p := filepath.Join(cache, name)
 		got, err := fileDigest(p)
-		if err != nil || (want[name] != "" && got != want[name]) {
+		if err != nil || got != want[name] {
 			if err := releaseDownload(r.Repo, tag, name, cache); err != nil {
 				return rel, err
 			}
@@ -99,7 +104,7 @@ func stageRelease(r target.Release, tag, dst string) (Release, error) {
 				return rel, err
 			}
 		}
-		if want[name] != "" && got != want[name] {
+		if got != want[name] {
 			return rel, fmt.Errorf("release asset %s: digest %s, the release publishes %s", name, got, want[name])
 		}
 		b, err := os.ReadFile(p)

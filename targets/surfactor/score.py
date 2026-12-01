@@ -355,7 +355,14 @@ def main():
     work = out / "work"
     shutil.rmtree(work, ignore_errors=True)
     shutil.copytree(workspace, work, symlinks=True, ignore=shutil.ignore_patterns("surfactor.db*"))
-    (out / "capture.py").write_text(CAPTURE)
+    # The scoring container runs the adopter's own commands, so it is given
+    # one directory of the output and nothing else: what the scorer writes
+    # on the host (lab-score.json, the dnsmasq files that a root container
+    # then mounts) stays where those commands cannot reach or replace it.
+    cap = out / "capture"
+    shutil.rmtree(cap, ignore_errors=True)
+    cap.mkdir()
+    (cap / "capture.py").write_text(CAPTURE)
     home = out / "home"
     home.mkdir(exist_ok=True)
     gate = Path(__file__).resolve().parent / "adopter" / "gate.sh"
@@ -363,7 +370,7 @@ def main():
     uid = f"{os.getuid()}:{os.getgid()}"
     sh("docker", "run", "-d", "--rm", "--name", SCORER, "--network", LAB_NET, "--dns", LAB_DNS, "--dns-search", "lab.test",
        "--user", uid, "--cap-drop", "ALL", "--sysctl", "net.ipv6.conf.all.disable_ipv6=1",
-       "-v", f"{work}:/work", "-v", f"{out}:/pt", "-v", f"{home}:/home/adopter", "-e", "HOME=/home/adopter",
+       "-v", f"{work}:/work", "-v", f"{cap}:/pt", "-v", f"{home}:/home/adopter", "-e", "HOME=/home/adopter",
        "--entrypoint", "sleep", IMAGE, "infinity")
     try:
         sh("docker", "run", "--rm", "--network", f"container:{SCORER}", "--cap-add", "NET_ADMIN", "--user", "0",
