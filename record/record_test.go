@@ -65,3 +65,34 @@ func TestCommittedRuns(t *testing.T) {
 		}
 	}
 }
+
+// A documents company's record carries no supaverse fields, and its leak
+// check may say it did not apply, but only with nothing found (ADR 0008).
+func TestDocumentsCompanyRecord(t *testing.T) {
+	r := Record{
+		RunID: "2026-11-29-small-site-docker-selfhoster-01", Persona: "docker-selfhoster",
+		Company: Company{ID: "small-site", Artifacts: "documents"},
+		Target:  &Target{ID: "some-app", Commit: "50736708620cdfb757ef1232e7e833fff0fbe481"},
+		Backend: "local", Enforcement: "instruction", Started: time.Now().UTC(), Finished: time.Now().UTC(),
+		ActionBudget: 60, Stopped: "completed", Stages: map[string]verify.Stage{"runs": {}}, FurthestStage: -1,
+		Leak: leak.NoBundle(),
+	}
+	dir := t.TempDir()
+	schema := "../templates/run-record.schema.json"
+	if _, err := Write(dir, schema, r); err != nil {
+		t.Fatal(err)
+	}
+	r.Leak.Hits = []leak.Hit{{File: "transcript.jsonl", Line: 1, Token: "x", Context: "x"}}
+	if _, err := Write(filepath.Join(dir, "hits"), schema, r); err == nil {
+		t.Error("not_applicable with hits accepted")
+	}
+	r.Leak = leak.NoBundle()
+	r.Company.World = "toy-gateway"
+	if _, err := Write(filepath.Join(dir, "mixed"), schema, r); err == nil {
+		t.Error("documents company with a world accepted")
+	}
+	r.Company = Company{ID: "toy-gateway", Artifacts: "stopgap"}
+	if _, err := Write(filepath.Join(dir, "short"), schema, r); err == nil {
+		t.Error("stopgap company without its supaverse fields accepted")
+	}
+}

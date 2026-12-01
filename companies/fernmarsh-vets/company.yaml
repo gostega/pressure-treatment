@@ -1,0 +1,23 @@
+# The second company, and the first without a supaverse bundle (ADR 0008):
+# a one-site veterinary clinic whose network is surfactor's reporters lab.
+# Every host, address and credential in documents/ is the lab's own, and the
+# lab publishes all of them on purpose (surfactor reporters/lab/README.md,
+# "Everything here is a secret nobody keeps"). The clinic is invented.
+id: fernmarsh-vets
+name: Fernmarsh Veterinary Clinic
+artifacts: documents
+target: surfactor
+provides:
+  - helpdesk ticket
+  - network notes
+  - service account sheet
+  - internal CA certificate
+brief: >
+  Fernmarsh Veterinary Clinic is one site: two consulting rooms, a surgery,
+  a front desk and about twenty staff. An outside contractor set up the
+  network two years ago and left notes. Staff log in to Wi-Fi with their
+  domain accounts through a RADIUS server, use Windows domain logins, send
+  and read mail on the clinic's own mail server, and book appointments
+  through an intranet page. When something breaks, the front desk finds out
+  from the vets. The practice manager has raised a ticket asking for a
+  screen that says what is working.

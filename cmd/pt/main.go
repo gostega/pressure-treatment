@@ -1,7 +1,7 @@
 // pt is the pressure-treatment runner.
 //
-//	pt stage  --persona personas/X.yaml --company companies/Y --target T --repo ../T --commit C --supaverse ../supaverse --run runs/ID [--backend local|sprite]
-//	pt run    --run runs/ID [--backend local|sprite] [--budget-usd N] [--model M] [--keep]
+//	pt stage  --persona personas/X.yaml --company companies/Y --target T --repo ../T --commit C --supaverse ../supaverse --run runs/ID [--backend local|sprite|container]
+//	pt run    --run runs/ID [--backend local|sprite|container] [--budget-usd N] [--model M] [--keep]
 //	pt check  --run runs/ID --supaverse ../supaverse
 //	pt score  --run runs/ID --supaverse ../supaverse [--harness REPO]
 //	pt record --run runs/ID --supaverse ../supaverse [--harness REPO] [--no-score] [--force] [--notes "..."]
@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/gostega/pressure-treatment/company"
+	"github.com/gostega/pressure-treatment/instance"
 	"github.com/gostega/pressure-treatment/leak"
 	"github.com/gostega/pressure-treatment/persona"
 	"github.com/gostega/pressure-treatment/prompt"
@@ -74,9 +75,9 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `usage: pt <stage|run|check|score|record> [flags]
 
-  stage   --persona F --company DIR --target ID --repo REPO --commit C --supaverse REPO --run DIR [--backend local|sprite]
+  stage   --persona F --company DIR --target ID --repo REPO --commit C --supaverse REPO --run DIR [--backend local|sprite|container]
           (--blast-radius REPO is --target blast-radius --repo REPO)
-  run     --run DIR [--backend local|sprite] [--budget-usd N] [--model M] [--keep]
+  run     --run DIR [--backend local|sprite|container] [--budget-usd N] [--model M] [--keep]
   check   --run DIR --supaverse REPO
   score   --run DIR --supaverse REPO [--harness REPO]
   record  --run DIR --supaverse REPO [--harness REPO] [--no-score] [--force] [--notes S]
@@ -113,8 +114,8 @@ func cmdStage(args []string) error {
 		}
 		*targetID, *repo = "blast-radius", *br
 	}
-	if *personaPath == "" || *companyDir == "" || *targetID == "" || *repo == "" || *commit == "" || *sv == "" || *runDir == "" {
-		return fmt.Errorf("stage: --persona, --company, --target, --repo, --commit, --supaverse and --run are required")
+	if *personaPath == "" || *companyDir == "" || *targetID == "" || *repo == "" || *commit == "" || *runDir == "" {
+		return fmt.Errorf("stage: --persona, --company, --target, --repo, --commit and --run are required (and --supaverse for a company with a bundle)")
 	}
 	tg, err := target.LoadID(root(), *targetID)
 	if err != nil {
@@ -128,6 +129,9 @@ func cmdStage(args []string) error {
 	if err != nil {
 		return err
 	}
+	if c.HasBundle() && *sv == "" {
+		return fmt.Errorf("stage: company %s has a bundle; --supaverse is required", c.ID)
+	}
 	abs, err := filepath.Abs(*runDir)
 	if err != nil {
 		return err
@@ -140,8 +144,14 @@ func cmdStage(args []string) error {
 		return err
 	}
 	ws := m.Workspace
-	if *backend == "sprite" {
+	switch *backend {
+	case "sprite":
 		ws = runner.RemoteWorkspace(abs)
+	case "container":
+		if tg.Container == nil {
+			return fmt.Errorf("stage: target %s declares no container", tg.ID)
+		}
+		ws = runner.ContainerWorkspace
 	}
 	path, err := prompt.Write(abs, filepath.Join(root(), "templates", "adopter-prompt.md"), p, c, tg, m, ws)
 	if err != nil {
@@ -155,7 +165,7 @@ func cmdStage(args []string) error {
 func cmdRun(args []string) error {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	runDir := fs.String("run", "", "run directory")
-	backend := fs.String("backend", "local", "local or sprite")
+	backend := fs.String("backend", "local", "local, sprite or container")
 	budget := fs.Float64("budget-usd", 30, "hard cost cap for the session")
 	model := fs.String("model", "", "model override")
 	keep := fs.Bool("keep", false, "sprite: keep the sprite afterwards")
@@ -178,6 +188,15 @@ func cmdRun(args []string) error {
 		b = runner.Local{}
 	case "sprite":
 		b = runner.Sprite{}
+	case "container":
+		tg, err := target.LoadID(root(), m.Target)
+		if err != nil {
+			return err
+		}
+		if tg.Container == nil {
+			return fmt.Errorf("target %s declares no container", tg.ID)
+		}
+		b = runner.Container{Spec: *tg.Container, TargetDir: tg.Dir}
 	default:
 		return fmt.Errorf("unknown backend %q", *backend)
 	}
@@ -253,6 +272,9 @@ func check(run staged, supaverse string) (*transcript.Transcript, transcript.Aud
 		src := transcript.Source{Dir: filepath.Join(run.checkout(), tg.Source.Dir), Rel: tg.Source.Dir, Ext: tg.Source.Ext}
 		a = t.Audit(src, m.Workspace, forbidden)
 	}
+	if !run.company.HasBundle() {
+		return t, a, leak.NoBundle(), nil
+	}
 	r, err := leak.Check(run.company.BundlePath(supaverse), m.Workspace, tg.Checkout, filepath.Join(abs, "prompt.md"), tp, m.Files)
 	return t, a, r, err
 }
@@ -264,6 +286,10 @@ func printCheck(w io.Writer, a transcript.Audit, r leak.Report) {
 	}
 	for _, s := range a.Escapes {
 		fmt.Fprintf(w, "  escape: %s\n", s)
+	}
+	if r.NotApplicable != "" {
+		fmt.Fprintf(w, "leak: not applicable: %s\n", r.NotApplicable)
+		return
 	}
 	fmt.Fprintf(w, "leak: %d secret tokens (%d excluded as visible), %d hits, %d staged inputs modified\n", r.Secrets, r.Visible, len(r.Hits), len(r.Modified))
 	for _, h := range r.Hits {
@@ -279,12 +305,15 @@ func cmdCheck(args []string) error {
 	runDir := fs.String("run", "", "run directory")
 	sv := fs.String("supaverse", "", "supaverse checkout")
 	fs.Parse(args)
-	if *runDir == "" || *sv == "" {
-		return fmt.Errorf("check: --run and --supaverse are required")
+	if *runDir == "" {
+		return fmt.Errorf("check: --run is required")
 	}
 	run, err := loadRun(*runDir)
 	if err != nil {
 		return err
+	}
+	if run.company.HasBundle() && *sv == "" {
+		return fmt.Errorf("check: company %s has a bundle; --supaverse is required", run.company.ID)
 	}
 	_, a, r, err := check(run, *sv)
 	if err != nil {
@@ -303,19 +332,22 @@ func cmdScore(args []string) error {
 	sv := fs.String("supaverse", "", "supaverse checkout")
 	h := harnessFlag(fs)
 	fs.Parse(args)
-	if *runDir == "" || *sv == "" {
-		return fmt.Errorf("score: --run and --supaverse are required")
+	if *runDir == "" {
+		return fmt.Errorf("score: --run is required")
 	}
 	run, err := loadRun(*runDir)
 	if err != nil {
 		return err
+	}
+	if run.company.HasBundle() && *sv == "" {
+		return fmt.Errorf("score: company %s has a bundle; --supaverse is required", run.company.ID)
 	}
 	v := verify.Verify(run.target, run.m.Workspace, nil, time.Time{})
 	work := run.workDir(v)
 	if work == "" {
 		return fmt.Errorf("no register directory under out/; nothing to score")
 	}
-	s, err := score.Run(run.dir, run.target, h.get(run), run.company.BundlePath(*sv), work)
+	s, err := score.Run(run.dir, run.target, h.get(run), bundleOf(run.company, *sv), work, run.m.Workspace, run.m.TargetRepo)
 	if err != nil {
 		return err
 	}
@@ -347,12 +379,15 @@ func cmdRecord(args []string) error {
 	force := fs.Bool("force", false, "copy the adopter's deliverables into adopter/ even when the audit or leak check needs review")
 	notes := fs.String("notes", "", "operator notes")
 	fs.Parse(args)
-	if *runDir == "" || *sv == "" {
-		return fmt.Errorf("record: --run and --supaverse are required")
+	if *runDir == "" {
+		return fmt.Errorf("record: --run is required")
 	}
 	run, err := loadRun(*runDir)
 	if err != nil {
 		return err
+	}
+	if run.company.HasBundle() && *sv == "" {
+		return fmt.Errorf("record: company %s has a bundle; --supaverse is required", run.company.ID)
 	}
 	abs, m, c := run.dir, run.m, run.company
 	p, err := persona.Load(filepath.Join(root(), "personas", m.Persona+".yaml"))
@@ -367,11 +402,30 @@ func cmdRecord(args []string) error {
 	if err != nil {
 		return err
 	}
-	v := verify.Verify(run.target, m.Workspace, t, res.Started)
+	var inst *instance.Report
+	if run.target.Instance != nil {
+		scratch, err := os.MkdirTemp("", "pt-instance-")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(scratch)
+		cache := ""
+		if m.Release != nil && run.target.Release != nil {
+			if cache, err = stage.ReleaseCache(*run.target.Release, m.Release.Tag); err != nil {
+				return err
+			}
+		}
+		ir := instance.Check(run.target, m.Workspace, instance.Binary(run.target, run.checkout(), cache), scratch)
+		inst = &ir
+		if ir.Error != "" {
+			fmt.Printf("instance: %s\n", ir.Error)
+		}
+	}
+	v := verify.VerifyWith(run.target, m.Workspace, t, res.Started, inst)
 	var s *score.Scores
 	scoreErr := ""
 	if work := run.workDir(v); !*noScore && work != "" {
-		s, err = score.Run(abs, run.target, h.get(run), c.BundlePath(*sv), work)
+		s, err = score.Run(abs, run.target, h.get(run), bundleOf(c, *sv), work, m.Workspace, m.TargetRepo)
 		if err != nil {
 			if !errors.Is(err, score.ErrNoScorer) {
 				scoreErr = err.Error()
@@ -379,14 +433,16 @@ func cmdRecord(args []string) error {
 			s = nil
 		}
 	}
-	svSha, err := supaverseCommit(m, *sv)
-	if err != nil {
-		return err
+	svSha := ""
+	if c.HasBundle() {
+		if svSha, err = supaverseCommit(m, *sv); err != nil {
+			return err
+		}
 	}
 	r := record.Record{
 		RunID: m.RunID, Persona: m.Persona,
 		Company: record.Company{ID: c.ID, World: c.World, Seed: c.Seed, Supaverse: c.SupaverseVersion, SupaverseCommit: svSha, Artifacts: string(c.Artifacts)},
-		Target:  &record.Target{ID: m.Target, Commit: m.TargetCommit}, Redactions: m.Redactions, ArtifactDegradations: m.ArtifactDegradations,
+		Target:  recordTarget(m), Redactions: m.Redactions, ArtifactDegradations: m.ArtifactDegradations,
 		Backend: res.Backend, Enforcement: res.Enforcement, Home: res.Home, Model: modelOf(t),
 		Started: res.Started, Finished: res.Finished,
 		WallMinutes: float64(int(res.Finished.Sub(res.Started).Minutes()*10)) / 10,
@@ -492,4 +548,20 @@ func copyDeliverables(workspace, runDir string) error {
 		}
 		return os.WriteFile(target, b, 0o644)
 	})
+}
+
+// bundleOf is the scorer's {bundle}: empty for a company without one.
+func bundleOf(c company.Company, supaverse string) string {
+	if !c.HasBundle() {
+		return ""
+	}
+	return c.BundlePath(supaverse)
+}
+
+func recordTarget(m stage.Manifest) *record.Target {
+	t := &record.Target{ID: m.Target, Commit: m.TargetCommit}
+	if r := m.Release; r != nil {
+		t.Release = &record.Release{Repo: r.Repo, Tag: r.Tag, Assets: r.Assets}
+	}
+	return t
 }

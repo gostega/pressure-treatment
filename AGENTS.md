@@ -4,7 +4,8 @@ pressure-treatment is **a field test for any product with a README**: an
 agent who works at a fictional company, with only what an employee would
 have, sets the product up from its README and writes up what broke. It tests
 whether the written path works for someone who didn't write it.
-blast-radius is the first target (`targets/blast-radius/`, ADR 0007).
+blast-radius is the first target (`targets/blast-radius/`, ADR 0007); surfactor
+is the second (`targets/surfactor/`, ADR 0009).
 
 `CLAUDE.md` is a symlink to this file.
 
@@ -37,6 +38,20 @@ blast-radius's prompt and staging are byte-identical to before. Next: a
 second persona that names the service being changed, a company with a
 second soft-edge incident, or a second target (which will need a company
 without a supaverse bundle), rather than run 04 on the same pair.
+
+**Second target: surfactor (2026-11-29, ADRs 0008 and 0009).** A company can
+be a folder of documents with no bundle (`companies/fernmarsh-vets`, a clinic
+whose network is surfactor's reporters lab). A target can be staged from a
+release (`--commit` must be a tag; assets are downloaded once, checked
+against GitHub's digest and copied to `downloads/`). The `container` backend
+runs the adopter on the target's Docker network behind a gate it can't
+undo. Stages can come from the product running on the adopter's own
+database after the run, gated in the same image. surfactor's scorer
+(`targets/surfactor/score.py`) runs the adopter's crontab through 15 lab
+states and scores the verdicts. Its rule is provisional (ADR 0009, H3).
+The container run needs a token: `claude setup-token`, saved to
+`~/.config/pressure-treatment/claude-token` at mode 600. The Docker persona
+waits for a VM backend (H2).
 
 ## Read in this order
 
@@ -89,7 +104,8 @@ persona/       strict persona loader          company/   strict company loader
 target/        strict target loader: the product under test (ADR 0007)
 stage/         workspace builder, stopgap artifacts, answer-key refusal
 prompt/        adopter prompt from templates/adopter-prompt.md
-runner/        backends: local (claude -p), sprite (sprites-go); transcript writer; action budget
+runner/        backends: local (claude -p), sprite (sprites-go), container (target network + gate); transcript writer; action budget
+instance/      the product started on the adopter's database after the run (ADR 0007 amendment 1)
 transcript/    stream-json parser; audit (source reads, escapes, shell commands)
 leak/          answer-key token check          verify/    stages from artefacts
 record/        run record + schema validation  score/     the target's scorer over the adopter's work
@@ -102,6 +118,9 @@ targets/ personas/ companies/ templates/ runs/ docs/
 make test                                  # gofmt, go vet, go test (stage test needs ../blast-radius and ../supaverse)
 make stage COMMIT=<sha> RUN=runs/<id>      # workspace + prompt; TARGET=<id> REPO=<checkout> (default blast-radius, ../blast-radius)
 make run RUN=runs/<id> [BACKEND=sprite]    # the adopter; local needs a working `claude`, sprite needs SPRITE_TOKEN and CLAUDE_CODE_OAUTH_TOKEN
+# surfactor: bring the lab up first (../surfactor/reporters/lab/lab.sh up && lab.sh seed), then
+make stage TARGET=surfactor COMMIT=v0.10.0 PERSONA=personas/sre-buyer-3h.yaml COMPANY=companies/fernmarsh-vets BACKEND=container RUN=runs/<id>
+make run RUN=runs/<id> BACKEND=container   # token: CLAUDE_CODE_OAUTH_TOKEN or ~/.config/pressure-treatment/claude-token (0600)
 make check RUN=runs/<id>                   # audit + leak check only
 make record RUN=runs/<id>                  # audit, leak check, stages, score, record.json, adopter/
 ```

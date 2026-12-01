@@ -76,3 +76,47 @@ func TestReadOldManifest(t *testing.T) {
 		t.Errorf("target=%q commit=%q legacy=%q redactions=%d", m.Target, m.TargetCommit, m.BlastRadius, len(m.Redactions))
 	}
 }
+
+// A documents company stages with no supaverse checkout at all: its
+// documents/ becomes company/ verbatim (ADR 0008).
+func TestStageDocumentsCompany(t *testing.T) {
+	br := "../../blast-radius"
+	if _, err := os.Stat(filepath.Join(br, ".git")); err != nil {
+		t.Skip("no sibling blast-radius checkout")
+	}
+	dir := filepath.Join(t.TempDir(), "small-site")
+	if err := os.MkdirAll(filepath.Join(dir, "documents", "hosts"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{"documents/README.md": "# Small Site\n", "documents/hosts/list.md": "mail\n",
+		"company.yaml": "id: small-site\nname: Small Site\nartifacts: documents\nbrief: a small office\nprovides: [host list]\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c, err := company.Load(filepath.Join(dir, "company.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := persona.Load("../personas/sre-lead-4h.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tg, err := target.Load("../targets/blast-radius/target.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := filepath.Join(t.TempDir(), "2026-01-01-docs-01")
+	m, err := Stage(Options{RunID: "2026-01-01-docs-01", Persona: p, Company: c, Target: tg, Repo: br, Commit: "HEAD", RunDir: run})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"company/README.md", "company/hosts/list.md", "out/ISSUE_TEMPLATE.md"} {
+		if _, ok := m.Files[want]; !ok {
+			t.Errorf("missing %s", want)
+		}
+	}
+	if m.SupaverseCommit != "" || m.World != "" {
+		t.Errorf("supaverse fields set: %q %q", m.SupaverseCommit, m.World)
+	}
+}

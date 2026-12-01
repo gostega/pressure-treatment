@@ -33,7 +33,7 @@ var ErrNoScorer = fmt.Errorf("target has no scorer")
 // Run scores registersDir (the adopter's) with checkout as the harness and
 // writes <run>/score.json; the scorer's scratch output goes under
 // <run>/score/.
-func Run(runDir string, tg target.Target, checkout, bundle, registersDir string) (*Scores, error) {
+func Run(runDir string, tg target.Target, checkout, bundle, registersDir, workspace, repo string) (*Scores, error) {
 	if len(tg.Scorer) == 0 {
 		return nil, ErrNoScorer
 	}
@@ -41,7 +41,7 @@ func Run(runDir string, tg target.Target, checkout, bundle, registersDir string)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
-	args := tg.ScorerArgs(checkout, bundle, registersDir, filepath.Join(dir, "registers"))
+	args := tg.ScorerArgsWith(checkout, bundle, registersDir, filepath.Join(dir, "registers"), workspace, repo)
 	cmd := exec.Command(args[0], args[1:]...)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr

@@ -13,6 +13,7 @@ test:
 	test -z "$$(gofmt -l .)"
 	go vet ./...
 	go test ./...
+	python3 -m unittest discover -s targets/surfactor -p 'test_*.py'
 
 build:
 	go build -o pt ./cmd/pt

@@ -34,6 +34,15 @@ type Report struct {
 	Visible  int      `json:"visible"` // tokens excluded because the adopter could see them
 	Hits     []Hit    `json:"hits"`
 	Modified []string `json:"modified"` // staged input files changed or added by the adopter, excluded from the baseline
+
+	// NotApplicable says why no check ran: the company has no answer key
+	// in data (ADR 0008). Only with zero secrets and no hits.
+	NotApplicable string `json:"not_applicable,omitempty"`
+}
+
+// NoBundle is the report for a company without a bundle.
+func NoBundle() Report {
+	return Report{NotApplicable: "the company has no supaverse bundle, so there is no answer key in data to leak (ADR 0008)"}
 }
 
 var stampRe = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?Z`)

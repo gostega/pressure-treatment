@@ -30,14 +30,19 @@ name: x
 source: {dir: src}
 stage_table: the table
 issues: {repo: o/x, label: fieldtest}
+prompt: {network: n, work: w, stop: s}
 `
 	for name, body := range map[string]string{
-		"no stages":      base,
-		"two kinds":      base + "registers_marker: a.json\nstages:\n  - {name: a, command: [x], files: [a.json]}\n",
-		"files, no mark": base + "stages:\n  - {name: a, files: [a.json]}\n",
-		"bad implied":    base + "stages:\n  - {name: a, implied_by: [b]}\n",
-		"unknown field":  base + "stages:\n  - {name: a, command: [x]}\nextra: 1\n",
-		"redact no note": base + "redact: [{path: p, reason: r}]\nstages:\n  - {name: a, command: [x]}\n",
+		"no stages":            base,
+		"two kinds":            base + "registers_marker: a.json\nstages:\n  - {name: a, command: [x], files: [a.json]}\n",
+		"files, no mark":       base + "stages:\n  - {name: a, files: [a.json]}\n",
+		"bad implied":          base + "stages:\n  - {name: a, implied_by: [b]}\n",
+		"unknown field":        base + "stages:\n  - {name: a, command: [x]}\nextra: 1\n",
+		"redact no note":       base + "redact: [{path: p, reason: r}]\nstages:\n  - {name: a, command: [x]}\n",
+		"no prompt":            strings.Replace(base, "prompt: {network: n, work: w, stop: s}\n", "", 1) + "stages:\n  - {name: a, command: [x]}\n",
+		"release no tag asset": base + "release: {repo: o/x, assets: [a/b]}\nstages:\n  - {name: a, command: [x]}\n",
+		"binary no asset":      base + "release: {repo: o/x, assets: [app]}\ninstance: {binary: \"release:other\", database: x.db, ready: /v, check: [x]}\nstages:\n  - {name: a, instance: true}\n",
+		"container no gate":    base + "container: {build: adopter, image: i, network: n}\nstages:\n  - {name: a, command: [x]}\n",
 	} {
 		dir := filepath.Join(t.TempDir(), "x")
 		os.MkdirAll(dir, 0o755)
@@ -57,5 +62,56 @@ issues: {repo: o/x, label: fieldtest}
 	}
 	if tg.Checkout != "x" || len(tg.Scorer) != 0 {
 		t.Errorf("defaults: %+v", tg)
+	}
+}
+
+// An instance stage needs an instance block, and the block needs a binary
+// inside the checkout, a database file name, a ready path and a check.
+func TestInstanceValidation(t *testing.T) {
+	tg := Target{ID: "x", Name: "x", Checkout: "x", Source: Source{Dir: "pkg"}, StageTable: "the list",
+		Stages: []Stage{{Name: "answers", Instance: true}}, Issues: Issues{Repo: "o/x", Label: "fieldtest"},
+		Prompt: Prompt{Network: "n", Work: "w", Stop: "s"}}
+	if err := tg.validate("x"); err == nil {
+		t.Error("instance stage without an instance block accepted")
+	}
+	tg.Instance = &Instance{Binary: "bin/x", Database: "x.db", Ready: "/api/version", Check: []string{"true"}}
+	if err := tg.validate("x"); err != nil {
+		t.Error(err)
+	}
+	tg.Instance.Binary = "../x"
+	if err := tg.validate("x"); err == nil {
+		t.Error("binary outside the checkout accepted")
+	}
+}
+
+// A release target names its assets; an instance may run one of them, and
+// the release directory defaults to downloads.
+func TestRelease(t *testing.T) {
+	tg := Target{ID: "x", Name: "x", Checkout: "x", Source: Source{Dir: "pkg"}, StageTable: "the list",
+		Stages: []Stage{{Name: "answers", Instance: true}}, Issues: Issues{Repo: "o/x", Label: "fieldtest"},
+		Prompt:   Prompt{Network: "n", Work: "w", Stop: "s"},
+		Release:  &Release{Repo: "o/x", Assets: []string{"app-linux", "extras-{tag}.zip"}},
+		Instance: &Instance{Binary: "release:app-linux", Database: "x.db", Ready: "/v", Check: []string{"x"}}}
+	if err := tg.validate("x"); err != nil {
+		t.Fatal(err)
+	}
+	if tg.Release.Dir != "downloads" {
+		t.Errorf("dir = %q", tg.Release.Dir)
+	}
+	if n := tg.Release.AssetNames("v1.2.0"); n[1] != "extras-v1.2.0.zip" {
+		t.Errorf("names = %v", n)
+	}
+}
+
+func TestLoadSurfactor(t *testing.T) {
+	tg, err := Load("../targets/surfactor/target.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tg.Release == nil || tg.Release.Dir != "downloads" || tg.Container == nil || !tg.Instance.Container {
+		t.Errorf("release=%+v container=%+v", tg.Release, tg.Container)
+	}
+	if tg.Index("board_started") != 0 || tg.Index("writes_protected") != 5 {
+		t.Errorf("stages = %v", tg.Names())
 	}
 }

@@ -18,11 +18,14 @@ import (
 //	          stager writes from observed/incidents/ and rounded truth
 //	          (ADR 0002). Weak: discovery is skipped.
 //	exported  supaverse's artifacts/ (does not exist yet).
+//	documents the company directory's documents/, copied verbatim; no
+//	          supaverse world and no bundle (ADR 0008).
 type Artifacts string
 
 const (
-	Stopgap  Artifacts = "stopgap"
-	Exported Artifacts = "exported"
+	Stopgap   Artifacts = "stopgap"
+	Exported  Artifacts = "exported"
+	Documents Artifacts = "documents"
 )
 
 // Company is one directory under companies/.
@@ -73,26 +76,46 @@ func Load(path string) (Company, error) {
 	}
 	switch c.Artifacts {
 	case Stopgap, Exported:
+		for name, v := range map[string]string{
+			"world": c.World, "supaverse_version": c.SupaverseVersion,
+			"supaverse_commit": c.SupaverseCommit, "bundle": c.Bundle,
+			"exposure_unit_word": c.ExposureUnitWord,
+		} {
+			if strings.TrimSpace(v) == "" {
+				return c, fmt.Errorf("%s: missing %s", path, name)
+			}
+		}
+		if c.Seed == 0 {
+			return c, fmt.Errorf("%s: missing seed", path)
+		}
+	case Documents:
+		// No world: a bundle field here is a half-converted company.
+		if c.World != "" || c.Seed != 0 || c.SupaverseVersion != "" || c.SupaverseCommit != "" || c.Bundle != "" || c.ExposureUnitWord != "" {
+			return c, fmt.Errorf("%s: a documents company declares no world, seed, supaverse_version, supaverse_commit, bundle or exposure_unit_word", path)
+		}
+		if _, err := os.Stat(filepath.Join(c.DocumentsDir(), "README.md")); err != nil {
+			return c, fmt.Errorf("%s: documents/README.md: %w", path, err)
+		}
 	default:
-		return c, fmt.Errorf("%s: artifacts must be %q or %q", path, Stopgap, Exported)
+		return c, fmt.Errorf("%s: artifacts must be %q, %q or %q", path, Stopgap, Exported, Documents)
 	}
-	for name, v := range map[string]string{
-		"name": c.Name, "world": c.World, "supaverse_version": c.SupaverseVersion,
-		"supaverse_commit": c.SupaverseCommit, "bundle": c.Bundle, "brief": c.Brief,
-		"exposure_unit_word": c.ExposureUnitWord,
-	} {
+	for name, v := range map[string]string{"name": c.Name, "brief": c.Brief} {
 		if strings.TrimSpace(v) == "" {
 			return c, fmt.Errorf("%s: missing %s", path, name)
 		}
-	}
-	if c.Seed == 0 {
-		return c, fmt.Errorf("%s: missing seed", path)
 	}
 	if len(c.Provides) == 0 {
 		return c, fmt.Errorf("%s: missing provides", path)
 	}
 	return c, nil
 }
+
+// HasBundle reports whether the company is a supaverse world with a bundle
+// (and so an answer key the leak check reads).
+func (c Company) HasBundle() bool { return c.Artifacts != Documents }
+
+// DocumentsDir is where a documents company's files are.
+func (c Company) DocumentsDir() string { return filepath.Join(c.Dir, "documents") }
 
 // BundlePath resolves the bundle relative to a supaverse checkout.
 func (c Company) BundlePath(supaverse string) string {

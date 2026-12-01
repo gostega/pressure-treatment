@@ -14,7 +14,7 @@ func TestRunCommand(t *testing.T) {
 	script := filepath.Join(dir, "s.sh")
 	os.WriteFile(script, []byte("#!/bin/sh\necho '{\"adopter\": {\"passed\": true, \"anything\": [1]}, \"world\": null}'\n"), 0o755)
 	tg := target.Target{Dir: dir, Scorer: []string{"sh", "{target}/s.sh", "{checkout}"}}
-	s, err := Run(dir, tg, "/c", "/b", "/r")
+	s, err := Run(dir, tg, "/c", "/b", "/r", "/w", "/repo")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,10 +26,10 @@ func TestRunCommand(t *testing.T) {
 	}
 
 	os.WriteFile(script, []byte("#!/bin/sh\necho '{\"adopter\": {\"ratio\": 2}}'\n"), 0o755)
-	if _, err := Run(dir, tg, "/c", "/b", "/r"); err == nil {
+	if _, err := Run(dir, tg, "/c", "/b", "/r", "/w", "/repo"); err == nil {
 		t.Error("score without passed accepted")
 	}
-	if _, err := Run(dir, target.Target{}, "", "", ""); !errors.Is(err, ErrNoScorer) {
+	if _, err := Run(dir, target.Target{}, "", "", "", "", ""); !errors.Is(err, ErrNoScorer) {
 		t.Errorf("no scorer: %v", err)
 	}
 }

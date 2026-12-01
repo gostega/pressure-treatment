@@ -4,3 +4,4 @@ runs/*/transcript.jsonl
 runs/*/stderr.log
 runs/*/score/
 /pt
+__pycache__/

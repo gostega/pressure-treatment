@@ -76,6 +76,9 @@ type Manifest struct {
 	// BlastRadius is the commit in manifests staged before targets existed
 	// (ADR 0007); ReadManifest moves it to Target and TargetCommit.
 	BlastRadius string `json:"blast_radius,omitempty"`
+
+	// Release is set for a target staged from a release (ADR 0009).
+	Release *Release `json:"release,omitempty"`
 }
 
 // Stage builds the workspace and returns its manifest.
@@ -92,9 +95,11 @@ func Stage(o Options) (Manifest, error) {
 	if err != nil {
 		return m, err
 	}
-	svSha, err := checkBundlePin(o.Supaverse, o.Company)
-	if err != nil {
-		return m, err
+	svSha := ""
+	if o.Company.HasBundle() {
+		if svSha, err = checkBundlePin(o.Supaverse, o.Company); err != nil {
+			return m, err
+		}
 	}
 	brDir := filepath.Join(ws, o.Target.Checkout)
 	if err := archive(o.Repo, sha, brDir); err != nil {
@@ -105,13 +110,29 @@ func Stage(o Options) (Manifest, error) {
 			return m, err
 		}
 	}
-	bundle := o.Company.BundlePath(o.Supaverse)
+	var rel *Release
+	if r := o.Target.Release; r != nil {
+		// A release is staged by its tag, so the checkout is exactly the
+		// tree the release was cut from.
+		if !isTag(o.Repo, o.Commit, sha) {
+			return m, fmt.Errorf("target %s is staged from a release: --commit must be a tag, not %q", o.Target.ID, o.Commit)
+		}
+		got, err := stageRelease(*r, o.Commit, filepath.Join(ws, r.Dir))
+		if err != nil {
+			return m, err
+		}
+		rel = &got
+	}
 	access, unavailable := intersectAccess(o.Persona.Access, o.Company.Provides)
 	var degradations []Degradation
 	switch o.Company.Artifacts {
 	case company.Stopgap:
-		degradations, err = stopgapArtifacts(bundle, filepath.Join(ws, "company"), o.Company, access)
+		degradations, err = stopgapArtifacts(o.Company.BundlePath(o.Supaverse), filepath.Join(ws, "company"), o.Company, access)
 		if err != nil {
+			return m, err
+		}
+	case company.Documents:
+		if err := copyTree(o.Company.DocumentsDir(), filepath.Join(ws, "company")); err != nil {
 			return m, err
 		}
 	default:
@@ -142,7 +163,7 @@ func Stage(o Options) (Manifest, error) {
 		Artifacts: o.Company.Artifacts, Target: o.Target.ID, TargetCommit: sha, TargetRepo: absPath(o.Repo),
 		Redactions:           o.Target.Redact,
 		ArtifactDegradations: degradations, Access: access, Unavailable: unavailable,
-		Workspace: ws, StagedAt: time.Now().UTC(), Files: files,
+		Workspace: ws, StagedAt: time.Now().UTC(), Files: files, Release: rel,
 	}
 	b, _ := json.MarshalIndent(m, "", "  ")
 	return m, os.WriteFile(filepath.Join(o.RunDir, "stage.json"), append(b, '\n'), 0o644)
@@ -349,4 +370,27 @@ func assertNoAnswerKey(files map[string]string) error {
 		return fmt.Errorf("answer-key-shaped paths in the workspace: %s", strings.Join(bad, ", "))
 	}
 	return nil
+}
+
+// copyTree copies a directory of regular files, refusing links, so a
+// documents company is staged exactly as committed (ADR 0008).
+func copyTree(src, dst string) error {
+	return filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(src, p)
+		to := filepath.Join(dst, rel)
+		switch {
+		case d.IsDir():
+			return os.MkdirAll(to, 0o755)
+		case !d.Type().IsRegular():
+			return fmt.Errorf("documents: %s is not a regular file", rel)
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(to, b, 0o644)
+	})
 }

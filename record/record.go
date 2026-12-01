@@ -22,17 +22,25 @@ import (
 // Company provenance, as the record carries it.
 type Company struct {
 	ID              string `json:"id"`
-	World           string `json:"world"`
-	Seed            int64  `json:"seed"`
-	Supaverse       string `json:"supaverse"`
-	SupaverseCommit string `json:"supaverse_commit"`
+	World           string `json:"world,omitempty"` // empty for a documents company (ADR 0008)
+	Seed            int64  `json:"seed,omitempty"`
+	Supaverse       string `json:"supaverse,omitempty"`
+	SupaverseCommit string `json:"supaverse_commit,omitempty"`
 	Artifacts       string `json:"artifacts"`
 }
 
 // Target is the product under test and the commit run against.
 type Target struct {
-	ID     string `json:"id"`
-	Commit string `json:"commit"`
+	ID      string   `json:"id"`
+	Commit  string   `json:"commit"`
+	Release *Release `json:"release,omitempty"`
+}
+
+// Release is the release a target was staged from (ADR 0009).
+type Release struct {
+	Repo   string            `json:"repo"`
+	Tag    string            `json:"tag"`
+	Assets map[string]string `json:"assets"`
 }
 
 // Record is one run.

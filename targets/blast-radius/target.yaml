@@ -76,6 +76,13 @@ preregistration:
 # {registers} the adopter's register directory, {out} a scratch directory.
 scorer: [python3, -I, "{target}/score.py", "{checkout}", "{bundle}", "{registers}", "{out}"]
 
+# The three prompt lines that differ between products. {out} is the
+# adopter's out/ directory.
+prompt:
+  network: there is no network beyond what pip needs
+  work: When you build register files, build them under `{out}/registers/`.
+  stop: you have a number you would put in front of your director, when the tool tells you it cannot give you one yet and why
+
 issues:
   repo: gostega/blast-radius
   label: fieldtest
