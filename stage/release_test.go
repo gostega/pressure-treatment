@@ -21,7 +21,7 @@ func TestStageRelease(t *testing.T) {
 	downloads := 0
 	oldD, oldL := releaseDigests, releaseDownload
 	defer func() { releaseDigests, releaseDownload = oldD, oldL }()
-	published := map[string]string{"app-linux": digest}
+	published := map[string]string{"app-linux": digest, "reporters-v1.0.0.zip": digest}
 	releaseDigests = func(repo, tag string) (map[string]string, error) { return published, nil }
 	releaseDownload = func(repo, tag, name, dir string) error {
 		downloads++
@@ -44,9 +44,14 @@ func TestStageRelease(t *testing.T) {
 		t.Errorf("second stage: err %v, downloads %d (want 2, both cached)", err, downloads)
 	}
 	// A published digest the bytes do not match is refused.
-	published = map[string]string{"app-linux": "sha256:00"}
+	published = map[string]string{"app-linux": "sha256:00", "reporters-v1.0.0.zip": digest}
 	if _, err := stageRelease(r, "v1.0.0", t.TempDir()); err == nil || !strings.Contains(err.Error(), "digest") {
 		t.Errorf("mismatch: err = %v", err)
+	}
+	// An asset the release publishes no digest for is refused, cached or not.
+	published = map[string]string{"app-linux": digest}
+	if _, err := stageRelease(r, "v1.0.0", t.TempDir()); err == nil || !strings.Contains(err.Error(), "no digest") {
+		t.Errorf("unpublished digest: err = %v", err)
 	}
 }
 
