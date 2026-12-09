@@ -7,7 +7,7 @@ COMPANY ?= companies/toy-gateway
 BACKEND ?= local
 RUN ?= runs/$(shell date -u +%Y-%m-%d)-$(notdir $(COMPANY))-$(basename $(notdir $(PERSONA)))-01
 
-.PHONY: test build stage run check score record
+.PHONY: test build stage run preflight check score record
 
 test:
 	test -z "$$(gofmt -l .)"
@@ -24,6 +24,9 @@ stage: build
 
 run: build
 	./pt run --run $(RUN) --backend $(BACKEND)
+
+preflight: build
+	./pt run --run $(RUN) --backend vm --preflight
 
 check: build
 	./pt check --run $(RUN) --supaverse $(SUPAVERSE)

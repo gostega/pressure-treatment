@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -53,6 +54,10 @@ type Target struct {
 	// Container is the environment the container backend runs the adopter
 	// in (ADR 0009); nil for a target that has none.
 	Container *Container `yaml:"container"`
+
+	// VM is the admin box the vm backend runs the adopter on (ADR 0011);
+	// nil for a target that has none.
+	VM *VM `yaml:"vm"`
 
 	// Scorer is the command that scores the adopter's work, with
 	// placeholders ({target}, {checkout}, {bundle}, {registers}, {out},
@@ -185,6 +190,17 @@ type Container struct {
 	DNS       []string `yaml:"dns"` // resolvers in order
 	DNSSearch string   `yaml:"dns_search"`
 	Gate      string   `yaml:"gate"`
+}
+
+// VM is the vm backend's admin box (ADR 0011): a Vagrantfile, provisioner,
+// gate filter and gate proof in Dir, a NIC on the Docker network's bridge
+// at Address (CIDR), and the resolvers it uses, in order.
+type VM struct {
+	Dir       string   `yaml:"dir"`
+	Network   string   `yaml:"network"`
+	Address   string   `yaml:"address"`
+	DNS       []string `yaml:"dns"`
+	DNSSearch string   `yaml:"dns_search"`
 }
 
 // Issues says where the runner files the adopter's drafts.
@@ -349,6 +365,17 @@ func (t Target) validate(dir string) error {
 			if filepath.IsAbs(p) || strings.Contains(p, "..") {
 				return fmt.Errorf("container: %q must be inside the target directory", p)
 			}
+		}
+	}
+	if v := t.VM; v != nil {
+		if v.Dir == "" || v.Network == "" || v.Address == "" {
+			return fmt.Errorf("vm needs dir, network and address")
+		}
+		if filepath.IsAbs(v.Dir) || strings.Contains(v.Dir, "..") {
+			return fmt.Errorf("vm: %q must be inside the target directory", v.Dir)
+		}
+		if _, _, err := net.ParseCIDR(v.Address); err != nil {
+			return fmt.Errorf("vm.address: %w", err)
 		}
 	}
 	if !repoRe.MatchString(t.Issues.Repo) || t.Issues.Label == "" {

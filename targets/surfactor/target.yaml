@@ -70,6 +70,16 @@ container:
   dns_search: lab.test
   gate: adopter/gate.sh
 
+# The adopter's machine for a persona that needs Docker (H2, 2026-11-29;
+# ADR 0011): a throwaway VM with a NIC on the lab's bridge, at a fixed
+# address outside the clinic's DHCP pool, gated by a libvirt filter.
+vm:
+  dir: vm
+  network: surfactor-labnet
+  address: 172.28.0.60/24
+  dns: [172.28.0.11, 1.1.1.1]
+  dns_search: lab.test
+
 instance:
   binary: "release:surfactor-linux-amd64"
   database: surfactor.db

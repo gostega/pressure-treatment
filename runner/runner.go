@@ -23,7 +23,8 @@ type Options struct {
 	ActionBudget int     // tool calls allowed; the adopter is stopped past it
 	BudgetUSD    float64 // hard cost cap passed to Claude Code
 	Model        string  // optional model override
-	Keep         bool    // sprite backend: do not destroy the sprite afterwards
+	Keep         bool    // sprite and vm backends: do not destroy the machine afterwards
+	Preflight    bool    // vm backend: bring the box up, gate and prove it, copy in and back, run no adopter
 }
 
 // Result of a run. Transcript is <run>/transcript.jsonl.
