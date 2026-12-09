@@ -8,14 +8,19 @@ id: surfactor
 name: surfactor
 
 # The adopter may run the product, never read its Go source.
+# Every .go file in the checkout (issue #11): surfactor's Go is at the root
+# and under pkg/, ent/, frontend/, reporters/ and test/. The reporters the
+# adopter is meant to read are shell and PowerShell.
 source:
-  dir: pkg
+  dir: .
   ext: .go
 
 redact:
   - path: reporters/lab
     reason: "the lab is this field test's estate: its README, runs/ and check-all.sh record how each service breaks and what each reporter said, which is the scorer's schedule"
-redaction_note: "The checkout omits `reporters/lab/`; treat anything that refers to it as unavailable."
+  - path: backlog
+    reason: "the developers' task tracker, not product documentation; its lab tasks (task-104 and others) describe how the lab's services are built and broken on purpose (issue #11)"
+redaction_note: "The checkout omits `reporters/lab/` and `backlog/`; treat anything that refers to them as unavailable."
 
 release:
   repo: TwinVigil/surfactor

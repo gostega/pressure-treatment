@@ -43,6 +43,7 @@ prompt: {network: n, work: w, stop: s}
 		"release no tag asset": base + "release: {repo: o/x, assets: [a/b]}\nstages:\n  - {name: a, command: [x]}\n",
 		"binary no asset":      base + "release: {repo: o/x, assets: [app]}\ninstance: {binary: \"release:other\", database: x.db, ready: /v, check: [x]}\nstages:\n  - {name: a, instance: true}\n",
 		"container no gate":    base + "container: {build: adopter, image: i, network: n}\nstages:\n  - {name: a, command: [x]}\n",
+		"root source no ext":   strings.Replace(base, "source: {dir: src}", "source: {dir: .}", 1) + "stages:\n  - {name: a, command: [x]}\n",
 		"answer key outside":   base + "answer_key: [../key.json]\nstages:\n  - {name: a, command: [x]}\n",
 		"answer key missing":   base + "answer_key: [key.json]\nstages:\n  - {name: a, command: [x]}\n",
 	} {

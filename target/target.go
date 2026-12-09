@@ -74,6 +74,8 @@ type Target struct {
 
 // Source is a directory of the checkout the adopter must not read, and the
 // extension of the files in it that count as source ("" for any file).
+// Dir "." is the whole checkout: every file with Ext, wherever it is, and
+// then Ext is required (issue #11).
 type Source struct {
 	Dir string `yaml:"dir"`
 	Ext string `yaml:"ext"`
@@ -254,6 +256,9 @@ func (t Target) validate(dir string) error {
 	}
 	if t.Source.Dir == "" || filepath.IsAbs(t.Source.Dir) || strings.Contains(t.Source.Dir, "..") {
 		return fmt.Errorf("source.dir: a path inside the checkout")
+	}
+	if filepath.Clean(t.Source.Dir) == "." && t.Source.Ext == "" {
+		return fmt.Errorf("source: dir \".\" (the whole checkout) needs an ext")
 	}
 	for _, k := range t.AnswerKey {
 		if k == "" || filepath.IsAbs(k) || strings.Contains(k, "..") {

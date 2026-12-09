@@ -15,8 +15,11 @@ id: surfactor-board
 name: surfactor
 checkout: surfactor
 
+# Every .go file in the checkout (issue #11): surfactor's Go is at the root
+# and under pkg/, ent/, frontend/, reporters/ and test/. The reporters the
+# adopter is meant to read are shell and PowerShell.
 source:
-  dir: pkg
+  dir: .
   ext: .go
 
 # estate.json is the answer key, so the leak check reads its tokens although
@@ -26,7 +29,9 @@ answer_key: [estate.json]
 redact:
   - path: reporters/lab
     reason: "the lab is the heavy route's estate (ADR 0009): its README, runs/ and check-all.sh record how each service breaks, which is that scorer's schedule"
-redaction_note: "The checkout omits `reporters/lab/`; treat anything that refers to it as unavailable."
+  - path: backlog
+    reason: "the developers' task tracker, not product documentation; its lab tasks (task-104 and others) describe how the lab's services are built and broken on purpose (issue #11)"
+redaction_note: "The checkout omits `reporters/lab/` and `backlog/`; treat anything that refers to them as unavailable."
 
 release:
   repo: TwinVigil/surfactor
