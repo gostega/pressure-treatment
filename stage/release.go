@@ -37,9 +37,9 @@ func ReleaseCache(r target.Release, tag string) (string, error) {
 	return filepath.Join(base, "releases", strings.ReplaceAll(r.Repo, "/", "_"), tag), nil
 }
 
-// releaseDigests asks GitHub for each asset's published digest. A release
-// that publishes none yields an empty map, and the stager records the hash
-// it computed instead.
+// releaseDigests asks GitHub for the release's assets: every asset's name,
+// with its published digest or "" when the release publishes none for it.
+// An asset the release does not have is absent (issue #13).
 var releaseDigests = func(repo, tag string) (map[string]string, error) {
 	out, err := exec.Command("gh", "release", "view", tag, "-R", repo, "--json", "assets").Output()
 	if err != nil {
@@ -53,9 +53,7 @@ var releaseDigests = func(repo, tag string) (map[string]string, error) {
 	}
 	d := map[string]string{}
 	for _, a := range v.Assets {
-		if a.Digest != "" {
-			d[a.Name] = a.Digest
-		}
+		d[a.Name] = a.Digest
 	}
 	return d, nil
 }
@@ -91,7 +89,11 @@ func stageRelease(r target.Release, tag, dst string) (Release, error) {
 	for _, name := range r.AssetNames(tag) {
 		// No published digest means nothing to check the bytes against, and
 		// one of these assets is a binary the operator's machine will run.
-		if want[name] == "" {
+		digest, ok := want[name]
+		if !ok {
+			return rel, fmt.Errorf("release asset %s: %s %s has no asset by that name", name, r.Repo, tag)
+		}
+		if digest == "" {
 			return rel, fmt.Errorf("release asset %s: %s %s publishes no digest for it, so it cannot be verified", name, r.Repo, tag)
 		}
 		p := filepath.Join(cache, name)

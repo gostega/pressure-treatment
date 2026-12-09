@@ -161,7 +161,8 @@ type Instance struct {
 
 // Release names a GitHub release's assets. The stager downloads them once
 // into the operator's cache, checks each against the release's own digest
-// when it publishes one, and copies them into <workspace>/<Dir>.
+// (refusing an asset the release publishes no digest for, or does not
+// have), and copies them into <workspace>/<Dir>.
 type Release struct {
 	Repo   string   `yaml:"repo"`   // owner/name
 	Assets []string `yaml:"assets"` // file names; {tag} is replaced by the tag

@@ -49,9 +49,14 @@ func TestStageRelease(t *testing.T) {
 		t.Errorf("mismatch: err = %v", err)
 	}
 	// An asset the release publishes no digest for is refused, cached or not.
-	published = map[string]string{"app-linux": digest}
+	published = map[string]string{"app-linux": digest, "reporters-v1.0.0.zip": ""}
 	if _, err := stageRelease(r, "v1.0.0", t.TempDir()); err == nil || !strings.Contains(err.Error(), "no digest") {
 		t.Errorf("unpublished digest: err = %v", err)
+	}
+	// An asset the release does not have says so, not "no digest" (issue #13).
+	published = map[string]string{"app-linux": digest}
+	if _, err := stageRelease(r, "v1.0.0", t.TempDir()); err == nil || !strings.Contains(err.Error(), "no asset by that name") {
+		t.Errorf("missing asset: err = %v", err)
 	}
 }
 
