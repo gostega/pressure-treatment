@@ -44,6 +44,7 @@ import (
 )
 
 func main() {
+	instance.RunChildIfAsked()
 	if len(os.Args) < 2 {
 		usage()
 		os.Exit(2)
@@ -424,7 +425,20 @@ func cmdRecord(args []string) error {
 		if err := os.MkdirAll(out, 0o755); err != nil {
 			return err
 		}
-		ir := instance.Check(run.target, m.Workspace, instance.Binary(run.target, run.checkout(), cache), scratch, out)
+		bin := instance.Binary(run.target, run.checkout(), cache)
+		var ir instance.Report
+		if asset, ok := instance.ReleaseAsset(run.target); ok {
+			want := ""
+			if m.Release != nil {
+				want = m.Release.Assets[asset]
+			}
+			if err := stage.CheckDigest(bin, want); err != nil {
+				ir = instance.Report{Error: "the release binary was not started: " + err.Error()}
+			}
+		}
+		if ir.Error == "" {
+			ir = instance.Check(run.target, m.Workspace, bin, scratch, out)
+		}
 		inst = &ir
 		if ir.Error != "" {
 			fmt.Printf("instance: %s\n", ir.Error)

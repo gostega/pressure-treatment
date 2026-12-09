@@ -7,20 +7,25 @@ surfactor keeps its outward addresses as rows of the `settings` table
 (pkg/store/settings.go): the status-page relay (status_webhook_url), the
 heartbeat alert (alert_webhook_url), its own heartbeat out
 (self_heartbeat_url), the inbound maintenance feed (status_inbound_url) and
-the suite links (suite_*). Every `*_url` and `suite_*` value is blanked and
-the automatic switches turned off; then the table is read back and the
+the suite links (suite_*). Every `*_url` and `suite_*` value, and any other
+value that holds a URL whatever its name (issue #12), is blanked and the
+automatic switches turned off; then the table is read back and the
 script fails if any outward value is left, so the instance never starts on
 a board that could call out. Run only on the operator's copy.
 """
 
+import re
 import sqlite3
 import sys
 
 OFF = {"self_heartbeat_on": "false", "status_webhook_auto": "false"}
 
 
-def outward(key):
-    return key.endswith("_url") or key.startswith("suite_")
+URL = re.compile(r"[a-z][a-z0-9+.-]*://", re.I)
+
+
+def outward(key, value=""):
+    return key.endswith("_url") or key.startswith("suite_") or bool(URL.search(value or ""))
 
 
 def sanitize(path):
@@ -31,12 +36,12 @@ def sanitize(path):
         rows = db.execute("SELECT key, value FROM settings").fetchall()
         changed = []
         for key, value in rows:
-            new = "" if outward(key) else OFF.get(key, value)
+            new = "" if outward(key, value) else OFF.get(key, value)
             if new != value:
                 db.execute("UPDATE settings SET value = ? WHERE key = ?", (new, key))
                 changed.append(key)
         db.commit()
-        left = [k for k, v in db.execute("SELECT key, value FROM settings") if outward(k) and v]
+        left = [k for k, v in db.execute("SELECT key, value FROM settings") if outward(k, v) and v]
         if left:
             raise SystemExit(f"sanitize: still set after blanking: {', '.join(left)}")
         return changed

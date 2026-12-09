@@ -68,7 +68,9 @@ stages:
 
 # On this host, not in a container: there is no lab network to join. The
 # copy is sanitised first (every outward URL on the board blanked, ADR 0010),
-# and the replay refuses any address but the one this check chose.
+# and the replay refuses any address but the one this check chose. The
+# instance and the checker run in a network namespace with only loopback
+# (ADR 0010 amendment 1), so the wildcard bind below reaches nothing else.
 instance:
   binary: "release:surfactor-linux-amd64"
   database: surfactor.db

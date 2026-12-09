@@ -193,3 +193,33 @@ replay reports every node in every window, so no deadline lapses during it.
   no lab tools, whose goal is a board the contractor can wire checks into.
   `sre-buyer-3h` stays the heavy route's persona, so the two personas differ
   in exactly what the two jobs need.
+
+## Amendment 1 — the local instance has only loopback (2026-12-09, issue #12)
+
+surfactor v0.10.0 cannot take a bind address, so `SURFACTOR_PORT: "{port}"`
+listened on every interface of the operator's machine, with no credential,
+for as long as `pt record` ran. Waiting for a release with `host:port`
+(TwinVigil/surfactor#47) would leave every run until then exposed, and
+would protect only products that take a bind address.
+
+So a local instance (`container: false`) now runs in a network namespace of
+its own whose only interface is loopback: `pt` re-executes itself as the
+first process of an unprivileged user and network namespace, brings `lo`
+up, starts the instance on a free port and runs the checker there too,
+since nothing outside can reach the instance. A wildcard bind then binds
+only loopback, and the board cannot call out whatever the sanitiser
+missed. Where the host refuses unprivileged user namespaces, the instance
+does not start and the record says why; there is no fallback to the host
+network.
+
+With it:
+
+- the instance container (`container: true`) gets the adopter container's
+  `no-new-privileges` and IPv6 sysctl;
+- `pt record` re-checks the cached release binary against the digest in
+  `stage.json` before starting it, and starts nothing on a mismatch;
+- `sanitize.py` blanks any setting whose value holds a URL, as well as the
+  `*_url` and `suite_*` names it already knew.
+
+When a surfactor release takes `host:port`, set
+`SURFACTOR_PORT: "127.0.0.1:{port}"` as well: the namespace stays.

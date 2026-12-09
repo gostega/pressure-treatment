@@ -119,6 +119,23 @@ func stageRelease(r target.Release, tag, dst string) (Release, error) {
 	return rel, nil
 }
 
+// CheckDigest refuses a file whose sha256 is not want (sha256:<hex>, as
+// stage.json records it): pt record re-checks the cached release binary
+// before starting it, since the cache can change after staging (issue #12).
+func CheckDigest(p, want string) error {
+	if want == "" {
+		return fmt.Errorf("%s: stage.json records no digest for it", filepath.Base(p))
+	}
+	got, err := fileDigest(p)
+	if err != nil {
+		return err
+	}
+	if got != want {
+		return fmt.Errorf("%s is %s, not the %s it was staged with", p, got, want)
+	}
+	return nil
+}
+
 func fileDigest(p string) (string, error) {
 	b, err := os.ReadFile(p)
 	if err != nil {

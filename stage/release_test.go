@@ -75,3 +75,21 @@ func TestIsTag(t *testing.T) {
 		t.Error("HEAD and a bare sha are not tags")
 	}
 }
+
+// The cached release binary is re-checked against stage.json before the
+// instance starts it (issue #12).
+func TestCheckDigest(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "bin")
+	os.WriteFile(p, []byte("release"), 0o755)
+	want, _ := fileDigest(p)
+	if err := CheckDigest(p, want); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(p, []byte("changed"), 0o755)
+	if err := CheckDigest(p, want); err == nil {
+		t.Error("a changed binary passed")
+	}
+	if err := CheckDigest(p, ""); err == nil {
+		t.Error("no recorded digest passed")
+	}
+}

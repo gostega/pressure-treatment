@@ -137,6 +137,8 @@ type Instance struct {
 	Ready    string            `yaml:"ready"` // a GET path that answers 200 once the instance is up
 	// Container runs the instance in the target's adopter image behind its
 	// gate, published on loopback only (ADR 0009), instead of on this host.
+	// On this host it runs, with the checker, in a network namespace whose
+	// only interface is loopback (ADR 0010 amendment 1).
 	Container bool `yaml:"container"`
 	// Sanitize, when set, runs on the copied database before the instance
 	// starts, and the instance does not start unless it succeeds: it blanks
