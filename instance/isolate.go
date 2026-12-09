@@ -114,7 +114,7 @@ func checkIsolated(tg target.Target, scratch, bin, dbCopy, out string) ([]byte, 
 // port, the checker, the instance stopped.
 func runChild(job childJob) ([]byte, error) {
 	if err := loopbackUp(); err != nil {
-		return nil, fmt.Errorf("bring up loopback: %v", err)
+		return nil, fmt.Errorf("bring up loopback in the instance's network namespace: %v (on Ubuntu 23.10 and later, AppArmor denies unprivileged user namespaces their capabilities unless kernel.apparmor_restrict_unprivileged_userns=0); the instance was not started", err)
 	}
 	port, err := freePort()
 	if err != nil {

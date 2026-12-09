@@ -210,7 +210,9 @@ since nothing outside can reach the instance. A wildcard bind then binds
 only loopback, and the board cannot call out whatever the sanitiser
 missed. Where the host refuses unprivileged user namespaces, the instance
 does not start and the record says why; there is no fallback to the host
-network.
+network. Ubuntu 23.10 and later need
+`kernel.apparmor_restrict_unprivileged_userns=0` (CI sets it); Debian
+allows them by default.
 
 With it:
 
