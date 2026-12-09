@@ -223,3 +223,22 @@ With it:
 
 When a surfactor release takes `host:port`, set
 `SURFACTOR_PORT: "127.0.0.1:{port}"` as well: the namespace stays.
+
+## Amendment 2 — the estate is an answer key, so the leak check runs (2026-12-09, issue #10)
+
+ADR 0008 skips the leak check for a company without a bundle, on the
+grounds that there is then no answer key in data. On this route there is
+one: `estate.json` holds the schedule, the truth per incident and the
+seed. It is never staged, but the route runs on the local backend, where
+only the escape audit stands between the adopter and the file.
+
+A target may now name answer-key files of its own (`answer_key:`, paths in
+the target's directory, checked to exist when the target loads). The leak
+check reads its tokens from them as well as from the company's bundle, and
+records `not_applicable` only when there are neither. surfactor-board
+names `estate.json`.
+
+Not changed: stage 4's line in the prompt ("each journey's path holds every
+server it relies on"). The review called it close to the scored
+`missing_dns_in_path`. It was a decision of this ADR (*Open*, first item),
+so changing it is the lead's call, not a fix.

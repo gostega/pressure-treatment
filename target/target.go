@@ -31,6 +31,13 @@ type Target struct {
 	Redact        []Redaction `yaml:"redact"`
 	RedactionNote string      `yaml:"redaction_note"` // one sentence for the prompt; empty when nothing is redacted
 
+	// AnswerKey names files of the target's own, relative to its directory,
+	// that hold what the adopter must not see (surfactor-board: the estate
+	// it is replayed against). The leak check reads its tokens from them as
+	// well as from the company's bundle, and is not applicable only when
+	// there are neither (issue #10, ADR 0010 amendment 2).
+	AnswerKey []string `yaml:"answer_key"`
+
 	StageTable      string  `yaml:"stage_table"`      // where the adopter finds the stage names
 	RegistersMarker string  `yaml:"registers_marker"` // a file that marks the adopter's working directory under out/
 	Stages          []Stage `yaml:"stages"`
@@ -247,6 +254,16 @@ func (t Target) validate(dir string) error {
 	}
 	if t.Source.Dir == "" || filepath.IsAbs(t.Source.Dir) || strings.Contains(t.Source.Dir, "..") {
 		return fmt.Errorf("source.dir: a path inside the checkout")
+	}
+	for _, k := range t.AnswerKey {
+		if k == "" || filepath.IsAbs(k) || strings.Contains(k, "..") {
+			return fmt.Errorf("answer_key: %q is not a path inside the target's directory", k)
+		}
+		if t.Dir != "" {
+			if _, err := os.Stat(filepath.Join(t.Dir, k)); err != nil {
+				return fmt.Errorf("answer_key: %v", err)
+			}
+		}
 	}
 	for _, r := range t.Redact {
 		if r.Path == "" || r.Reason == "" || filepath.IsAbs(r.Path) || strings.Contains(r.Path, "..") {

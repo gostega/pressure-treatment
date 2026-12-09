@@ -36,7 +36,9 @@ first.
   the record keeps its required fields (`secrets: 0`, `visible: 0`,
   `hits: []`) and gains `not_applicable`, a reason string. The schema
   accepts that field only with zero secrets and no hits, so a record can't
-  claim the check didn't apply while carrying hits.
+  claim the check didn't apply while carrying hits. *Amended 2026-12-09
+  (issue #10, ADR 0010 amendment 2):* not applicable only when the target
+  names no `answer_key` of its own either.
 - **The record's company** carries `id` and `artifacts: documents`. The
   supaverse fields are required only for `stopgap` and `exported`.
 - **`--supaverse`** is required only when the company has a bundle.

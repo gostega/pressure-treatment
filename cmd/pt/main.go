@@ -273,10 +273,21 @@ func check(run staged, supaverse string) (*transcript.Transcript, transcript.Aud
 		src := transcript.Source{Dir: filepath.Join(run.checkout(), tg.Source.Dir), Rel: tg.Source.Dir, Ext: tg.Source.Ext}
 		a = t.Audit(src, m.Workspace, forbidden)
 	}
-	if !run.company.HasBundle() {
+	var keyFiles []string
+	if run.company.HasBundle() {
+		bundleKey, err := leak.AnswerKey(run.company.BundlePath(supaverse))
+		if err != nil {
+			return t, a, leak.Report{}, err
+		}
+		keyFiles = bundleKey
+	}
+	for _, k := range tg.AnswerKey {
+		keyFiles = append(keyFiles, filepath.Join(tg.Dir, k))
+	}
+	if len(keyFiles) == 0 {
 		return t, a, leak.NoBundle(), nil
 	}
-	r, err := leak.Check(run.company.BundlePath(supaverse), m.Workspace, tg.Checkout, filepath.Join(abs, "prompt.md"), tp, m.Files)
+	r, err := leak.Check(keyFiles, m.Workspace, tg.Checkout, filepath.Join(abs, "prompt.md"), tp, m.Files)
 	return t, a, r, err
 }
 

@@ -43,6 +43,8 @@ prompt: {network: n, work: w, stop: s}
 		"release no tag asset": base + "release: {repo: o/x, assets: [a/b]}\nstages:\n  - {name: a, command: [x]}\n",
 		"binary no asset":      base + "release: {repo: o/x, assets: [app]}\ninstance: {binary: \"release:other\", database: x.db, ready: /v, check: [x]}\nstages:\n  - {name: a, instance: true}\n",
 		"container no gate":    base + "container: {build: adopter, image: i, network: n}\nstages:\n  - {name: a, command: [x]}\n",
+		"answer key outside":   base + "answer_key: [../key.json]\nstages:\n  - {name: a, command: [x]}\n",
+		"answer key missing":   base + "answer_key: [key.json]\nstages:\n  - {name: a, command: [x]}\n",
 	} {
 		dir := filepath.Join(t.TempDir(), "x")
 		os.MkdirAll(dir, 0o755)
@@ -128,5 +130,8 @@ func TestLoadSurfactorBoard(t *testing.T) {
 	}
 	if tg.Index("paths_complete") != 4 || tg.Index("writes_protected") != 6 || tg.Index("reporter_reported") != -1 {
 		t.Errorf("stages = %v", tg.Names())
+	}
+	if len(tg.AnswerKey) != 1 || tg.AnswerKey[0] != "estate.json" {
+		t.Errorf("answer_key = %v, want the estate (issue #10)", tg.AnswerKey)
 	}
 }
