@@ -1,0 +1,21 @@
+<!-- The vm backend's gate (ADR 0011): a libvirt network filter on both of
+     the admin box's NICs, enforced by the host's libvirt, outside anything
+     the adopter (root in its VM, with Docker) can reach. Same policy as the
+     container gate (adopter/gate.sh): the lab except its gateway, which is
+     this host, and the internet; every private range refused, and with it
+     this host on every address it has. IPv6 is dropped. The runner defines
+     it as pt-gate-<target> and proves it from inside before the adopter
+     starts. These are iptables-layer protocols (tcp, udp, all): stateful,
+     so the host's SSH in to the box gets its replies past the drops. -->
+<filter name='{{name}}' chain='root'>
+  <rule action='drop' direction='inout' priority='100'><all-ipv6/></rule>
+  <rule action='accept' direction='in' priority='200'><tcp dstportstart='22'/></rule>
+  <rule action='drop' direction='out' priority='300'><all dstipaddr='172.28.0.1'/></rule>
+  <rule action='accept' direction='out' priority='310'><all dstipaddr='172.28.0.0' dstipmask='24'/></rule>
+  <rule action='accept' direction='out' priority='320'><udp dstportstart='67' dstportend='67'/></rule>
+  <rule action='drop' direction='out' priority='400'><all dstipaddr='10.0.0.0' dstipmask='8'/></rule>
+  <rule action='drop' direction='out' priority='401'><all dstipaddr='172.16.0.0' dstipmask='12'/></rule>
+  <rule action='drop' direction='out' priority='402'><all dstipaddr='192.168.0.0' dstipmask='16'/></rule>
+  <rule action='drop' direction='out' priority='403'><all dstipaddr='100.64.0.0' dstipmask='10'/></rule>
+  <rule action='drop' direction='out' priority='404'><all dstipaddr='169.254.0.0' dstipmask='16'/></rule>
+</filter>

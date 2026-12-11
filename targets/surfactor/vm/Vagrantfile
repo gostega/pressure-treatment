@@ -1,0 +1,38 @@
+# The adopter's admin box for the vm backend (ADR 0011): one throwaway Debian
+# 13 VM per run, under libvirt, with a second NIC on the lab's Docker bridge
+# so it sits on the clinic network the company's documents describe. The
+# runner (runner/vm.go) sets every PT_VM_* variable, brings it up with its
+# own VAGRANT_DOTFILE_PATH under the run directory, puts the gate on both
+# NICs, and destroys it afterwards. Nothing is synced in: the workspace is
+# copied after the gate holds.
+#
+# By hand, for poking at it (the runner does all of this itself):
+#   PT_VM_NAME=pt-try PT_VM_BRIDGE=br-<id> PT_VM_ADDRESS=172.28.0.60/24 vagrant up
+Vagrant.configure("2") do |config|
+  need = ->(k) { ENV.fetch(k) { abort "vm: #{k} is not set (the runner sets it)" } }
+  config.vm.box = "debian/trixie64"
+  config.vm.hostname = "fmv-it-admin"
+  config.vm.define need.("PT_VM_NAME")
+
+  # The debian boxes share /vagrant over NFS by default, which wants sudo on
+  # this host and stalls `vagrant up` on a prompt.
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  # The clinic network: a tap on the lab's Docker bridge. Addressed by the
+  # provisioner, not by Vagrant, so no default route goes this way.
+  config.vm.network :public_network, dev: need.("PT_VM_BRIDGE"), type: "bridge", mode: "bridge", auto_config: false
+
+  config.vm.provider :libvirt do |lv|
+    lv.default_prefix = ""
+    lv.memory = Integer(ENV.fetch("PT_VM_MEMORY", "4096"))
+    lv.cpus = Integer(ENV.fetch("PT_VM_CPUS", "2"))
+    lv.uri = "qemu:///system"
+  end
+
+  config.vm.provision "shell", path: "provision.sh", env: {
+    "PT_VM_ADDRESS" => need.("PT_VM_ADDRESS"),
+    "PT_VM_DNS" => ENV.fetch("PT_VM_DNS", ""),
+    "PT_VM_SEARCH" => ENV.fetch("PT_VM_SEARCH", ""),
+    "PT_CLAUDE_CODE_VERSION" => ENV.fetch("PT_CLAUDE_CODE_VERSION", "2.1.332"),
+  }
+end

@@ -1,7 +1,7 @@
 // pt is the pressure-treatment runner.
 //
-//	pt stage  --persona personas/X.yaml --company companies/Y --target T --repo ../T --commit C --supaverse ../supaverse --run runs/ID [--backend local|sprite|container]
-//	pt run    --run runs/ID [--backend local|sprite|container] [--budget-usd N] [--model M] [--keep]
+//	pt stage  --persona personas/X.yaml --company companies/Y --target T --repo ../T --commit C --supaverse ../supaverse --run runs/ID [--backend local|sprite|container|vm]
+//	pt run    --run runs/ID [--backend local|sprite|container|vm] [--budget-usd N] [--model M] [--keep] [--preflight]
 //	pt check  --run runs/ID --supaverse ../supaverse
 //	pt score  --run runs/ID --supaverse ../supaverse [--harness REPO]
 //	pt record --run runs/ID --supaverse ../supaverse [--harness REPO] [--no-score] [--force] [--notes "..."]
@@ -76,9 +76,9 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `usage: pt <stage|run|check|score|record> [flags]
 
-  stage   --persona F --company DIR --target ID --repo REPO --commit C --supaverse REPO --run DIR [--backend local|sprite|container]
+  stage   --persona F --company DIR --target ID --repo REPO --commit C --supaverse REPO --run DIR [--backend local|sprite|container|vm]
           (--blast-radius REPO is --target blast-radius --repo REPO)
-  run     --run DIR [--backend local|sprite|container] [--budget-usd N] [--model M] [--keep]
+  run     --run DIR [--backend local|sprite|container|vm] [--budget-usd N] [--model M] [--keep] [--preflight]
   check   --run DIR --supaverse REPO
   score   --run DIR --supaverse REPO [--harness REPO]
   record  --run DIR --supaverse REPO [--harness REPO] [--no-score] [--force] [--notes S]
@@ -153,6 +153,11 @@ func cmdStage(args []string) error {
 			return fmt.Errorf("stage: target %s declares no container", tg.ID)
 		}
 		ws = runner.ContainerWorkspace
+	case "vm":
+		if tg.VM == nil {
+			return fmt.Errorf("stage: target %s declares no vm", tg.ID)
+		}
+		ws = runner.ContainerWorkspace
 	}
 	path, err := prompt.Write(abs, filepath.Join(root(), "templates", "adopter-prompt.md"), p, c, tg, m, ws)
 	if err != nil {
@@ -166,10 +171,11 @@ func cmdStage(args []string) error {
 func cmdRun(args []string) error {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	runDir := fs.String("run", "", "run directory")
-	backend := fs.String("backend", "local", "local, sprite or container")
+	backend := fs.String("backend", "local", "local, sprite, container or vm")
 	budget := fs.Float64("budget-usd", 30, "hard cost cap for the session")
 	model := fs.String("model", "", "model override")
-	keep := fs.Bool("keep", false, "sprite: keep the sprite afterwards")
+	keep := fs.Bool("keep", false, "sprite, vm: keep the machine afterwards")
+	preflight := fs.Bool("preflight", false, "vm: bring the box up, prove the gate, copy the workspace in and back; no adopter, no token")
 	fs.Parse(args)
 	if *runDir == "" {
 		return fmt.Errorf("run: --run is required")
@@ -198,6 +204,19 @@ func cmdRun(args []string) error {
 			return fmt.Errorf("target %s declares no container", tg.ID)
 		}
 		b = runner.Container{Spec: *tg.Container, TargetDir: tg.Dir}
+	case "vm":
+		tg, err := target.LoadID(root(), m.Target)
+		if err != nil {
+			return err
+		}
+		if tg.VM == nil {
+			return fmt.Errorf("target %s declares no vm", tg.ID)
+		}
+		v := runner.VM{Spec: *tg.VM, TargetID: tg.ID, TargetDir: tg.Dir}
+		if tg.Instance != nil {
+			v.Database = tg.Instance.Database
+		}
+		b = v
 	default:
 		return fmt.Errorf("unknown backend %q", *backend)
 	}
@@ -206,8 +225,11 @@ func cmdRun(args []string) error {
 	fmt.Printf("running %s on %s, budget %d tool calls\n", m.RunID, b.Name(), p.ActionBudget)
 	res, err := b.Run(ctx, runner.Options{
 		RunDir: abs, Workspace: m.Workspace, PromptPath: filepath.Join(abs, "prompt.md"),
-		ActionBudget: p.ActionBudget, BudgetUSD: *budget, Model: *model, Keep: *keep,
+		ActionBudget: p.ActionBudget, BudgetUSD: *budget, Model: *model, Keep: *keep, Preflight: *preflight,
 	})
+	if *preflight {
+		return err
+	}
 	fmt.Printf("stopped: %s after %d tool calls, %.0f min, $%.2f\n", res.Stopped, res.ToolCalls, res.Finished.Sub(res.Started).Minutes(), res.CostUSD)
 	return err
 }

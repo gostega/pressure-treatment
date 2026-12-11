@@ -1,7 +1,7 @@
 # The surfactor target's second persona (B4, 2026-11-29): the clinic's own
 # IT generalist, who self-hosts things with Docker and reaches for a compose
-# file first. Needs Docker, so it runs on the VM backend (H2, 2026-11-29),
-# not in the lab container; staged now, not yet run.
+# file first. Needs Docker, so it runs on the vm backend (H2, 2026-11-29;
+# ADR 0011), not in the lab container; not yet run.
 id: docker-selfhoster-3h
 role: IT generalist
 situation: >

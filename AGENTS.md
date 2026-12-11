@@ -6,7 +6,8 @@ have, sets the product up from its README and writes up what broke. It tests
 whether the written path works for someone who didn't write it.
 blast-radius is the first target (`targets/blast-radius/`, ADR 0007); surfactor
 is the second (`targets/surfactor/`, ADR 0009), with a light route
-(`targets/surfactor-board/`, ADR 0010).
+(`targets/surfactor-board/`, ADR 0010) and a vm backend for its Docker
+persona (ADR 0011).
 
 `CLAUDE.md` is a symlink to this file.
 
@@ -64,6 +65,13 @@ URL), and the instance check replays the estate's outages through it
 scorer lifts into the record. Findings: `missing_dns_in_path`, `false_red`,
 `missed_red`, `unmapped_node`, `unmatched_path`.
 
+**The vm backend (2026-12-09, ADR 0011; built, preflighted, no recorded
+run).** A throwaway Debian VM per run (Vagrant + libvirt, the target's
+`vm/Vagrantfile`), with a NIC on the lab's Docker bridge at 172.28.0.60 and
+a libvirt network filter on every NIC as the gate, so an adopter that is
+root on its box with Docker still cannot reach this host. `pt run
+--preflight` does everything but the adopter (no token needed).
+
 ## Read in this order
 
 1. `DESIGN.md` — the loop, personas, companies, the run record, the issue
@@ -118,7 +126,7 @@ persona/       strict persona loader          company/   strict company loader
 target/        strict target loader: the product under test (ADR 0007)
 stage/         workspace builder, stopgap artifacts, answer-key refusal
 prompt/        adopter prompt from templates/adopter-prompt.md
-runner/        backends: local (claude -p), sprite (sprites-go), container (target network + gate); transcript writer; action budget
+runner/        backends: local (claude -p), sprite (sprites-go), container (target network + gate), vm (Vagrant + libvirt filter); transcript writer; action budget
 instance/      the product started on a (sanitised) copy of the adopter's database after the run (ADR 0007 amendment 1, ADR 0010)
 transcript/    stream-json parser; audit (source reads, escapes, shell commands)
 leak/          answer-key token check          verify/    stages from artefacts
@@ -135,6 +143,10 @@ make run RUN=runs/<id> [BACKEND=sprite]    # the adopter; local needs a working 
 # surfactor: bring the lab up first (../surfactor/reporters/lab/lab.sh up && lab.sh seed), then
 make stage TARGET=surfactor COMMIT=v0.10.0 PERSONA=personas/sre-buyer-3h.yaml COMPANY=companies/fernmarsh-vets BACKEND=container RUN=runs/<id>
 make run RUN=runs/<id> BACKEND=container   # token: CLAUDE_CODE_OAUTH_TOKEN or ~/.config/pressure-treatment/claude-token (0600)
+# surfactor, Docker persona: the same lab, the adopter on a throwaway VM (ADR 0011; Vagrant + libvirt, the operator in the libvirt group)
+make stage TARGET=surfactor COMMIT=v0.10.0 PERSONA=personas/docker-selfhoster-3h.yaml COMPANY=companies/fernmarsh-vets BACKEND=vm RUN=runs/<id>
+make preflight RUN=runs/<id>               # box up, gate proved, workspace in and back, no adopter, no token (~15 min, mostly provisioning)
+make run RUN=runs/<id> BACKEND=vm
 # surfactor light route: no lab; the replay runs inside `make record`
 make stage TARGET=surfactor-board REPO=../surfactor COMMIT=v0.10.0 PERSONA=personas/sre-board-2h.yaml COMPANY=companies/fernmarsh-vets RUN=runs/<id>
 make check RUN=runs/<id>                   # audit + leak check only
