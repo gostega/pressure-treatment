@@ -40,9 +40,10 @@ type Report struct {
 	NotApplicable string `json:"not_applicable,omitempty"`
 }
 
-// NoBundle is the report for a company without a bundle.
+// NoBundle is the report for a company without a bundle whose target
+// names no answer key of its own.
 func NoBundle() Report {
-	return Report{NotApplicable: "the company has no supaverse bundle, so there is no answer key in data to leak (ADR 0008)"}
+	return Report{NotApplicable: "the company has no supaverse bundle and the target names no answer_key, so there is no answer key in data to leak (ADR 0008)"}
 }
 
 var stampRe = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?Z`)
@@ -91,8 +92,8 @@ func numbers(text string) []string {
 	return out
 }
 
-// answerKey lists the bundle files the adopter never sees.
-func answerKey(bundle string) ([]string, error) {
+// AnswerKey lists the bundle files the adopter never sees.
+func AnswerKey(bundle string) ([]string, error) {
 	var files []string
 	for _, g := range []string{"registers/*.json", "incidents/*.json", "truth/*.json", "truth/log.jsonl", "observed/degradations.json", "world.yaml"} {
 		m, err := filepath.Glob(filepath.Join(bundle, g))
@@ -135,16 +136,15 @@ func Tokens(text string) map[string]struct{} {
 	return out
 }
 
-// Check builds the secret set from the bundle minus everything visible in the
-// staged inputs (workspace/<checkout>, workspace/company, prompt.md), then
+// Check builds the secret set from keyFiles (a bundle's AnswerKey, a
+// target's answer_key, or both) minus everything visible in the staged inputs (workspace/<checkout>, workspace/company, prompt.md), then
 // scans workspace/out and the transcript. staged maps workspace-relative
 // paths to the sha256 recorded at stage time; a visible file that no longer
 // matches is reported and left out of the baseline.
-func Check(bundle, workspace, checkout, promptPath, transcriptPath string, staged map[string]string) (Report, error) {
+func Check(keyFiles []string, workspace, checkout, promptPath, transcriptPath string, staged map[string]string) (Report, error) {
 	var r Report
-	keyFiles, err := answerKey(bundle)
-	if err != nil {
-		return r, err
+	if len(keyFiles) == 0 {
+		return r, fmt.Errorf("no answer-key files to check against")
 	}
 	secrets := map[string]struct{}{}
 	for _, f := range keyFiles {

@@ -277,7 +277,8 @@ class TestSanitize(unittest.TestCase):
             rows = {"status_webhook_url": "https://status.example.invalid/hook", "alert_webhook_url": "https://alerts.example.invalid/",
                     "self_heartbeat_url": "https://hc.example.invalid/ping", "self_heartbeat_on": "true",
                     "status_inbound_url": "https://in.example.invalid/", "suite_itapp_url": "http://itapp.invalid",
-                    "suite_simplemeeting_url": "http://sm.invalid", "status_webhook_auto": "true", "wall_scale": "85"}
+                    "suite_simplemeeting_url": "http://sm.invalid", "status_webhook_auto": "true", "wall_scale": "85",
+                    "relay_target": "https://relay.example.invalid/x", "notes": "see hxxp later"}
             db.executemany("INSERT INTO settings (key, value) VALUES (?, ?)", rows.items())
             db.commit()
             db.close()
@@ -290,6 +291,8 @@ class TestSanitize(unittest.TestCase):
                     self.assertEqual(got[k], "", k)
             self.assertEqual((got["self_heartbeat_on"], got["status_webhook_auto"], got["wall_scale"]), ("false", "false", "85"))
             self.assertNotIn("wall_scale", changed)
+            self.assertEqual(got["relay_target"], "", "a URL under another name survived")
+            self.assertEqual(got["notes"], "see hxxp later")
 
     def test_board_without_settings_is_fine(self):
         with tempfile.TemporaryDirectory() as d:

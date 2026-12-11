@@ -197,6 +197,10 @@ type Source struct {
 	Dir, Rel, Ext string
 }
 
+// root reports whether the source is the whole checkout ("."): every file
+// with the extension, wherever it is.
+func (s Source) root() bool { return filepath.Clean(s.Rel) == "." }
+
 // patterns are the two shell-text patterns for a source tree: a command
 // naming source, however spelt (core/<anything>.py, core/*.py, core/*),
 // and grep/rg output lines naming a source file ("core/exposure.py:12:...").
@@ -206,6 +210,13 @@ func (s Source) patterns() (named, hit *regexp.Regexp) {
 	file := `[^\s'"` + "`" + `;|&)(<>]*` + ext
 	if s.Ext == "" {
 		file = `[^\s'"` + "`" + `;|&)(<>]+`
+	}
+	if s.root() {
+		// The whole checkout (issue #11): any path naming a file with the
+		// extension, at any depth; target.Load requires one.
+		named = regexp.MustCompile(file + `\b`)
+		hit = regexp.MustCompile(`(?m)^(?:\./)?(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_]+` + ext + `[:-]`)
+		return named, hit
 	}
 	named = regexp.MustCompile(`\b` + rel + `/(?:` + file + `|\*)`)
 	hit = regexp.MustCompile(`(?m)^(?:\./)?` + rel + `/[A-Za-z0-9_]+` + ext + `[:-]`)
@@ -311,6 +322,12 @@ func (t *Transcript) Audit(src Source, workspace string, forbidden []string) Aud
 				case u.Name == "Glob":
 				case strings.HasPrefix(r, core+"/") && strings.HasSuffix(r, src.Ext):
 					a.SourceReads = append(a.SourceReads, desc)
+				case u.Name == "Grep" && src.root() && (r == core || strings.HasPrefix(r, core+"/")):
+					// The whole checkout is not all source: a Grep there
+					// counts when its result names a source file.
+					if coreHit.MatchString(u.Result) {
+						a.SourceReads = append(a.SourceReads, desc)
+					}
 				case u.Name == "Grep" && (r == core || strings.HasPrefix(r, core+"/")):
 					a.SourceReads = append(a.SourceReads, desc)
 				case u.Name == "Grep" && strings.HasPrefix(core, r+"/") && coreHit.MatchString(u.Result):

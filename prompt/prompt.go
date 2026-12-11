@@ -20,14 +20,14 @@ import (
 
 // Fields is everything the template may reference.
 type Fields struct {
-	RunID, PersonaID, Role, CompanyName, Situation, Goal, Temperament string
-	Tooling, TimeBudget, AccessList, Unavailable                      string
-	ActionBudget                                                      int
-	Product, ProductPath, SourceDir, RedactionNote, StageTable        string
-	Commit, ArtifactsPath, OutPath, WorkspacePath                     string
-	CompanyID, World, SupaverseVersion                                string
-	Network, Work, Stop, Downloads                                    string
-	Seed                                                              int64
+	RunID, PersonaID, Role, CompanyName, Situation, Goal, Temperament     string
+	Tooling, TimeBudget, AccessList, Unavailable                          string
+	ActionBudget                                                          int
+	Product, ProductPath, SourceDir, SourceExt, RedactionNote, StageTable string
+	Commit, ArtifactsPath, OutPath, WorkspacePath                         string
+	CompanyID, World, SupaverseVersion                                    string
+	Network, Work, Stop, Downloads                                        string
+	Seed                                                                  int64
 }
 
 // Render fills the template for a staged run. Paths are the ones the adopter
@@ -42,7 +42,7 @@ func Render(templatePath string, p persona.Persona, c company.Company, tg target
 		Situation: oneLine(p.Situation), Goal: oneLine(p.Goal), Temperament: oneLine(p.Temperament),
 		Tooling: p.Tooling, TimeBudget: p.TimeBudget, AccessList: joinAccess(m.Access), Unavailable: unavailable(m.Unavailable),
 		ActionBudget: p.ActionBudget,
-		Product:      tg.Name, ProductPath: filepath.Join(workspace, tg.Checkout), SourceDir: filepath.ToSlash(filepath.Clean(tg.Source.Dir)),
+		Product:      tg.Name, ProductPath: filepath.Join(workspace, tg.Checkout), SourceDir: filepath.ToSlash(filepath.Clean(tg.Source.Dir)), SourceExt: tg.Source.Ext,
 		RedactionNote: oneLine(tg.RedactionNote), StageTable: tg.StageTable, Commit: m.TargetCommit,
 		ArtifactsPath: filepath.Join(workspace, "company"), OutPath: filepath.Join(workspace, "out"),
 		WorkspacePath: workspace, CompanyID: c.ID, World: c.World, SupaverseVersion: c.SupaverseVersion, Seed: c.Seed,

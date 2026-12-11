@@ -143,3 +143,35 @@ func TestCheckSanitizeFails(t *testing.T) {
 		t.Error("the binary was staged to start after a failed sanitize")
 	}
 }
+
+func TestMain(m *testing.M) {
+	RunChildIfAsked()
+	os.Exit(m.Run())
+}
+
+// A local instance has no interface but loopback (issue #12): a fake
+// product that binds every interface is still unreachable from outside
+// its namespace, and it cannot reach anything outside either.
+func TestCheckIsolated(t *testing.T) {
+	tg, checkout := fakeTarget(t)
+	tg.Instance.Env["FAKE_BIND_ALL"] = "1"
+	tg.Instance.Check = []string{"python3", "-I", "{target}/check_isolated.py", "{url}", "{out}"}
+	ws := t.TempDir()
+	os.WriteFile(filepath.Join(ws, "app.db"), []byte("paths: 2\n"), 0o644)
+	out := t.TempDir()
+	rep := Check(tg, ws, Binary(tg, checkout, ""), t.TempDir(), out)
+	if rep.Error != "" {
+		t.Fatal(rep.Error)
+	}
+	b, err := os.ReadFile(filepath.Join(out, "isolated.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var seen struct {
+		Interfaces []string `json:"interfaces"`
+	}
+	json.Unmarshal(b, &seen)
+	if len(seen.Interfaces) != 1 || seen.Interfaces[0] != "lo" {
+		t.Errorf("the checker's namespace has interfaces %v, want only lo", seen.Interfaces)
+	}
+}

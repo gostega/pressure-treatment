@@ -31,6 +31,13 @@ type Target struct {
 	Redact        []Redaction `yaml:"redact"`
 	RedactionNote string      `yaml:"redaction_note"` // one sentence for the prompt; empty when nothing is redacted
 
+	// AnswerKey names files of the target's own, relative to its directory,
+	// that hold what the adopter must not see (surfactor-board: the estate
+	// it is replayed against). The leak check reads its tokens from them as
+	// well as from the company's bundle, and is not applicable only when
+	// there are neither (issue #10, ADR 0010 amendment 2).
+	AnswerKey []string `yaml:"answer_key"`
+
 	StageTable      string  `yaml:"stage_table"`      // where the adopter finds the stage names
 	RegistersMarker string  `yaml:"registers_marker"` // a file that marks the adopter's working directory under out/
 	Stages          []Stage `yaml:"stages"`
@@ -67,6 +74,8 @@ type Target struct {
 
 // Source is a directory of the checkout the adopter must not read, and the
 // extension of the files in it that count as source ("" for any file).
+// Dir "." is the whole checkout: every file with Ext, wherever it is, and
+// then Ext is required (issue #11).
 type Source struct {
 	Dir string `yaml:"dir"`
 	Ext string `yaml:"ext"`
@@ -137,6 +146,8 @@ type Instance struct {
 	Ready    string            `yaml:"ready"` // a GET path that answers 200 once the instance is up
 	// Container runs the instance in the target's adopter image behind its
 	// gate, published on loopback only (ADR 0009), instead of on this host.
+	// On this host it runs, with the checker, in a network namespace whose
+	// only interface is loopback (ADR 0010 amendment 1).
 	Container bool `yaml:"container"`
 	// Sanitize, when set, runs on the copied database before the instance
 	// starts, and the instance does not start unless it succeeds: it blanks
@@ -150,7 +161,8 @@ type Instance struct {
 
 // Release names a GitHub release's assets. The stager downloads them once
 // into the operator's cache, checks each against the release's own digest
-// when it publishes one, and copies them into <workspace>/<Dir>.
+// (refusing an asset the release publishes no digest for, or does not
+// have), and copies them into <workspace>/<Dir>.
 type Release struct {
 	Repo   string   `yaml:"repo"`   // owner/name
 	Assets []string `yaml:"assets"` // file names; {tag} is replaced by the tag
@@ -245,6 +257,19 @@ func (t Target) validate(dir string) error {
 	}
 	if t.Source.Dir == "" || filepath.IsAbs(t.Source.Dir) || strings.Contains(t.Source.Dir, "..") {
 		return fmt.Errorf("source.dir: a path inside the checkout")
+	}
+	if filepath.Clean(t.Source.Dir) == "." && t.Source.Ext == "" {
+		return fmt.Errorf("source: dir \".\" (the whole checkout) needs an ext")
+	}
+	for _, k := range t.AnswerKey {
+		if k == "" || filepath.IsAbs(k) || strings.Contains(k, "..") {
+			return fmt.Errorf("answer_key: %q is not a path inside the target's directory", k)
+		}
+		if t.Dir != "" {
+			if _, err := os.Stat(filepath.Join(t.Dir, k)); err != nil {
+				return fmt.Errorf("answer_key: %v", err)
+			}
+		}
 	}
 	for _, r := range t.Redact {
 		if r.Path == "" || r.Reason == "" || filepath.IsAbs(r.Path) || strings.Contains(r.Path, "..") {

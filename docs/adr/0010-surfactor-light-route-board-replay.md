@@ -193,3 +193,54 @@ replay reports every node in every window, so no deadline lapses during it.
   no lab tools, whose goal is a board the contractor can wire checks into.
   `sre-buyer-3h` stays the heavy route's persona, so the two personas differ
   in exactly what the two jobs need.
+
+## Amendment 1 — the local instance has only loopback (2026-12-09, issue #12)
+
+surfactor v0.10.0 cannot take a bind address, so `SURFACTOR_PORT: "{port}"`
+listened on every interface of the operator's machine, with no credential,
+for as long as `pt record` ran. Waiting for a release with `host:port`
+(TwinVigil/surfactor#47) would leave every run until then exposed, and
+would protect only products that take a bind address.
+
+So a local instance (`container: false`) now runs in a network namespace of
+its own whose only interface is loopback: `pt` re-executes itself as the
+first process of an unprivileged user and network namespace, brings `lo`
+up, starts the instance on a free port and runs the checker there too,
+since nothing outside can reach the instance. A wildcard bind then binds
+only loopback, and the board cannot call out whatever the sanitiser
+missed. Where the host refuses unprivileged user namespaces, the instance
+does not start and the record says why; there is no fallback to the host
+network. Ubuntu 23.10 and later need
+`kernel.apparmor_restrict_unprivileged_userns=0` (CI sets it); Debian
+allows them by default.
+
+With it:
+
+- the instance container (`container: true`) gets the adopter container's
+  `no-new-privileges` and IPv6 sysctl;
+- `pt record` re-checks the cached release binary against the digest in
+  `stage.json` before starting it, and starts nothing on a mismatch;
+- `sanitize.py` blanks any setting whose value holds a URL, as well as the
+  `*_url` and `suite_*` names it already knew.
+
+When a surfactor release takes `host:port`, set
+`SURFACTOR_PORT: "127.0.0.1:{port}"` as well: the namespace stays.
+
+## Amendment 2 — the estate is an answer key, so the leak check runs (2026-12-09, issue #10)
+
+ADR 0008 skips the leak check for a company without a bundle, on the
+grounds that there is then no answer key in data. On this route there is
+one: `estate.json` holds the schedule, the truth per incident and the
+seed. It is never staged, but the route runs on the local backend, where
+only the escape audit stands between the adopter and the file.
+
+A target may now name answer-key files of its own (`answer_key:`, paths in
+the target's directory, checked to exist when the target loads). The leak
+check reads its tokens from them as well as from the company's bundle, and
+records `not_applicable` only when there are neither. surfactor-board
+names `estate.json`.
+
+Not changed: stage 4's line in the prompt ("each journey's path holds every
+server it relies on"). The review called it close to the scored
+`missing_dns_in_path`. It was a decision of this ADR (*Open*, first item),
+so changing it is the lead's call, not a fix.

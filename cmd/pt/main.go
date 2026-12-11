@@ -44,6 +44,7 @@ import (
 )
 
 func main() {
+	instance.RunChildIfAsked()
 	if len(os.Args) < 2 {
 		usage()
 		os.Exit(2)
@@ -272,10 +273,21 @@ func check(run staged, supaverse string) (*transcript.Transcript, transcript.Aud
 		src := transcript.Source{Dir: filepath.Join(run.checkout(), tg.Source.Dir), Rel: tg.Source.Dir, Ext: tg.Source.Ext}
 		a = t.Audit(src, m.Workspace, forbidden)
 	}
-	if !run.company.HasBundle() {
+	var keyFiles []string
+	if run.company.HasBundle() {
+		bundleKey, err := leak.AnswerKey(run.company.BundlePath(supaverse))
+		if err != nil {
+			return t, a, leak.Report{}, err
+		}
+		keyFiles = bundleKey
+	}
+	for _, k := range tg.AnswerKey {
+		keyFiles = append(keyFiles, filepath.Join(tg.Dir, k))
+	}
+	if len(keyFiles) == 0 {
 		return t, a, leak.NoBundle(), nil
 	}
-	r, err := leak.Check(run.company.BundlePath(supaverse), m.Workspace, tg.Checkout, filepath.Join(abs, "prompt.md"), tp, m.Files)
+	r, err := leak.Check(keyFiles, m.Workspace, tg.Checkout, filepath.Join(abs, "prompt.md"), tp, m.Files)
 	return t, a, r, err
 }
 
@@ -424,7 +436,20 @@ func cmdRecord(args []string) error {
 		if err := os.MkdirAll(out, 0o755); err != nil {
 			return err
 		}
-		ir := instance.Check(run.target, m.Workspace, instance.Binary(run.target, run.checkout(), cache), scratch, out)
+		bin := instance.Binary(run.target, run.checkout(), cache)
+		var ir instance.Report
+		if asset, ok := instance.ReleaseAsset(run.target); ok {
+			want := ""
+			if m.Release != nil {
+				want = m.Release.Assets[asset]
+			}
+			if err := stage.CheckDigest(bin, want); err != nil {
+				ir = instance.Report{Error: "the release binary was not started: " + err.Error()}
+			}
+		}
+		if ir.Error == "" {
+			ir = instance.Check(run.target, m.Workspace, bin, scratch, out)
+		}
 		inst = &ir
 		if ir.Error != "" {
 			fmt.Printf("instance: %s\n", ir.Error)
