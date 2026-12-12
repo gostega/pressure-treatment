@@ -15,5 +15,9 @@ func main() {
 		wal, _ := os.ReadFile(db + "-wal")
 		w.Write(append(b, wal...))
 	})
-	http.ListenAndServe("127.0.0.1:"+os.Getenv("FAKE_PORT"), nil)
+	host := "127.0.0.1"
+	if os.Getenv("FAKE_BIND_ALL") != "" {
+		host = "" // every interface, as surfactor v0.10.0 does
+	}
+	http.ListenAndServe(host+":"+os.Getenv("FAKE_PORT"), nil)
 }

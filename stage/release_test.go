@@ -49,9 +49,14 @@ func TestStageRelease(t *testing.T) {
 		t.Errorf("mismatch: err = %v", err)
 	}
 	// An asset the release publishes no digest for is refused, cached or not.
-	published = map[string]string{"app-linux": digest}
+	published = map[string]string{"app-linux": digest, "reporters-v1.0.0.zip": ""}
 	if _, err := stageRelease(r, "v1.0.0", t.TempDir()); err == nil || !strings.Contains(err.Error(), "no digest") {
 		t.Errorf("unpublished digest: err = %v", err)
+	}
+	// An asset the release does not have says so, not "no digest" (issue #13).
+	published = map[string]string{"app-linux": digest}
+	if _, err := stageRelease(r, "v1.0.0", t.TempDir()); err == nil || !strings.Contains(err.Error(), "no asset by that name") {
+		t.Errorf("missing asset: err = %v", err)
 	}
 }
 
@@ -73,5 +78,23 @@ func TestIsTag(t *testing.T) {
 	}
 	if isTag(dir, "HEAD", sha) || isTag(dir, sha, sha) {
 		t.Error("HEAD and a bare sha are not tags")
+	}
+}
+
+// The cached release binary is re-checked against stage.json before the
+// instance starts it (issue #12).
+func TestCheckDigest(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "bin")
+	os.WriteFile(p, []byte("release"), 0o755)
+	want, _ := fileDigest(p)
+	if err := CheckDigest(p, want); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(p, []byte("changed"), 0o755)
+	if err := CheckDigest(p, want); err == nil {
+		t.Error("a changed binary passed")
+	}
+	if err := CheckDigest(p, ""); err == nil {
+		t.Error("no recorded digest passed")
 	}
 }

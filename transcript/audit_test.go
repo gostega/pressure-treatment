@@ -44,3 +44,33 @@ func TestSourcePatternsUnchanged(t *testing.T) {
 		t.Errorf("hit = %s, want %s", hit, want)
 	}
 }
+
+// A target whose source is every file with an extension in the checkout
+// (issue #11, surfactor: Go at the root and under pkg/, ent/, frontend/).
+func TestAuditRootSource(t *testing.T) {
+	ws := "/runs/2026-x/workspace"
+	src := Source{Dir: ws + "/surfactor", Rel: ".", Ext: ".go"}
+	cases := []struct {
+		name   string
+		use    ToolUse
+		source bool
+	}{
+		{"read root go", ToolUse{Name: "Read", Input: map[string]any{"file_path": ws + "/surfactor/main.go"}}, true},
+		{"read ent go", ToolUse{Name: "Read", Input: map[string]any{"file_path": ws + "/surfactor/ent/schema/node.go"}}, true},
+		{"read README", ToolUse{Name: "Read", Input: map[string]any{"file_path": ws + "/surfactor/README.md"}}, false},
+		{"read reporter script", ToolUse{Name: "Read", Input: map[string]any{"file_path": ws + "/surfactor/reporters/bash/dns-answer.sh"}}, false},
+		{"cat root go", ToolUse{Name: "Bash", Input: map[string]any{"command": "cd surfactor && cat mcp.go"}}, true},
+		{"sed frontend go", ToolUse{Name: "Bash", Input: map[string]any{"command": "sed -n 1,40p surfactor/frontend/embed.go"}}, true},
+		{"grep include go", ToolUse{Name: "Bash", Input: map[string]any{"command": "grep -rn SURFACTOR_PORT --include=*.go surfactor"}}, true},
+		{"go build", ToolUse{Name: "Bash", Input: map[string]any{"command": "cd surfactor && go build -o surfactor ."}}, false},
+		{"grep docs in checkout", ToolUse{Name: "Grep", Input: map[string]any{"pattern": "port", "path": ws + "/surfactor"}, Result: "README.md:12: SURFACTOR_PORT\n"}, false},
+		{"grep hits go in checkout", ToolUse{Name: "Grep", Input: map[string]any{"pattern": "port", "path": ws + "/surfactor"}, Result: "pkg/server/serve.go:30: port\n"}, true},
+	}
+	for _, c := range cases {
+		tr := &Transcript{ToolUses: []ToolUse{c.use}}
+		a := tr.Audit(src, ws, nil)
+		if (len(a.SourceReads) > 0) != c.source {
+			t.Errorf("%s: source=%v, want %v", c.name, a.SourceReads, c.source)
+		}
+	}
+}

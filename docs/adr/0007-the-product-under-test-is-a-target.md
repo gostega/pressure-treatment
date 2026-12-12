@@ -166,6 +166,30 @@ adopter's file must be unchanged, and the process must be gone afterwards.
 An instance that never answers is stopped and reported. `verify/` applies a
 report, and `target/` refuses an instance stage that has no block.
 
+## Amendment 2 — the source can be the whole checkout (2026-12-09, issue #11)
+
+`source: {dir: pkg, ext: .go}` left most of surfactor's Go uncounted. The
+root's `main.go`, `mcp.go` and `static.go`, and the Go under `ent/`,
+`frontend/`, `reporters/` and `test/`, could be read without the audit
+counting it. The review suggested several `source` entries. That would
+still need an entry for files at the root, and a root entry is what
+surfactor needs anyway: its Go is everywhere, and the files an adopter is
+meant to read (README, docs, reporter scripts) are not Go.
+
+So `source.dir` may be `.`, the whole checkout. Then `ext` is required,
+and the audit counts any file with that extension at any depth. A Read or
+shell read is counted the same way as before. A Grep rooted in the
+checkout counts only when its result names a source file, because the
+checkout as a whole is not all source. The prompt names the extension
+("do not read its `*.go` files, wherever they are") instead of a
+directory. Both surfactor targets use it. blast-radius's `core/` source,
+its patterns and its prompt are unchanged; tests hold both to the byte.
+
+Same issue: both surfactor targets now redact `backlog/` as well. It is
+the developers' task tracker, and its lab tasks describe how the heavy
+route's estate is built and broken. `CHANGELOG.md` stays: it says once
+that the lab exists, which the redaction note says too.
+
 ## Alternatives considered
 
 - **Go plugins or an interface per target.** That puts product knowledge

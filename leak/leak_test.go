@@ -53,7 +53,11 @@ func TestCheck(t *testing.T) {
 	prompt := filepath.Join(dir, "run", "prompt.md")
 	must(t, os.WriteFile(prompt, []byte("seed `20261008`"), 0o644))
 
-	r, err := Check(bundle, ws, "blast-radius", prompt, "", staged)
+	keyFiles, err := AnswerKey(bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := Check(keyFiles, ws, "blast-radius", prompt, "", staged)
 	must(t, err)
 	if len(r.Modified) != 1 || r.Modified[0] != "company/platform-data/x.json" {
 		t.Errorf("modified = %v", r.Modified)
@@ -78,5 +82,35 @@ func must(t *testing.T, err error) {
 	t.Helper()
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A target's own answer key (no bundle) is checked like a bundle's
+// (issue #10): its tokens in the adopter's output are hits.
+func TestCheckTargetAnswerKey(t *testing.T) {
+	dir := t.TempDir()
+	key := filepath.Join(dir, "estate.json")
+	must(t, os.WriteFile(key, []byte(`{"seed": 41870, "outage": {"start": "2026-11-02T04:10:00Z"}}`), 0o644))
+	ws := filepath.Join(dir, "run", "workspace")
+	for _, d := range []string{"out", "surfactor", "company"} {
+		must(t, os.MkdirAll(filepath.Join(ws, d), 0o755))
+	}
+	must(t, os.WriteFile(filepath.Join(ws, "out", "notes.md"), []byte("the outage began 2026-11-02T04:10:00Z"), 0o644))
+	prompt := filepath.Join(dir, "run", "prompt.md")
+	must(t, os.WriteFile(prompt, []byte("build the board"), 0o644))
+	r, err := Check([]string{key}, ws, "surfactor", prompt, "", nil)
+	must(t, err)
+	found := false
+	for _, h := range r.Hits {
+		found = found || h.Token == "2026-11-02T04:10:00Z"
+		if h.Token == "41870" {
+			t.Errorf("a token the adopter never wrote was reported: %+v", h)
+		}
+	}
+	if r.NotApplicable != "" || r.Secrets == 0 || !found {
+		t.Errorf("report = %+v", r)
+	}
+	if _, err := Check(nil, ws, "surfactor", prompt, "", nil); err == nil {
+		t.Error("no answer-key files accepted")
 	}
 }

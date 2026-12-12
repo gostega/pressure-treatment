@@ -15,14 +15,23 @@ id: surfactor-board
 name: surfactor
 checkout: surfactor
 
+# Every .go file in the checkout (issue #11): surfactor's Go is at the root
+# and under pkg/, ent/, frontend/, reporters/ and test/. The reporters the
+# adopter is meant to read are shell and PowerShell.
 source:
-  dir: pkg
+  dir: .
   ext: .go
+
+# estate.json is the answer key, so the leak check reads its tokens although
+# the company has no bundle (issue #10, ADR 0010 amendment 2).
+answer_key: [estate.json]
 
 redact:
   - path: reporters/lab
     reason: "the lab is the heavy route's estate (ADR 0009): its README, runs/ and check-all.sh record how each service breaks, which is that scorer's schedule"
-redaction_note: "The checkout omits `reporters/lab/`; treat anything that refers to it as unavailable."
+  - path: backlog
+    reason: "the developers' task tracker, not product documentation; its lab tasks (task-104 and others) describe how the lab's services are built and broken on purpose (issue #11)"
+redaction_note: "The checkout omits `reporters/lab/` and `backlog/`; treat anything that refers to them as unavailable."
 
 release:
   repo: TwinVigil/surfactor
@@ -68,7 +77,9 @@ stages:
 
 # On this host, not in a container: there is no lab network to join. The
 # copy is sanitised first (every outward URL on the board blanked, ADR 0010),
-# and the replay refuses any address but the one this check chose.
+# and the replay refuses any address but the one this check chose. The
+# instance and the checker run in a network namespace with only loopback
+# (ADR 0010 amendment 1), so the wildcard bind below reaches nothing else.
 instance:
   binary: "release:surfactor-linux-amd64"
   database: surfactor.db
