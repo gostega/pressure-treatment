@@ -1,0 +1,13 @@
+volumes:
+  surfactor_db:
+services:
+  goapp:
+    image: surfactor
+    restart: unless-stopped
+    environment:
+      ENV_DB_PATH: "/surfactor/data/surfactor.db"
+      SURFACTOR_WRITE_TOKEN: "${SURFACTOR_WRITE_TOKEN}"
+    volumes:
+      - surfactor_db:/surfactor/data
+    ports:
+      - 9090:9090
