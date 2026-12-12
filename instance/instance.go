@@ -34,7 +34,7 @@ type Stage struct {
 // checked (no database, the binary would not start, the checker failed);
 // every instance stage is then unreached, with Error as its evidence.
 type Report struct {
-	Database string           `json:"database,omitempty"` // workspace-relative
+	Database string           `json:"database,omitempty"` // workspace-relative, or found:<path> (see Check)
 	Stages   map[string]Stage `json:"stages"`
 	Error    string           `json:"error,omitempty"`
 }
@@ -55,16 +55,28 @@ var (
 // The checker also gets PT_INSTANCE_URL in its environment, the URL this
 // function chose, so a checker that writes to the instance can refuse any
 // other (ADR 0010).
-func Check(tg target.Target, workspace, binary, scratch, out string) Report {
+//
+// found is where a backend left databases it collected outside the
+// workspace (the vm backend's vm/found/, ADR 0011 amendment 1). It is read
+// only when the workspace has none, and its database is reported as
+// found:<path under found>.
+func Check(tg target.Target, workspace, binary, scratch, out, found string) Report {
 	in := tg.Instance
 	if in == nil {
 		return Report{Error: "target declares no instance"}
 	}
 	db, err := findDatabase(workspace, in.Database)
+	rel, _ := filepath.Rel(workspace, db)
+	if err != nil && found != "" {
+		if fdb, ferr := findDatabase(found, in.Database); ferr == nil {
+			db, err = fdb, nil
+			rel, _ = filepath.Rel(found, db)
+			rel = "found:" + filepath.ToSlash(rel)
+		}
+	}
 	if err != nil {
 		return Report{Error: err.Error()}
 	}
-	rel, _ := filepath.Rel(workspace, db)
 	rep := Report{Database: filepath.ToSlash(rel)}
 	if err := os.MkdirAll(scratch, 0o755); err != nil {
 		rep.Error = err.Error()
@@ -231,7 +243,7 @@ func findDatabase(workspace, name string) (string, error) {
 		return nil
 	})
 	if best == "" {
-		return "", fmt.Errorf("no %s anywhere in the workspace: the adopter's instance never wrote one", name)
+		return "", fmt.Errorf("no %s anywhere in the workspace or beside it: the adopter's instance never wrote one", name)
 	}
 	return best, nil
 }

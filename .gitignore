@@ -5,3 +5,5 @@ runs/*/stderr.log
 runs/*/score/
 /pt
 __pycache__/
+runs/*/vm/
+runs/*/workspace.vm/

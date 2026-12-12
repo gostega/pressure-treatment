@@ -45,7 +45,7 @@
     "blast_radius": { "type": "string", "pattern": "^[0-9a-f]{40}$", "description": "The blast-radius commit, in records written before targets existed (ADR 0007)." },
     "redactions": { "type": "array", "items": { "type": "object", "required": ["path", "reason"], "properties": { "path": { "type": "string" }, "reason": { "type": "string" } } } },
     "artifact_degradations": { "type": "array", "description": "What the stager coarsened in the company's artifacts, as supaverse's degradations.json records what it did to observed/.", "items": { "type": "object", "required": ["kind", "note"], "properties": { "kind": { "type": "string" }, "note": { "type": "string" }, "details": { "type": "object" } } } },
-    "backend": { "type": "string", "enum": ["local", "sprite", "container", "manual"] },
+    "backend": { "type": "string", "enum": ["local", "sprite", "container", "vm", "manual"] },
     "enforcement": { "type": "string", "enum": ["sandbox", "instruction"] },
     "home": { "type": "string", "enum": ["fresh", "inherited"], "description": "Local backend: whether the adopter ran with a fresh HOME (no operator CLAUDE.md or settings) or the operator's." },
     "model": { "type": "string", "description": "The model the adopter ran on, from the transcript." },
