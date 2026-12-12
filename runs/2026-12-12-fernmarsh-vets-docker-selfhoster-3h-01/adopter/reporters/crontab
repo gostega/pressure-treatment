@@ -1,0 +1,14 @@
+# Fernmarsh: surfactor checks. Install: crontab /work/out/reporters/crontab (as the user that owns /work/out)
+# Each run-check.sh sets its own environment; cron's PATH is overridden inside. Staggered by seconds-free offsets.
+SHELL=/bin/bash
+MAILTO=""
+* * * * * /work/out/reporters/run-check.sh 1 dns >/dev/null 2>&1
+* * * * * /work/out/reporters/run-check.sh 2 radius >/dev/null 2>&1
+* * * * * /work/out/reporters/run-check.sh 3 tcp587 >/dev/null 2>&1
+* * * * * /work/out/reporters/run-check.sh 4 smtpauth >/dev/null 2>&1
+* * * * * /work/out/reporters/run-check.sh 5 tcp143 >/dev/null 2>&1
+* * * * * /work/out/reporters/run-check.sh 6 imap >/dev/null 2>&1
+* * * * * /work/out/reporters/run-check.sh 7 tls >/dev/null 2>&1
+* * * * * /work/out/reporters/run-check.sh 8 http >/dev/null 2>&1
+* * * * * /work/out/reporters/run-check.sh 9 krb >/dev/null 2>&1
+* * * * * /work/out/reporters/run-check.sh 10 ldap >/dev/null 2>&1
