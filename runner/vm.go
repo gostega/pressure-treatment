@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -389,8 +390,11 @@ func (b *box) pull(ws string) error {
 }
 
 // collect copies any copy of the instance database the adopter left
-// outside /work (a Docker volume, say) to <run>/vm/found/, listed in
-// found.txt. The instance check reads the workspace only (ADR 0011).
+// outside /work (a Docker volume, say) to <run>/vm/found/<n>/, with its
+// -wal and -shm beside it: a live SQLite database in WAL mode keeps its
+// recent writes there, and the first vm run's copy without them was an
+// empty file. found.txt lists where each came from. The instance check
+// reads found/ when the workspace has no database (ADR 0011, amendment 1).
 func (b *box) collect(db string) {
 	if db == "" {
 		return
@@ -403,20 +407,27 @@ func (b *box) collect(db string) {
 	if len(paths) == 0 {
 		return
 	}
-	found := filepath.Join(b.dir, "found")
-	os.MkdirAll(found, 0o755)
 	var index strings.Builder
 	for i, p := range paths {
-		f, err := os.Create(filepath.Join(found, fmt.Sprintf("%d-%s", i+1, db)))
-		if err != nil {
+		dir := filepath.Join(FoundDir(filepath.Dir(b.dir)), strconv.Itoa(i+1))
+		if err := os.MkdirAll(dir, 0o755); err != nil {
 			continue
 		}
-		_ = b.ssh("vagrant", nil, f, "sudo cat "+shellQuote(p))
-		f.Close()
-		fmt.Fprintf(&index, "%d-%s\t%s\n", i+1, db, p)
+		for _, suffix := range []string{"", "-wal", "-shm"} {
+			var buf bytes.Buffer
+			if err := b.ssh("vagrant", nil, &buf, "sudo cat "+shellQuote(p+suffix)); err != nil {
+				continue // no -wal or -shm: nothing pending
+			}
+			os.WriteFile(filepath.Join(dir, db+suffix), buf.Bytes(), 0o600)
+		}
+		fmt.Fprintf(&index, "%d/%s\t%s\n", i+1, db, p)
 	}
 	os.WriteFile(filepath.Join(b.dir, "found.txt"), []byte(index.String()), 0o644)
 }
+
+// FoundDir is where the vm backend leaves databases it found outside the
+// workspace.
+func FoundDir(runDir string) string { return filepath.Join(runDir, "vm", "found") }
 
 // claude runs the adopter over SSH with the prompt on stdin and the
 // transcript on stdout. A budget stop kills every process the adopter

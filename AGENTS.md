@@ -65,12 +65,15 @@ URL), and the instance check replays the estate's outages through it
 scorer lifts into the record. Findings: `missing_dns_in_path`, `false_red`,
 `missed_red`, `unmapped_node`, `unmatched_path`.
 
-**The vm backend (2026-12-09, ADR 0011; built, preflighted, no recorded
-run).** A throwaway Debian VM per run (Vagrant + libvirt, the target's
+**The vm backend (2026-12-09, ADR 0011; one recorded run, 2026-12-12).** A throwaway Debian VM per run (Vagrant + libvirt, the target's
 `vm/Vagrantfile`), with a NIC on the lab's Docker bridge at 172.28.0.60 and
 a libvirt network filter on every NIC as the gate, so an adopter that is
 root on its box with Docker still cannot reach this host. `pt run
---preflight` does everything but the adopter (no token needed).
+--preflight` does everything but the adopter (no token needed). A database
+the adopter keeps outside `/work` (a Docker volume) is copied, WAL
+included, to `<run>/vm/found/`, and the instance check reads it when the
+workspace has none (ADR 0011 amendment 1). The first run's copy predates
+that fix and is empty, so its instance stages are unreached.
 
 ## Read in this order
 

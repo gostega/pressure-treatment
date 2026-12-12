@@ -64,9 +64,8 @@ operator's `~/.claude` is never copied.
 instance check, the leak check and the scorers read it exactly as they read
 a container run's. A `surfactor.db` the adopter left outside `/work` (in a
 Docker volume, say) is copied to `<run>/vm/found/` and listed in
-`<run>/vm/found.txt`; the instance check still reads only the workspace,
-so such a run's instance stages say "no database", which is a finding about
-the written path, not a fault of the runner.
+`<run>/vm/found.txt`. (Amended: the instance check now reads it when the
+workspace has none; see amendment 1.)
 
 **Provisioning is per run, not a prebuilt box.** About fifteen minutes on the
 cached box, most of it `npm install` of Claude Code. A custom box would be faster and would be one more artefact to
@@ -102,3 +101,24 @@ version; revisit if runs become frequent.
 - **A Fly.io sprite** (ADR 0009 amendment): no gate or Vagrant needed, but
   three lab steps fail there (surfactor issue #44, still open) and it needs
   Fly. H2 keeps it as an optional plugin, later.
+
+## Amendment 1 (2026-12-12): the instance check reads `vm/found/`
+
+The first vm run (`2026-12-12-fernmarsh-vets-docker-selfhoster-3h-01`) did
+what this persona does: surfactor in Docker, its database in a named
+volume. The instance check read only the workspace, so stages 0-4 said "no
+database" about a board that was plainly built, which scores where the
+persona put its data, not whether its board works. James, 2026-12-12:
+*"yes, let the instance check read vm/found"*.
+
+- When the workspace holds no database, the instance check reads the vm
+  backend's `<run>/vm/found/`, and the record names it as
+  `found:<n>/<file>`. A database in the workspace still wins.
+- `collect` copies each database's `-wal` and `-shm` with it, into
+  `vm/found/<n>/`. The first run's copy was the 4 KB header of a database
+  in WAL mode, with no tables: its board was in the `-wal` that was not
+  copied, and the VM was gone. That run's instance stages stay unreached.
+- The copy is taken while the adopter's instance may still be running.
+  SQLite's file and its WAL are copied one after the other, not as a
+  snapshot; a torn copy shows up as an instance that will not start, which
+  the record says.

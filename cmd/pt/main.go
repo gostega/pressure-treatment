@@ -457,7 +457,11 @@ func cmdRecord(args []string) error {
 		if err := os.MkdirAll(out, 0o755); err != nil {
 			return err
 		}
-		ir := instance.Check(run.target, m.Workspace, instance.Binary(run.target, run.checkout(), cache), scratch, out)
+		found := ""
+		if res, err := runner.ReadResult(abs); err == nil && res.Backend == "vm" {
+			found = runner.FoundDir(abs)
+		}
+		ir := instance.Check(run.target, m.Workspace, instance.Binary(run.target, run.checkout(), cache), scratch, out, found)
 		inst = &ir
 		if ir.Error != "" {
 			fmt.Printf("instance: %s\n", ir.Error)

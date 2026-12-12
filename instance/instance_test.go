@@ -46,7 +46,7 @@ func TestCheck(t *testing.T) {
 	os.WriteFile(db+"-wal", []byte("recent\n"), 0o644)
 	before, _ := os.Stat(db)
 
-	rep := Check(tg, ws, Binary(tg, checkout, ""), filepath.Join(t.TempDir(), "scratch"), "")
+	rep := Check(tg, ws, Binary(tg, checkout, ""), filepath.Join(t.TempDir(), "scratch"), "", "")
 	if rep.Error != "" {
 		t.Fatal(rep.Error)
 	}
@@ -70,10 +70,33 @@ func TestCheck(t *testing.T) {
 	}
 }
 
+// A database the vm backend found outside the workspace (a Docker volume)
+// is read, -wal included, when the workspace has none; one in the
+// workspace wins over it.
+func TestCheckFound(t *testing.T) {
+	tg, checkout := fakeTarget(t)
+	ws, found := t.TempDir(), t.TempDir()
+	os.MkdirAll(filepath.Join(found, "1"), 0o755)
+	db := filepath.Join(found, "1", "app.db")
+	os.WriteFile(db, []byte("paths: 2\n"), 0o644)
+	os.WriteFile(db+"-wal", []byte("recent\n"), 0o644)
+	rep := Check(tg, ws, Binary(tg, checkout, ""), t.TempDir(), "", found)
+	if rep.Error != "" || rep.Database != "found:1/app.db" {
+		t.Fatalf("database %q, error %q", rep.Database, rep.Error)
+	}
+	if !rep.Stages["has_board"].Reached || !rep.Stages["has_wal"].Reached {
+		t.Errorf("stages = %+v", rep.Stages)
+	}
+	os.WriteFile(filepath.Join(ws, "app.db"), []byte("paths: 1\n"), 0o644)
+	if rep := Check(tg, ws, Binary(tg, checkout, ""), t.TempDir(), "", found); rep.Database != "app.db" {
+		t.Errorf("workspace database did not win: %q", rep.Database)
+	}
+}
+
 // No database: every instance stage is unreached, with the reason.
 func TestCheckNoDatabase(t *testing.T) {
 	tg, checkout := fakeTarget(t)
-	rep := Check(tg, t.TempDir(), Binary(tg, checkout, ""), t.TempDir(), "")
+	rep := Check(tg, t.TempDir(), Binary(tg, checkout, ""), t.TempDir(), "", "")
 	if rep.Error == "" {
 		t.Fatal("no error without a database")
 	}
@@ -88,7 +111,7 @@ func TestCheckNotReady(t *testing.T) {
 	ws := t.TempDir()
 	os.WriteFile(filepath.Join(ws, "app.db"), []byte("x"), 0o644)
 	start := time.Now()
-	rep := Check(tg, ws, Binary(tg, checkout, ""), t.TempDir(), "")
+	rep := Check(tg, ws, Binary(tg, checkout, ""), t.TempDir(), "", "")
 	if rep.Error == "" || time.Since(start) > 15*time.Second {
 		t.Errorf("error %q after %s", rep.Error, time.Since(start))
 	}
@@ -105,7 +128,7 @@ func TestCheckSanitizeAndOut(t *testing.T) {
 	db := filepath.Join(ws, "app.db")
 	os.WriteFile(db, []byte("webhook: http://example.invalid/\n"), 0o644)
 	out := t.TempDir()
-	rep := Check(tg, ws, Binary(tg, checkout, ""), t.TempDir(), out)
+	rep := Check(tg, ws, Binary(tg, checkout, ""), t.TempDir(), out, "")
 	if rep.Error != "" {
 		t.Fatal(rep.Error)
 	}
@@ -135,7 +158,7 @@ func TestCheckSanitizeFails(t *testing.T) {
 	ws := t.TempDir()
 	os.WriteFile(filepath.Join(ws, "app.db"), []byte("paths: 2\n"), 0o644)
 	scratch := t.TempDir()
-	rep := Check(tg, ws, Binary(tg, checkout, ""), scratch, "")
+	rep := Check(tg, ws, Binary(tg, checkout, ""), scratch, "", "")
 	if !strings.Contains(rep.Error, "sanitize") || !strings.Contains(rep.Error, "refused") {
 		t.Fatalf("error = %q", rep.Error)
 	}
