@@ -143,21 +143,13 @@ func cmdStage(args []string) error {
 	if err != nil {
 		return err
 	}
-	ws := m.Workspace
-	switch *backend {
-	case "sprite":
-		ws = runner.RemoteWorkspace(abs)
-	case "container":
-		if tg.Container == nil {
-			return fmt.Errorf("stage: target %s declares no container", tg.ID)
-		}
-		ws = runner.ContainerWorkspace
-	case "vm":
-		if tg.VM == nil {
-			return fmt.Errorf("stage: target %s declares no vm", tg.ID)
-		}
-		ws = runner.ContainerWorkspace
+	switch {
+	case *backend == "container" && tg.Container == nil:
+		return fmt.Errorf("stage: target %s declares no container", tg.ID)
+	case *backend == "vm" && tg.VM == nil:
+		return fmt.Errorf("stage: target %s declares no vm", tg.ID)
 	}
+	ws := adopterWorkspace(*backend, abs, m.Workspace)
 	path, err := prompt.Write(abs, filepath.Join(root(), "templates", "adopter-prompt.md"), p, c, tg, m, ws)
 	if err != nil {
 		return err
@@ -273,6 +265,18 @@ func (r staged) workDir(v verify.Result) string {
 	return ""
 }
 
+// adopterWorkspace is where the adopter sees the workspace on a backend:
+// the prompt names it and the transcript's paths are under it.
+func adopterWorkspace(backend, runDir, local string) string {
+	switch backend {
+	case "sprite":
+		return runner.RemoteWorkspace(runDir)
+	case "container", "vm":
+		return runner.ContainerWorkspace
+	}
+	return local
+}
+
 func check(run staged, supaverse string) (*transcript.Transcript, transcript.Audit, leak.Report, error) {
 	var t *transcript.Transcript
 	var a transcript.Audit
@@ -291,8 +295,15 @@ func check(run staged, supaverse string) (*transcript.Transcript, transcript.Aud
 			repo = filepath.Join(filepath.Dir(root()), tg.Checkout)
 		}
 		forbidden := []string{root(), filepath.Clean(supaverse), repo}
-		src := transcript.Source{Dir: filepath.Join(run.checkout(), tg.Source.Dir), Rel: tg.Source.Dir, Ext: tg.Source.Ext}
-		a = t.Audit(src, m.Workspace, forbidden)
+		// The transcript names paths as the adopter saw them: on the
+		// container and vm backends the workspace is /work, on the sprite
+		// its remote copy. Audit against that tree, source included.
+		ws := m.Workspace
+		if res, err := runner.ReadResult(abs); err == nil {
+			ws = adopterWorkspace(res.Backend, abs, m.Workspace)
+		}
+		src := transcript.Source{Dir: filepath.Join(ws, tg.Checkout, tg.Source.Dir), Rel: tg.Source.Dir, Ext: tg.Source.Ext}
+		a = t.Audit(src, ws, forbidden)
 	}
 	if !run.company.HasBundle() {
 		return t, a, leak.NoBundle(), nil
