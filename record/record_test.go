@@ -96,3 +96,21 @@ func TestDocumentsCompanyRecord(t *testing.T) {
 		t.Error("stopgap company without its supaverse fields accepted")
 	}
 }
+
+// Every backend the runner has can be recorded. The vm backend's first run
+// failed at record because the schema still listed only the first three.
+func TestEveryBackendRecords(t *testing.T) {
+	for _, b := range []string{"local", "sprite", "container", "vm", "manual"} {
+		r := Record{
+			RunID: "2026-11-29-small-site-docker-selfhoster-01", Persona: "docker-selfhoster",
+			Company: Company{ID: "small-site", Artifacts: "documents"},
+			Target:  &Target{ID: "some-app", Commit: "50736708620cdfb757ef1232e7e833fff0fbe481"},
+			Backend: b, Enforcement: "sandbox", Started: time.Now().UTC(), Finished: time.Now().UTC(),
+			ActionBudget: 60, Stopped: "completed", Stages: map[string]verify.Stage{"runs": {}}, FurthestStage: -1,
+			Leak: leak.NoBundle(),
+		}
+		if _, err := Write(t.TempDir(), "../templates/run-record.schema.json", r); err != nil {
+			t.Errorf("backend %s: %v", b, err)
+		}
+	}
+}
