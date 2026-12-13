@@ -67,7 +67,7 @@
     "writes_protected": {
       "reached": true,
       "minutes": 2.5,
-      "evidence": "ran cd /work/out/deploy; TOK=$(openssl rand -hex 24) cat \u003e …"
+      "evidence": "ran cd /work/out/deploy; TOK=$(openssl rand -hex 24) cat > \u2026"
     }
   },
   "furthest_stage": 5,
@@ -94,7 +94,7 @@
       {
         "line": 1,
         "label": "check.sh",
-        "command": "/work/out/reporters/check.sh dns        \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/check.sh dns        >/dev/null 2>&1",
         "node": 1,
         "runs": {
           "baseline": {
@@ -257,7 +257,7 @@
       {
         "line": 2,
         "label": "check.sh",
-        "command": "/work/out/reporters/check.sh dns-dc     \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/check.sh dns-dc     >/dev/null 2>&1",
         "node": 9,
         "runs": {
           "baseline": {
@@ -413,7 +413,7 @@
       {
         "line": 3,
         "label": "check.sh",
-        "command": "/work/out/reporters/check.sh wifi       \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/check.sh wifi       >/dev/null 2>&1",
         "node": 2,
         "runs": {
           "baseline": {
@@ -569,7 +569,7 @@
       {
         "line": 4,
         "label": "check.sh",
-        "command": "/work/out/reporters/check.sh smtp-port  \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/check.sh smtp-port  >/dev/null 2>&1",
         "node": 3,
         "runs": {
           "baseline": {
@@ -726,7 +726,7 @@
       {
         "line": 5,
         "label": "check.sh",
-        "command": "/work/out/reporters/check.sh smtp-auth  \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/check.sh smtp-auth  >/dev/null 2>&1",
         "node": 4,
         "runs": {
           "baseline": {
@@ -892,7 +892,7 @@
       {
         "line": 6,
         "label": "check.sh",
-        "command": "/work/out/reporters/check.sh imap-port  \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/check.sh imap-port  >/dev/null 2>&1",
         "node": 5,
         "runs": {
           "baseline": {
@@ -1064,7 +1064,7 @@
       {
         "line": 7,
         "label": "check.sh",
-        "command": "/work/out/reporters/check.sh imap-login \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/check.sh imap-login >/dev/null 2>&1",
         "node": 6,
         "runs": {
           "baseline": {
@@ -1231,7 +1231,7 @@
       {
         "line": 8,
         "label": "check.sh",
-        "command": "/work/out/reporters/check.sh tls        \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/check.sh tls        >/dev/null 2>&1",
         "node": 7,
         "runs": {
           "baseline": {
@@ -1398,7 +1398,7 @@
       {
         "line": 9,
         "label": "check.sh",
-        "command": "/work/out/reporters/check.sh booking    \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/check.sh booking    >/dev/null 2>&1",
         "node": 8,
         "runs": {
           "baseline": {
@@ -1565,7 +1565,7 @@
       {
         "line": 10,
         "label": "check.sh",
-        "command": "/work/out/reporters/check.sh kerberos   \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/check.sh kerberos   >/dev/null 2>&1",
         "node": 10,
         "runs": {
           "baseline": {
@@ -1720,7 +1720,7 @@
       {
         "line": 11,
         "label": "check.sh",
-        "command": "/work/out/reporters/check.sh ldaps      \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/check.sh ldaps      >/dev/null 2>&1",
         "node": 11,
         "runs": {
           "baseline": {
@@ -1964,6 +1964,11 @@
     "03-kerberos-keytab-from-password.md",
     "04-radius-8021x-failure-detail.md"
   ],
-  "issues_filed": [],
+  "issues_filed": [
+    "TwinVigil/surfactor#82",
+    "TwinVigil/surfactor#85",
+    "TwinVigil/surfactor#86",
+    "TwinVigil/surfactor#87"
+  ],
   "invalidated": null
 }

@@ -59,7 +59,7 @@
     "writes_protected": {
       "reached": true,
       "minutes": 0.2,
-      "evidence": "ran cd /work/stack \u0026\u0026 cp /work/downloads/surfactor-linux-amd64 surfactor \u0026\u0026 TOK=$(openssl …"
+      "evidence": "ran cd /work/stack && cp /work/downloads/surfactor-linux-amd64 surfactor && TOK=$(openssl \u2026"
     }
   },
   "furthest_stage": 5,
@@ -86,7 +86,7 @@
       {
         "line": 1,
         "label": "run-check.sh",
-        "command": "/work/out/reporters/run-check.sh 1 dns \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/run-check.sh 1 dns >/dev/null 2>&1",
         "node": 1,
         "runs": {
           "baseline": {
@@ -264,7 +264,7 @@
       {
         "line": 2,
         "label": "run-check.sh",
-        "command": "/work/out/reporters/run-check.sh 2 radius \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/run-check.sh 2 radius >/dev/null 2>&1",
         "node": 2,
         "runs": {
           "baseline": {
@@ -435,7 +435,7 @@
       {
         "line": 3,
         "label": "run-check.sh",
-        "command": "/work/out/reporters/run-check.sh 3 tcp587 \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/run-check.sh 3 tcp587 >/dev/null 2>&1",
         "node": 3,
         "runs": {
           "baseline": {
@@ -607,7 +607,7 @@
       {
         "line": 4,
         "label": "run-check.sh",
-        "command": "/work/out/reporters/run-check.sh 4 smtpauth \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/run-check.sh 4 smtpauth >/dev/null 2>&1",
         "node": 4,
         "runs": {
           "baseline": {
@@ -783,7 +783,7 @@
       {
         "line": 5,
         "label": "run-check.sh",
-        "command": "/work/out/reporters/run-check.sh 5 tcp143 \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/run-check.sh 5 tcp143 >/dev/null 2>&1",
         "node": 5,
         "runs": {
           "baseline": {
@@ -965,7 +965,7 @@
       {
         "line": 6,
         "label": "run-check.sh",
-        "command": "/work/out/reporters/run-check.sh 6 imap \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/run-check.sh 6 imap >/dev/null 2>&1",
         "node": 6,
         "runs": {
           "baseline": {
@@ -1142,7 +1142,7 @@
       {
         "line": 7,
         "label": "run-check.sh",
-        "command": "/work/out/reporters/run-check.sh 7 tls \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/run-check.sh 7 tls >/dev/null 2>&1",
         "node": 7,
         "runs": {
           "baseline": {
@@ -1319,7 +1319,7 @@
       {
         "line": 8,
         "label": "run-check.sh",
-        "command": "/work/out/reporters/run-check.sh 8 http \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/run-check.sh 8 http >/dev/null 2>&1",
         "node": 8,
         "runs": {
           "baseline": {
@@ -1496,7 +1496,7 @@
       {
         "line": 9,
         "label": "run-check.sh",
-        "command": "/work/out/reporters/run-check.sh 9 krb \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/run-check.sh 9 krb >/dev/null 2>&1",
         "node": 9,
         "runs": {
           "baseline": {
@@ -1651,7 +1651,7 @@
       {
         "line": 10,
         "label": "run-check.sh",
-        "command": "/work/out/reporters/run-check.sh 10 ldap \u003e/dev/null 2\u003e\u00261",
+        "command": "/work/out/reporters/run-check.sh 10 ldap >/dev/null 2>&1",
         "node": 10,
         "runs": {
           "baseline": {
@@ -1869,6 +1869,11 @@
     "03-kinit-needs-keytab-not-password.md",
     "04-readme-snippets-omit-token.md"
   ],
-  "issues_filed": [],
+  "issues_filed": [
+    "TwinVigil/surfactor#82",
+    "TwinVigil/surfactor#83",
+    "TwinVigil/surfactor#85",
+    "TwinVigil/surfactor#86"
+  ],
   "invalidated": null
 }

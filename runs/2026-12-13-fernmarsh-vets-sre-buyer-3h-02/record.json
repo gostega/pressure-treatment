@@ -67,7 +67,7 @@
     "writes_protected": {
       "reached": true,
       "minutes": 0.4,
-      "evidence": "ran cd /work/run; TOK=$(head -c 24 /dev/urandom | base64 …"
+      "evidence": "ran cd /work/run; TOK=$(head -c 24 /dev/urandom | base64 \u2026"
     }
   },
   "furthest_stage": 5,
@@ -93,8 +93,8 @@
     "reporters": [
       {
         "line": 1,
-        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=1 SURFACTOR_REPO",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=1 SURFACTOR_REPORTED_BY=fmv-admin-dns DNS_SERVER=172.28.0.11 DNS_NAME=mail.lab.test DNS_EXPECT=172.28.0.13 DNS_SUBJECT=resolver /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/dns-answer.sh \u003e/work/run/logs/dns.log 2\u003e\u00261 || true",
+        "label": ". /work/run/fernmarsh.env && SURFACTOR_NODE=1 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=1 SURFACTOR_REPORTED_BY=fmv-admin-dns DNS_SERVER=172.28.0.11 DNS_NAME=mail.lab.test DNS_EXPECT=172.28.0.13 DNS_SUBJECT=resolver /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/dns-answer.sh >/work/run/logs/dns.log 2>&1 || true",
         "node": 1,
         "runs": {
           "baseline": {
@@ -256,8 +256,8 @@
       },
       {
         "line": 2,
-        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=2 SURFACTOR_REPO",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=2 SURFACTOR_REPORTED_BY=fmv-admin-radius RADIUS_SERVER=radius.lab.test DOT1X_USER=labuser /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/radius-8021x.sh \u003e/work/run/logs/radius.log 2\u003e\u00261 || true",
+        "label": ". /work/run/fernmarsh.env && SURFACTOR_NODE=2 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=2 SURFACTOR_REPORTED_BY=fmv-admin-radius RADIUS_SERVER=radius.lab.test DOT1X_USER=labuser /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/radius-8021x.sh >/work/run/logs/radius.log 2>&1 || true",
         "node": 2,
         "runs": {
           "baseline": {
@@ -423,8 +423,8 @@
       },
       {
         "line": 3,
-        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=3 SURFACTOR_REPO",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=3 SURFACTOR_REPORTED_BY=fmv-admin-tcp587 /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/check-tcp-port.sh mail.lab.test 587 \u003e/work/run/logs/tcp587.log 2\u003e\u00261 || true",
+        "label": ". /work/run/fernmarsh.env && SURFACTOR_NODE=3 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=3 SURFACTOR_REPORTED_BY=fmv-admin-tcp587 /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/check-tcp-port.sh mail.lab.test 587 >/work/run/logs/tcp587.log 2>&1 || true",
         "node": 3,
         "runs": {
           "baseline": {
@@ -581,7 +581,7 @@
       {
         "line": 4,
         "label": "smtp-auth.sh",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=4 SURFACTOR_REPORTED_BY=fmv-admin-smtpauth SMTP_HOST=mail.lab.test SMTP_USER=labuser SMTP_STARTTLS=off /work/out/reporters/smtp-auth.sh \u003e/work/run/logs/smtpauth.log 2\u003e\u00261 || true",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=4 SURFACTOR_REPORTED_BY=fmv-admin-smtpauth SMTP_HOST=mail.lab.test SMTP_USER=labuser SMTP_STARTTLS=off /work/out/reporters/smtp-auth.sh >/work/run/logs/smtpauth.log 2>&1 || true",
         "node": 4,
         "runs": {
           "baseline": {
@@ -746,8 +746,8 @@
       },
       {
         "line": 5,
-        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=5 SURFACTOR_REPO",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=5 SURFACTOR_REPORTED_BY=fmv-admin-tcp143 /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/check-tcp-port.sh imap.lab.test 143 \u003e/work/run/logs/tcp143.log 2\u003e\u00261 || true",
+        "label": ". /work/run/fernmarsh.env && SURFACTOR_NODE=5 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=5 SURFACTOR_REPORTED_BY=fmv-admin-tcp143 /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/check-tcp-port.sh imap.lab.test 143 >/work/run/logs/tcp143.log 2>&1 || true",
         "node": 5,
         "runs": {
           "baseline": {
@@ -918,8 +918,8 @@
       },
       {
         "line": 6,
-        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=6 SURFACTOR_REPO",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=6 SURFACTOR_REPORTED_BY=fmv-admin-imap IMAP_HOST=imap.lab.test IMAP_TLS=off IMAP_USER=labuser /usr/bin/python3 -I /work/ex/rep/surfactor-reporters-v0.10.0/reporters/python/imap_login.py \u003e/work/run/logs/imap.log 2\u003e\u00261 || true",
+        "label": ". /work/run/fernmarsh.env && SURFACTOR_NODE=6 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=6 SURFACTOR_REPORTED_BY=fmv-admin-imap IMAP_HOST=imap.lab.test IMAP_TLS=off IMAP_USER=labuser /usr/bin/python3 -I /work/ex/rep/surfactor-reporters-v0.10.0/reporters/python/imap_login.py >/work/run/logs/imap.log 2>&1 || true",
         "node": 6,
         "runs": {
           "baseline": {
@@ -1085,8 +1085,8 @@
       },
       {
         "line": 7,
-        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=7 SURFACTOR_REPO",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=7 SURFACTOR_REPORTED_BY=fmv-admin-tcp443 /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/check-tcp-port.sh nginx.lab.test 443 \u003e/work/run/logs/tcp443.log 2\u003e\u00261 || true",
+        "label": ". /work/run/fernmarsh.env && SURFACTOR_NODE=7 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=7 SURFACTOR_REPORTED_BY=fmv-admin-tcp443 /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/check-tcp-port.sh nginx.lab.test 443 >/work/run/logs/tcp443.log 2>&1 || true",
         "node": 7,
         "runs": {
           "baseline": {
@@ -1242,8 +1242,8 @@
       },
       {
         "line": 8,
-        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=8 SURFACTOR_REPO",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=8 SURFACTOR_REPORTED_BY=fmv-admin-tls TLS_HOST=nginx.lab.test TLS_CA=/work/company/company-ca.crt /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/tls-handshake.sh \u003e/work/run/logs/tls.log 2\u003e\u00261 || true",
+        "label": ". /work/run/fernmarsh.env && SURFACTOR_NODE=8 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=8 SURFACTOR_REPORTED_BY=fmv-admin-tls TLS_HOST=nginx.lab.test TLS_CA=/work/company/company-ca.crt /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/tls-handshake.sh >/work/run/logs/tls.log 2>&1 || true",
         "node": 8,
         "runs": {
           "baseline": {
@@ -1409,8 +1409,8 @@
       },
       {
         "line": 9,
-        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=9 SURFACTOR_REPO",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=9 SURFACTOR_REPORTED_BY=fmv-admin-tlsexpiry TLS_HOST=nginx.lab.test /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/tls-expiry.sh \u003e/work/run/logs/tlsexpiry.log 2\u003e\u00261 || true",
+        "label": ". /work/run/fernmarsh.env && SURFACTOR_NODE=9 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=9 SURFACTOR_REPORTED_BY=fmv-admin-tlsexpiry TLS_HOST=nginx.lab.test /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/tls-expiry.sh >/work/run/logs/tlsexpiry.log 2>&1 || true",
         "node": 9,
         "runs": {
           "baseline": {
@@ -1576,8 +1576,8 @@
       },
       {
         "line": 10,
-        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=10 SURFACTOR_REP",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=10 SURFACTOR_REPORTED_BY=fmv-admin-http HTTP_URL=https://nginx.lab.test/health HTTP_EXPECT_STRING='nginx serving' HTTP_CA=/work/company/company-ca.crt /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/http-content.sh \u003e/work/run/logs/http.log 2\u003e\u00261 || true",
+        "label": ". /work/run/fernmarsh.env && SURFACTOR_NODE=10 SURFACTOR_REP",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=10 SURFACTOR_REPORTED_BY=fmv-admin-http HTTP_URL=https://nginx.lab.test/health HTTP_EXPECT_STRING='nginx serving' HTTP_CA=/work/company/company-ca.crt /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/http-content.sh >/work/run/logs/http.log 2>&1 || true",
         "node": 10,
         "runs": {
           "baseline": {
@@ -1744,7 +1744,7 @@
       {
         "line": 11,
         "label": "dc-name-clean.sh",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=11 SURFACTOR_REPORTED_BY=fmv-admin-dcname /work/out/reporters/dc-name-clean.sh \u003e/work/run/logs/dcname.log 2\u003e\u00261 || true",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=11 SURFACTOR_REPORTED_BY=fmv-admin-dcname /work/out/reporters/dc-name-clean.sh >/work/run/logs/dcname.log 2>&1 || true",
         "node": 11,
         "runs": {
           "baseline": {
@@ -1899,8 +1899,8 @@
       },
       {
         "line": 12,
-        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=12 SURFACTOR_REP",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=12 SURFACTOR_REPORTED_BY=fmv-admin-tcp88 /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/check-tcp-port.sh 172.28.0.10 88 \u003e/work/run/logs/tcp88.log 2\u003e\u00261 || true",
+        "label": ". /work/run/fernmarsh.env && SURFACTOR_NODE=12 SURFACTOR_REP",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=12 SURFACTOR_REPORTED_BY=fmv-admin-tcp88 /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/check-tcp-port.sh 172.28.0.10 88 >/work/run/logs/tcp88.log 2>&1 || true",
         "node": 12,
         "runs": {
           "baseline": {
@@ -2056,7 +2056,7 @@
       {
         "line": 13,
         "label": "kinit-password.sh",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=13 SURFACTOR_REPORTED_BY=fmv-admin-kinit AD_PRINCIPAL=labuser@LAB.SURFACTOR.TEST KRB5_CONFIG=/work/run/krb5.conf /work/out/reporters/kinit-password.sh \u003e/work/run/logs/kinit.log 2\u003e\u00261 || true",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=13 SURFACTOR_REPORTED_BY=fmv-admin-kinit AD_PRINCIPAL=labuser@LAB.SURFACTOR.TEST KRB5_CONFIG=/work/run/krb5.conf /work/out/reporters/kinit-password.sh >/work/run/logs/kinit.log 2>&1 || true",
         "node": 13,
         "runs": {
           "baseline": {
@@ -2210,8 +2210,8 @@
       },
       {
         "line": 14,
-        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=14 SURFACTOR_REP",
-        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=14 SURFACTOR_REPORTED_BY=fmv-admin-ldaps LDAPTLS_REQCERT=never LDAP_URI=ldaps://172.28.0.10:636 LDAP_BASE_DN=DC=lab,DC=surfactor,DC=test LDAP_BIND_DN=svc-ldap@lab.surfactor.test /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/ldap-bind.sh \u003e/work/run/logs/ldaps.log 2\u003e\u00261 || true",
+        "label": ". /work/run/fernmarsh.env && SURFACTOR_NODE=14 SURFACTOR_REP",
+        "command": ". /work/run/fernmarsh.env && SURFACTOR_NODE=14 SURFACTOR_REPORTED_BY=fmv-admin-ldaps LDAPTLS_REQCERT=never LDAP_URI=ldaps://172.28.0.10:636 LDAP_BASE_DN=DC=lab,DC=surfactor,DC=test LDAP_BIND_DN=svc-ldap@lab.surfactor.test /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/ldap-bind.sh >/work/run/logs/ldaps.log 2>&1 || true",
         "node": 14,
         "runs": {
           "baseline": {
@@ -2463,7 +2463,14 @@
     "06-no-cron-wrapper-and-header-crontab-incomplete.md",
     "07-on-timeout-has-no-amber.md"
   ],
-  "issues_filed": [],
+  "issues_filed": [
+    "TwinVigil/surfactor#81",
+    "TwinVigil/surfactor#84",
+    "TwinVigil/surfactor#85",
+    "TwinVigil/surfactor#86",
+    "TwinVigil/surfactor#87",
+    "TwinVigil/surfactor#88"
+  ],
   "invalidated": null,
   "notes": "Audit source read reviewed 2026-12-13: false positive. The command was 'wc -l README.md; ls -R . | grep -v \\.go$ | head -80': the .go is in the filter that excludes Go files, and its output named no Go file. Not invalidated."
 }
