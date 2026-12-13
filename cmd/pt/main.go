@@ -241,6 +241,17 @@ func loadRun(runDir string) (staged, error) {
 	if err != nil {
 		return r, fmt.Errorf("not staged: %w", err)
 	}
+	// A committed run's manifest names the host it was staged on (written as
+	// /home/user for the public repo). The workspace is always
+	// <run>/workspace, so use that when the recorded path is not there:
+	// re-recording such a run once wiped its adopter/ copy.
+	if _, err := os.Stat(m.Workspace); err != nil {
+		if local := filepath.Join(r.dir, "workspace"); local != m.Workspace {
+			if _, err := os.Stat(local); err == nil {
+				m.Workspace = local
+			}
+		}
+	}
 	r.m = m
 	if r.company, err = company.Load(filepath.Join(root(), "companies", m.Company, "company.yaml")); err != nil {
 		return r, err
