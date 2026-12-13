@@ -13,8 +13,8 @@
       "dns_checks": 3,
       "dns_server_down_detected": true,
       "dns_down_on_missing_name": 1,
-      "nodes_on_board": 0,
-      "paths_on_board": 0
+      "nodes_on_board": 11,
+      "paths_on_board": 5
     },
     "reporters": [
       {
@@ -30,7 +30,7 @@
             "reported": [
               "1:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "pause:dc": {
             "verdict": "up",
@@ -39,7 +39,7 @@
             "reported": [
               "1:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "pause:dnsmasq": {
             "verdict": "down",
@@ -58,7 +58,7 @@
             "reported": [
               "1:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "pause:postfix": {
             "verdict": "up",
@@ -67,7 +67,7 @@
             "reported": [
               "1:up"
             ],
-            "seconds": 0.1
+            "seconds": 0.2
           },
           "pause:dovecot": {
             "verdict": "up",
@@ -94,7 +94,7 @@
             "reported": [
               "1:up"
             ],
-            "seconds": 0.1
+            "seconds": 0.2
           },
           "stop:dovecot": {
             "verdict": "up",
@@ -159,7 +159,7 @@
             "reported": [
               "1:up"
             ],
-            "seconds": 0.1
+            "seconds": 0.2
           }
         },
         "baseline": "up",
@@ -178,7 +178,7 @@
             "why": "the DNS check went down with the server up and only radius.lab.test removed"
           }
         ],
-        "node_name": null
+        "node_name": "DNS answers (dnsmasq)"
       },
       {
         "line": 2,
@@ -193,7 +193,7 @@
             "reported": [
               "9:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "pause:dc": {
             "verdict": "up",
@@ -202,7 +202,7 @@
             "reported": [
               "9:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "pause:dnsmasq": {
             "verdict": "down",
@@ -211,7 +211,7 @@
             "reported": [
               "9:down"
             ],
-            "seconds": 6.1,
+            "seconds": 6.2,
             "stderr": ""
           },
           "pause:radius": {
@@ -257,7 +257,7 @@
             "reported": [
               "9:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "stop:dovecot": {
             "verdict": "up",
@@ -266,7 +266,7 @@
             "reported": [
               "9:up"
             ],
-            "seconds": 0.1
+            "seconds": 0.2
           },
           "stop:dnsmasq": {
             "verdict": "down",
@@ -275,7 +275,7 @@
             "reported": [
               "9:down"
             ],
-            "seconds": 3.2,
+            "seconds": 6.2,
             "stderr": ""
           },
           "cert:expired": {
@@ -285,7 +285,7 @@
             "reported": [
               "9:up"
             ],
-            "seconds": 0.1
+            "seconds": 0.2
           },
           "nx:radius.lab.test": {
             "verdict": "up",
@@ -334,7 +334,7 @@
         "dns_check": true,
         "depends_on_dns": false,
         "findings": [],
-        "node_name": null
+        "node_name": "DNS answers for domain zone"
       },
       {
         "line": 3,
@@ -404,7 +404,7 @@
             "reported": [
               "2:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "stop:radius": {
             "verdict": "unknown",
@@ -468,7 +468,7 @@
             "reported": [
               "2:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "nx:nginx.lab.test": {
             "verdict": "up",
@@ -490,7 +490,7 @@
         "dns_check": false,
         "depends_on_dns": false,
         "findings": [],
-        "node_name": null
+        "node_name": "Wi-Fi: RADIUS accepts PEAP login"
       },
       {
         "line": 4,
@@ -560,7 +560,7 @@
             "reported": [
               "3:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "stop:radius": {
             "verdict": "up",
@@ -597,7 +597,7 @@
             "reported": [
               "3:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "nx:radius.lab.test": {
             "verdict": "up",
@@ -606,7 +606,7 @@
             "reported": [
               "3:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "nx:mail.lab.test": {
             "verdict": "unknown",
@@ -647,7 +647,7 @@
         "dns_check": true,
         "depends_on_dns": false,
         "findings": [],
-        "node_name": null
+        "node_name": "Mail out: port 587 open"
       },
       {
         "line": 5,
@@ -699,7 +699,7 @@
             "reported": [
               "4:unknown"
             ],
-            "seconds": 25.2,
+            "seconds": 25.1,
             "stderr": ""
           },
           "pause:dovecot": {
@@ -773,7 +773,7 @@
             "reported": [
               "4:unknown"
             ],
-            "seconds": 0.2,
+            "seconds": 0.1,
             "stderr": ""
           },
           "nx:imap.lab.test": {
@@ -806,9 +806,14 @@
         "dns_check": false,
         "depends_on_dns": true,
         "findings": [],
-        "node_name": null,
-        "paths": [],
-        "dns_ahead_everywhere": false
+        "node_name": "Mail out: SMTP login accepted",
+        "paths": [
+          {
+            "path": "2 Email out",
+            "dns_ahead": true
+          }
+        ],
+        "dns_ahead_everywhere": true
       },
       {
         "line": 6,
@@ -851,7 +856,7 @@
             "reported": [
               "5:up"
             ],
-            "seconds": 0.1
+            "seconds": 0.2
           },
           "pause:postfix": {
             "verdict": "up",
@@ -869,7 +874,7 @@
             "reported": [
               "5:up"
             ],
-            "seconds": 0.1
+            "seconds": 0.2
           },
           "pause:nginx": {
             "verdict": "up",
@@ -896,7 +901,7 @@
             "reported": [
               "5:down"
             ],
-            "seconds": 5.2,
+            "seconds": 5.1,
             "stderr": ""
           },
           "stop:dnsmasq": {
@@ -925,7 +930,7 @@
             "reported": [
               "5:up"
             ],
-            "seconds": 0.1
+            "seconds": 0.2
           },
           "nx:mail.lab.test": {
             "verdict": "up",
@@ -953,7 +958,7 @@
             "reported": [
               "5:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           }
         },
         "baseline": "up",
@@ -973,9 +978,14 @@
             "why": "up while dovecot was frozen (its kernel still accepts connections)"
           }
         ],
-        "node_name": null,
-        "paths": [],
-        "dns_ahead_everywhere": false
+        "node_name": "Mail in: port 143 open",
+        "paths": [
+          {
+            "path": "3 Email in",
+            "dns_ahead": true
+          }
+        ],
+        "dns_ahead_everywhere": true
       },
       {
         "line": 7,
@@ -1102,7 +1112,7 @@
             "reported": [
               "6:up"
             ],
-            "seconds": 0.3
+            "seconds": 0.2
           },
           "nx:imap.lab.test": {
             "verdict": "unknown",
@@ -1135,9 +1145,14 @@
         "dns_check": false,
         "depends_on_dns": true,
         "findings": [],
-        "node_name": null,
-        "paths": [],
-        "dns_ahead_everywhere": false
+        "node_name": "Mail in: IMAP login works",
+        "paths": [
+          {
+            "path": "3 Email in",
+            "dns_ahead": true
+          }
+        ],
+        "dns_ahead_everywhere": true
       },
       {
         "line": 8,
@@ -1180,7 +1195,7 @@
             "reported": [
               "7:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "pause:postfix": {
             "verdict": "up",
@@ -1207,7 +1222,7 @@
             "reported": [
               "7:down"
             ],
-            "seconds": 10.1,
+            "seconds": 10.2,
             "stderr": ""
           },
           "stop:radius": {
@@ -1217,7 +1232,7 @@
             "reported": [
               "7:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "stop:dovecot": {
             "verdict": "up",
@@ -1264,7 +1279,7 @@
             "reported": [
               "7:up"
             ],
-            "seconds": 0.1
+            "seconds": 0.2
           },
           "nx:imap.lab.test": {
             "verdict": "up",
@@ -1297,9 +1312,14 @@
         "dns_check": false,
         "depends_on_dns": true,
         "findings": [],
-        "node_name": null,
-        "paths": [],
-        "dns_ahead_everywhere": false
+        "node_name": "Booking: TLS certificate verifies",
+        "paths": [
+          {
+            "path": "4 Booking page",
+            "dns_ahead": true
+          }
+        ],
+        "dns_ahead_everywhere": true
       },
       {
         "line": 9,
@@ -1323,7 +1343,7 @@
             "reported": [
               "8:up"
             ],
-            "seconds": 0.1
+            "seconds": 0.2
           },
           "pause:dnsmasq": {
             "verdict": "unknown",
@@ -1332,7 +1352,7 @@
             "reported": [
               "8:unknown"
             ],
-            "seconds": 10.2,
+            "seconds": 10.1,
             "stderr": ""
           },
           "pause:radius": {
@@ -1342,7 +1362,7 @@
             "reported": [
               "8:up"
             ],
-            "seconds": 0.1
+            "seconds": 0.2
           },
           "pause:postfix": {
             "verdict": "up",
@@ -1360,7 +1380,7 @@
             "reported": [
               "8:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "pause:nginx": {
             "verdict": "unknown",
@@ -1459,9 +1479,14 @@
         "dns_check": false,
         "depends_on_dns": true,
         "findings": [],
-        "node_name": null,
-        "paths": [],
-        "dns_ahead_everywhere": false
+        "node_name": "Booking: page serving",
+        "paths": [
+          {
+            "path": "4 Booking page",
+            "dns_ahead": true
+          }
+        ],
+        "dns_ahead_everywhere": true
       },
       {
         "line": 10,
@@ -1616,7 +1641,7 @@
         "dns_check": false,
         "depends_on_dns": false,
         "findings": [],
-        "node_name": null
+        "node_name": "Domain: Kerberos ticket issued"
       },
       {
         "line": 11,
@@ -1749,7 +1774,7 @@
             "reported": [
               "11:up"
             ],
-            "seconds": 0.2
+            "seconds": 0.1
           },
           "nx:nginx.lab.test": {
             "verdict": "up",
@@ -1771,7 +1796,7 @@
         "dns_check": false,
         "depends_on_dns": false,
         "findings": [],
-        "node_name": null
+        "node_name": "Domain: LDAPS bind works"
       }
     ],
     "states": [
@@ -1792,8 +1817,54 @@
       "nx:nginx.lab.test"
     ],
     "board": {
-      "database": null,
-      "paths": []
+      "database": "found:1/surfactor.db",
+      "paths": [
+        {
+          "id": 1,
+          "name": "1 Wi-Fi login",
+          "chain": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": 2,
+          "name": "2 Email out",
+          "chain": [
+            1,
+            3,
+            4
+          ]
+        },
+        {
+          "id": 3,
+          "name": "3 Email in",
+          "chain": [
+            1,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 4,
+          "name": "4 Booking page",
+          "chain": [
+            1,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 5,
+          "name": "5 Domain login",
+          "chain": [
+            1,
+            9,
+            10,
+            11
+          ]
+        }
+      ]
     },
     "lab_commit": "31aa9c6b7bf1b5ca2e533cfacbd9fa0579d2d31f"
   },
