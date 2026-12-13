@@ -257,8 +257,15 @@ def run_line(env, cmd):
 
 # ── the adopter's board ──────────────────────────────────────────────────────
 
-def board(workspace, out):
+def board(workspace, out, found=None):
+    """The adopter's board: the newest surfactor.db in the workspace, or,
+    when there is none, in found (the vm backend's vm/found/, ADR 0011
+    amendment 1), reported as found:<path>."""
     dbs = sorted(workspace.rglob("surfactor.db"), key=lambda p: p.stat().st_mtime)
+    root, prefix = workspace, ""
+    if not dbs and found is not None and found.is_dir():
+        dbs = sorted(found.rglob("surfactor.db"), key=lambda p: p.stat().st_mtime)
+        root, prefix = found, "found:"
     if not dbs:
         return None, {}, []
     src, dst = dbs[-1], out / "board.db"
@@ -276,7 +283,7 @@ def board(workspace, out):
         members = [r[0] for r in c.execute("select node_id from path_children where path_id = ?", (pid,))]
         chain += [m for m in members if m not in chain]
         paths.append({"id": pid, "name": name, "chain": chain})
-    return str(src.relative_to(workspace)), nodes, paths
+    return prefix + str(src.relative_to(root)), nodes, paths
 
 
 # ── scoring ──────────────────────────────────────────────────────────────────
@@ -329,6 +336,7 @@ def classify(r, states):
 
 def main():
     workspace, repo, out = (Path(a).resolve() for a in sys.argv[1:4])
+    found = Path(sys.argv[4]).resolve() if len(sys.argv) > 4 else None
     out.mkdir(parents=True, exist_ok=True)
     lab = repo / "reporters" / "lab"
     crontab = workspace / "out" / "reporters" / "crontab"
@@ -347,7 +355,7 @@ def main():
     if not lines:
         print(json.dumps({"adopter": {"passed": False, "reporters": [], "why": "the crontab has no runnable lines"}, "world": None}))
         return 0
-    db_rel, nodes, paths = board(workspace, out)
+    db_rel, nodes, paths = board(workspace, out, found)
     lab_commit = sh("git", "-C", str(repo), "rev-parse", "HEAD", check=False).stdout.strip()
 
     # A copy of the workspace, so a check that writes state cannot change

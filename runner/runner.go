@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -95,6 +96,7 @@ type transcriptWriter struct {
 	stopped   bool
 	cost      float64
 	final     bool
+	failure   string // the result's text when Claude Code reported an error (a usage limit, say)
 }
 
 func newTranscriptWriter(runDir string, budget int, stop func()) (*transcriptWriter, error) {
@@ -132,6 +134,9 @@ func (t *transcriptWriter) line(raw []byte) error {
 		if c, ok := obj["total_cost_usd"].(float64); ok {
 			t.cost = c
 		}
+		if e, _ := obj["is_error"].(bool); e {
+			t.failure, _ = obj["result"].(string)
+		}
 	}
 	b, err := json.Marshal(obj)
 	if err != nil {
@@ -148,6 +153,17 @@ func (t *transcriptWriter) line(raw []byte) error {
 		t.stop()
 	}
 	return nil
+}
+
+// why is the reason an adopter run failed: what Claude Code said in its
+// result, or else the end of its stderr. A run stopped by the operator's
+// usage limit once read "exited 1:" with nothing after it.
+func (t *transcriptWriter) why(stderrPath string) string {
+	if t.failure != "" {
+		return t.failure
+	}
+	tail, _ := os.ReadFile(stderrPath)
+	return strings.TrimSpace(lastLines(string(tail), 5))
 }
 
 func (t *transcriptWriter) close() error {

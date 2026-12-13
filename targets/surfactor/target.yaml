@@ -99,7 +99,7 @@ instance:
 # adopter's crontab against the lab healthy, with each service paused,
 # stopped, its certificate expired and its name removed from DNS, and
 # scores the board's verdicts. Needs the lab up and docker.
-scorer: [python3, -I, "{target}/score.py", "{workspace}", "{repo}", "{out}"]
+scorer: [python3, -I, "{target}/score.py", "{workspace}", "{repo}", "{out}", "{run}/vm/found"]
 
 issues:
   repo: TwinVigil/surfactor

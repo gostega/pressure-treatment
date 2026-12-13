@@ -1,0 +1,52 @@
+# One service per node. Each is a one-shot: it runs, reports, and exits.
+#
+#   docker compose run --rm mail-587      # once, now — the smoke test
+#
+# The SCHEDULE is not in here. Compose has no timer, and `restart: unless-stopped`
+# on a one-shot container is a busy loop reporting hundreds of times a minute,
+# which is how a node ends up flagged contested against itself. The host's timer
+# runs it — see ../systemd/, with
+#
+#   SURFACTOR_CHECK=/usr/bin/docker compose -f /opt/surfactor/compose.yaml run --rm --quiet-pull mail-587
+#
+# in the instance env file. `docker compose run` exits with the container's own
+# code, so the check's verdict (0 up, 1 down, 2 degraded, 3 unknown) still
+# reaches systemctl.
+
+services:
+  mail-587:
+    build:
+      # The repo root: the image is built from reporters/, not from a copy.
+      context: ../../..
+      dockerfile: reporters/wrappers/docker/Dockerfile
+    image: surfactor-reporters:local
+    restart: "no"
+
+    # URL, token and timeout, 0640 root:root on the host. Never in this file,
+    # never in the image, never on the command line (../../CONTRACT.md §Secrets).
+    env_file:
+      - /etc/surfactor/default.env
+
+    environment:
+      SURFACTOR_NODE: "17"
+      SURFACTOR_REPORTED_BY: docker-mail587
+
+    command: ["/opt/surfactor/python/check_tcp_port.py", "mail01", "587"]
+
+    # The container has to reach what it is checking. A bridge network is fine
+    # for most targets; a check of the HOST's own view of the network (a
+    # resolver, a default route, a link-local service) needs the host's network
+    # stack, or it is answering a different question from the one the node asks.
+    #network_mode: host
+
+  # A second node is a second service. One node, one reporter — two reporters on
+  # one node fight for ever and neither is wrong.
+  spooler:
+    image: surfactor-reporters:local
+    restart: "no"
+    env_file:
+      - /etc/surfactor/default.env
+    environment:
+      SURFACTOR_NODE: "21"
+      SURFACTOR_REPORTED_BY: docker-spooler
+    command: ["/opt/surfactor/python/check_tcp_port.py", "print01", "9100"]
