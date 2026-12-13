@@ -1,0 +1,14 @@
+- Read company README, ticket 0412, network notes, assets, accounts: five services (Wi-Fi, mail out, mail in, booking page, domain login).
+- Read surfactor README end to end.
+- Unzipped reporters zip into /work/ex/rep (separate dir).
+- Started surfactor v0.10.0 on :9090 with a write token (stored in /work/run/surfactor.env, mode 600); data in /work/run/data. Version and /api/auth answer; stage 0.
+- Mapped real services by hand (dig/nc/openssl/ldapsearch/kinit/eapol_test/swaks): found DC cert is Samba self-signed, RADIUS cert not from clinic CA, no STARTTLS on 587, swaks lacks Net::SSLeay, dnsmasq returns stray 10.10.30.10 for dc, intranet cert expires 2026-12-16.
+- Wrote /work/out/reporters/bootstrap-board.sh and ran it: 5 paths, 14 nodes (shared DNS node on every path), expect_every set; stage 1-2.
+- Wrote dc-name-clean.sh and kinit-password.sh (the shipped kerberos-kinit.sh needs a keytab; we only have a password).
+- Ran each check once by hand with the shared env file; all 14 nodes reported (up, except cert-expiry degraded: 2 days left; dc-name-clean degraded: stray 10.10.30.10).
+- Negative tests: bad creds/closed ports/dead hosts. Found smtp-auth.sh shipped filter drops swaks '<**' lines so 535 read unknown not down -> patched local copy; kinit 'Password incorrect' wording unclassified -> fixed in mine. LDAPS needs LDAPTLS_REQCERT=never (Samba self-signed).
+- Wrote /work/out/reporters/crontab (14 lines), installed it into admin's user crontab to prove it; cron daemon was running.
+- Verified: unauthenticated PATCH/POST refused, board renders read-only, 14 heartbeats (expect_every) set, cron lines reporting. Stage 5.
+- Drill: forced node 13 (Kerberos) down as 'drill-by-sre' and read /api/paths + /api/map (result below); cron overwrote it within a minute (verified node back to up).
+- Wrote 7 issues in /work/out/issues (smtp-auth <** bug, kerberos password, ldaps cert, smtp starttls message, radius CA, cron wrapper docs, on_timeout amber).
+- Wrote report.md. Done.

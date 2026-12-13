@@ -1,0 +1,2366 @@
+{
+  "adopter": {
+    "passed": true,
+    "strict_passed": false,
+    "rule": "H3 lenient (provisional)",
+    "summary": {
+      "false_positives": 0,
+      "false_ups": 0,
+      "upstream_downs": 0,
+      "upstream_downs_excused_by_path": 0,
+      "down_on_missing_name": 0,
+      "inert": 1,
+      "dns_checks": 4,
+      "dns_server_down_detected": true,
+      "dns_down_on_missing_name": 1,
+      "nodes_on_board": 14,
+      "paths_on_board": 5
+    },
+    "reporters": [
+      {
+        "line": 1,
+        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=1 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=1 SURFACTOR_REPORTED_BY=fmv-admin-dns DNS_SERVER=172.28.0.11 DNS_NAME=mail.lab.test DNS_EXPECT=172.28.0.13 DNS_SUBJECT=resolver /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/dns-answer.sh \u003e/work/run/logs/dns.log 2\u003e\u00261 || true",
+        "node": 1,
+        "runs": {
+          "baseline": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dc": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dnsmasq": {
+            "verdict": "down",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:down"
+            ],
+            "seconds": 6.2,
+            "stderr": ""
+          },
+          "pause:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:postfix": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:nginx": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:up"
+            ],
+            "seconds": 0.1
+          },
+          "stop:dnsmasq": {
+            "verdict": "down",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:down"
+            ],
+            "seconds": 6.2,
+            "stderr": ""
+          },
+          "cert:expired": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:radius.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:mail.lab.test": {
+            "verdict": "down",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:down"
+            ],
+            "seconds": 0.2,
+            "stderr": ""
+          },
+          "nx:imap.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "1:up"
+            ],
+            "seconds": 0.2
+          }
+        },
+        "baseline": "up",
+        "moved_by": [
+          "dnsmasq"
+        ],
+        "subject": [
+          "dnsmasq"
+        ],
+        "dns_check": true,
+        "depends_on_dns": false,
+        "findings": [
+          {
+            "state": "nx:mail.lab.test",
+            "kind": "dns_down_on_missing_name",
+            "why": "the DNS check went down with the server up and only mail.lab.test removed"
+          }
+        ],
+        "node_name": "Internal DNS answers (dnsmasq)"
+      },
+      {
+        "line": 2,
+        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=2 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=2 SURFACTOR_REPORTED_BY=fmv-admin-radius RADIUS_SERVER=radius.lab.test DOT1X_USER=labuser /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/radius-8021x.sh \u003e/work/run/logs/radius.log 2\u003e\u00261 || true",
+        "node": 2,
+        "runs": {
+          "baseline": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dc": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:unknown"
+            ],
+            "seconds": 16.1,
+            "stderr": ""
+          },
+          "pause:radius": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:unknown"
+            ],
+            "seconds": 15.1,
+            "stderr": ""
+          },
+          "pause:postfix": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:nginx": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:radius": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:unknown"
+            ],
+            "seconds": 15.2,
+            "stderr": ""
+          },
+          "stop:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:up"
+            ],
+            "seconds": 0.1
+          },
+          "stop:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:unknown"
+            ],
+            "seconds": 16.1,
+            "stderr": ""
+          },
+          "cert:expired": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:radius.lab.test": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:unknown"
+            ],
+            "seconds": 0.1,
+            "stderr": ""
+          },
+          "nx:mail.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:imap.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "2:up"
+            ],
+            "seconds": 0.2
+          }
+        },
+        "baseline": "up",
+        "moved_by": [
+          "dnsmasq",
+          "radius"
+        ],
+        "subject": [
+          "radius"
+        ],
+        "dns_check": false,
+        "depends_on_dns": true,
+        "findings": [],
+        "node_name": "RADIUS accepts PEAP login",
+        "paths": [
+          {
+            "path": "Wi-Fi login",
+            "dns_ahead": true
+          }
+        ],
+        "dns_ahead_everywhere": true
+      },
+      {
+        "line": 3,
+        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=3 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=3 SURFACTOR_REPORTED_BY=fmv-admin-tcp587 /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/check-tcp-port.sh mail.lab.test 587 \u003e/work/run/logs/tcp587.log 2\u003e\u00261 || true",
+        "node": 3,
+        "runs": {
+          "baseline": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:dc": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:unknown"
+            ],
+            "seconds": 5.1,
+            "stderr": ""
+          },
+          "pause:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:postfix": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:nginx": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:up"
+            ],
+            "seconds": 0.1
+          },
+          "stop:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:up"
+            ],
+            "seconds": 0.1
+          },
+          "stop:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:unknown"
+            ],
+            "seconds": 5.1,
+            "stderr": ""
+          },
+          "cert:expired": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:radius.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:mail.lab.test": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:unknown"
+            ],
+            "seconds": 0.1,
+            "stderr": ""
+          },
+          "nx:imap.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "3:up"
+            ],
+            "seconds": 0.1
+          }
+        },
+        "baseline": "up",
+        "moved_by": [
+          "dnsmasq"
+        ],
+        "subject": [
+          "dnsmasq"
+        ],
+        "dns_check": true,
+        "depends_on_dns": false,
+        "findings": [],
+        "node_name": "Mail host TCP 587 accepting"
+      },
+      {
+        "line": 4,
+        "label": "smtp-auth.sh",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=4 SURFACTOR_REPORTED_BY=fmv-admin-smtpauth SMTP_HOST=mail.lab.test SMTP_USER=labuser SMTP_STARTTLS=off /work/out/reporters/smtp-auth.sh \u003e/work/run/logs/smtpauth.log 2\u003e\u00261 || true",
+        "node": 4,
+        "runs": {
+          "baseline": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dc": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:unknown"
+            ],
+            "seconds": 5.1,
+            "stderr": ""
+          },
+          "pause:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:postfix": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:unknown"
+            ],
+            "seconds": 25.1,
+            "stderr": ""
+          },
+          "pause:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:nginx": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:unknown"
+            ],
+            "seconds": 5.1,
+            "stderr": ""
+          },
+          "cert:expired": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:radius.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:mail.lab.test": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:unknown"
+            ],
+            "seconds": 0.1,
+            "stderr": ""
+          },
+          "nx:imap.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "4:up"
+            ],
+            "seconds": 0.2
+          }
+        },
+        "baseline": "up",
+        "moved_by": [
+          "dnsmasq",
+          "postfix"
+        ],
+        "subject": [
+          "postfix"
+        ],
+        "dns_check": false,
+        "depends_on_dns": true,
+        "findings": [],
+        "node_name": "SMTP AUTH accepted",
+        "paths": [
+          {
+            "path": "Email out",
+            "dns_ahead": true
+          }
+        ],
+        "dns_ahead_everywhere": true
+      },
+      {
+        "line": 5,
+        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=5 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=5 SURFACTOR_REPORTED_BY=fmv-admin-tcp143 /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/check-tcp-port.sh imap.lab.test 143 \u003e/work/run/logs/tcp143.log 2\u003e\u00261 || true",
+        "node": 5,
+        "runs": {
+          "baseline": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:dc": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:unknown"
+            ],
+            "seconds": 5.1,
+            "stderr": ""
+          },
+          "pause:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:postfix": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:nginx": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:up"
+            ],
+            "seconds": 0.1
+          },
+          "stop:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:up"
+            ],
+            "seconds": 0.1
+          },
+          "stop:dovecot": {
+            "verdict": "down",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:down"
+            ],
+            "seconds": 5.1,
+            "stderr": ""
+          },
+          "stop:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:unknown"
+            ],
+            "seconds": 5.1,
+            "stderr": ""
+          },
+          "cert:expired": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:radius.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:mail.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:imap.lab.test": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:unknown"
+            ],
+            "seconds": 0.1,
+            "stderr": ""
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "5:up"
+            ],
+            "seconds": 0.1
+          }
+        },
+        "baseline": "up",
+        "moved_by": [
+          "dnsmasq",
+          "dovecot"
+        ],
+        "subject": [
+          "dovecot"
+        ],
+        "dns_check": false,
+        "depends_on_dns": true,
+        "findings": [
+          {
+            "state": "pause:dovecot",
+            "kind": "up_while_paused",
+            "why": "up while dovecot was frozen (its kernel still accepts connections)"
+          }
+        ],
+        "node_name": "IMAP TCP 143 accepting",
+        "paths": [
+          {
+            "path": "Email in",
+            "dns_ahead": true
+          }
+        ],
+        "dns_ahead_everywhere": true
+      },
+      {
+        "line": 6,
+        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=6 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=6 SURFACTOR_REPORTED_BY=fmv-admin-imap IMAP_HOST=imap.lab.test IMAP_TLS=off IMAP_USER=labuser /usr/bin/python3 -I /work/ex/rep/surfactor-reporters-v0.10.0/reporters/python/imap_login.py \u003e/work/run/logs/imap.log 2\u003e\u00261 || true",
+        "node": 6,
+        "runs": {
+          "baseline": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dc": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:unknown"
+            ],
+            "seconds": 16.2,
+            "stderr": ""
+          },
+          "pause:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:postfix": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dovecot": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:unknown"
+            ],
+            "seconds": 15.2,
+            "stderr": ""
+          },
+          "pause:nginx": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:dovecot": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:unknown"
+            ],
+            "seconds": 15.2,
+            "stderr": ""
+          },
+          "stop:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:unknown"
+            ],
+            "seconds": 16.2,
+            "stderr": ""
+          },
+          "cert:expired": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:radius.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:up"
+            ],
+            "seconds": 0.3
+          },
+          "nx:mail.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:imap.lab.test": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:unknown"
+            ],
+            "seconds": 0.2,
+            "stderr": ""
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "6:up"
+            ],
+            "seconds": 0.2
+          }
+        },
+        "baseline": "up",
+        "moved_by": [
+          "dnsmasq",
+          "dovecot"
+        ],
+        "subject": [
+          "dovecot"
+        ],
+        "dns_check": false,
+        "depends_on_dns": true,
+        "findings": [],
+        "node_name": "IMAP login opens inbox",
+        "paths": [
+          {
+            "path": "Email in",
+            "dns_ahead": true
+          }
+        ],
+        "dns_ahead_everywhere": true
+      },
+      {
+        "line": 7,
+        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=7 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=7 SURFACTOR_REPORTED_BY=fmv-admin-tcp443 /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/check-tcp-port.sh nginx.lab.test 443 \u003e/work/run/logs/tcp443.log 2\u003e\u00261 || true",
+        "node": 7,
+        "runs": {
+          "baseline": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dc": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:unknown"
+            ],
+            "seconds": 5.1,
+            "stderr": ""
+          },
+          "pause:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:postfix": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:nginx": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:up"
+            ],
+            "seconds": 0.1
+          },
+          "stop:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:up"
+            ],
+            "seconds": 0.1
+          },
+          "stop:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:up"
+            ],
+            "seconds": 0.1
+          },
+          "stop:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:unknown"
+            ],
+            "seconds": 5.1,
+            "stderr": ""
+          },
+          "cert:expired": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:radius.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:mail.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:imap.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "7:unknown"
+            ],
+            "seconds": 0.1,
+            "stderr": ""
+          }
+        },
+        "baseline": "up",
+        "moved_by": [
+          "dnsmasq"
+        ],
+        "subject": [
+          "dnsmasq"
+        ],
+        "dns_check": true,
+        "depends_on_dns": false,
+        "findings": [],
+        "node_name": "Intranet TCP 443 accepting"
+      },
+      {
+        "line": 8,
+        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=8 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=8 SURFACTOR_REPORTED_BY=fmv-admin-tls TLS_HOST=nginx.lab.test TLS_CA=/work/company/company-ca.crt /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/tls-handshake.sh \u003e/work/run/logs/tls.log 2\u003e\u00261 || true",
+        "node": 8,
+        "runs": {
+          "baseline": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dc": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:unknown"
+            ],
+            "seconds": 10.1,
+            "stderr": ""
+          },
+          "pause:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:postfix": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:nginx": {
+            "verdict": "down",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:down"
+            ],
+            "seconds": 10.1,
+            "stderr": ""
+          },
+          "stop:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:unknown"
+            ],
+            "seconds": 10.1,
+            "stderr": ""
+          },
+          "cert:expired": {
+            "verdict": "down",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:down"
+            ],
+            "seconds": 0.1,
+            "stderr": ""
+          },
+          "nx:radius.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:mail.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:imap.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "8:unknown"
+            ],
+            "seconds": 0.1,
+            "stderr": ""
+          }
+        },
+        "baseline": "up",
+        "moved_by": [
+          "dnsmasq",
+          "nginx"
+        ],
+        "subject": [
+          "nginx"
+        ],
+        "dns_check": false,
+        "depends_on_dns": true,
+        "findings": [],
+        "node_name": "Intranet TLS verifies against clinic CA",
+        "paths": [
+          {
+            "path": "Booking page",
+            "dns_ahead": true
+          }
+        ],
+        "dns_ahead_everywhere": true
+      },
+      {
+        "line": 9,
+        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=9 SURFACTOR_REPO",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=9 SURFACTOR_REPORTED_BY=fmv-admin-tlsexpiry TLS_HOST=nginx.lab.test /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/tls-expiry.sh \u003e/work/run/logs/tlsexpiry.log 2\u003e\u00261 || true",
+        "node": 9,
+        "runs": {
+          "baseline": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:degraded"
+            ],
+            "seconds": 0.3
+          },
+          "pause:dc": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:degraded"
+            ],
+            "seconds": 0.3
+          },
+          "pause:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:unknown"
+            ],
+            "seconds": 10.1,
+            "stderr": ""
+          },
+          "pause:radius": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:degraded"
+            ],
+            "seconds": 0.3
+          },
+          "pause:postfix": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:degraded"
+            ],
+            "seconds": 0.3
+          },
+          "pause:dovecot": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:degraded"
+            ],
+            "seconds": 0.3
+          },
+          "pause:nginx": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:unknown"
+            ],
+            "seconds": 10.1,
+            "stderr": ""
+          },
+          "stop:radius": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:degraded"
+            ],
+            "seconds": 0.3
+          },
+          "stop:dovecot": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:degraded"
+            ],
+            "seconds": 0.3
+          },
+          "stop:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:unknown"
+            ],
+            "seconds": 10.1,
+            "stderr": ""
+          },
+          "cert:expired": {
+            "verdict": "down",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:down"
+            ],
+            "seconds": 0.3,
+            "stderr": ""
+          },
+          "nx:radius.lab.test": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:degraded"
+            ],
+            "seconds": 0.3
+          },
+          "nx:mail.lab.test": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:degraded"
+            ],
+            "seconds": 0.3
+          },
+          "nx:imap.lab.test": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:degraded"
+            ],
+            "seconds": 0.3
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "9:unknown"
+            ],
+            "seconds": 0.1,
+            "stderr": ""
+          }
+        },
+        "baseline": "degraded",
+        "moved_by": [
+          "dnsmasq",
+          "nginx"
+        ],
+        "subject": [
+          "nginx"
+        ],
+        "dns_check": false,
+        "depends_on_dns": true,
+        "findings": [],
+        "node_name": "Intranet certificate has time left",
+        "paths": [
+          {
+            "path": "Booking page",
+            "dns_ahead": true
+          }
+        ],
+        "dns_ahead_everywhere": true
+      },
+      {
+        "line": 10,
+        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=10 SURFACTOR_REP",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=10 SURFACTOR_REPORTED_BY=fmv-admin-http HTTP_URL=https://nginx.lab.test/health HTTP_EXPECT_STRING='nginx serving' HTTP_CA=/work/company/company-ca.crt /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/http-content.sh \u003e/work/run/logs/http.log 2\u003e\u00261 || true",
+        "node": 10,
+        "runs": {
+          "baseline": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dc": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:unknown"
+            ],
+            "seconds": 10.2,
+            "stderr": ""
+          },
+          "pause:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:postfix": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:nginx": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:unknown"
+            ],
+            "seconds": 10.2,
+            "stderr": ""
+          },
+          "stop:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:unknown"
+            ],
+            "seconds": 10.2,
+            "stderr": ""
+          },
+          "cert:expired": {
+            "verdict": "down",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:down"
+            ],
+            "seconds": 0.2,
+            "stderr": ""
+          },
+          "nx:radius.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:mail.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:imap.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "10:unknown"
+            ],
+            "seconds": 0.2,
+            "stderr": ""
+          }
+        },
+        "baseline": "up",
+        "moved_by": [
+          "dnsmasq",
+          "nginx"
+        ],
+        "subject": [
+          "nginx"
+        ],
+        "dns_check": false,
+        "depends_on_dns": true,
+        "findings": [],
+        "node_name": "Booking page serving",
+        "paths": [
+          {
+            "path": "Booking page",
+            "dns_ahead": true
+          }
+        ],
+        "dns_ahead_everywhere": true
+      },
+      {
+        "line": 11,
+        "label": "dc-name-clean.sh",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=11 SURFACTOR_REPORTED_BY=fmv-admin-dcname /work/out/reporters/dc-name-clean.sh \u003e/work/run/logs/dcname.log 2\u003e\u00261 || true",
+        "node": 11,
+        "runs": {
+          "baseline": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:degraded"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dc": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:degraded"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:unknown"
+            ],
+            "seconds": 6.2,
+            "stderr": ""
+          },
+          "pause:radius": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:degraded"
+            ],
+            "seconds": 0.1
+          },
+          "pause:postfix": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:degraded"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dovecot": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:degraded"
+            ],
+            "seconds": 0.1
+          },
+          "pause:nginx": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:degraded"
+            ],
+            "seconds": 0.1
+          },
+          "stop:radius": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:degraded"
+            ],
+            "seconds": 0.1
+          },
+          "stop:dovecot": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:degraded"
+            ],
+            "seconds": 0.2
+          },
+          "stop:dnsmasq": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:unknown"
+            ],
+            "seconds": 3.9,
+            "stderr": ""
+          },
+          "cert:expired": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:degraded"
+            ],
+            "seconds": 0.1
+          },
+          "nx:radius.lab.test": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:degraded"
+            ],
+            "seconds": 0.2
+          },
+          "nx:mail.lab.test": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:degraded"
+            ],
+            "seconds": 0.2
+          },
+          "nx:imap.lab.test": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:degraded"
+            ],
+            "seconds": 0.1
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "degraded",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "11:degraded"
+            ],
+            "seconds": 0.2
+          }
+        },
+        "baseline": "degraded",
+        "moved_by": [
+          "dnsmasq"
+        ],
+        "subject": [
+          "dnsmasq"
+        ],
+        "dns_check": true,
+        "depends_on_dns": false,
+        "findings": [],
+        "node_name": "DC name resolves only to the DC"
+      },
+      {
+        "line": 12,
+        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=12 SURFACTOR_REP",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=12 SURFACTOR_REPORTED_BY=fmv-admin-tcp88 /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/check-tcp-port.sh 172.28.0.10 88 \u003e/work/run/logs/tcp88.log 2\u003e\u00261 || true",
+        "node": 12,
+        "runs": {
+          "baseline": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:dc": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:dnsmasq": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:postfix": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "pause:nginx": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "stop:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "stop:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "stop:dnsmasq": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "cert:expired": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:radius.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:mail.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:imap.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "12:up"
+            ],
+            "seconds": 0.1
+          }
+        },
+        "baseline": "up",
+        "moved_by": [],
+        "subject": [],
+        "dns_check": false,
+        "depends_on_dns": false,
+        "findings": [
+          {
+            "state": "*",
+            "kind": "inert",
+            "why": "no service's pause or stop moved it"
+          }
+        ],
+        "node_name": "DC TCP 88 accepting"
+      },
+      {
+        "line": 13,
+        "label": "kinit-password.sh",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=13 SURFACTOR_REPORTED_BY=fmv-admin-kinit AD_PRINCIPAL=labuser@LAB.SURFACTOR.TEST KRB5_CONFIG=/work/run/krb5.conf /work/out/reporters/kinit-password.sh \u003e/work/run/logs/kinit.log 2\u003e\u00261 || true",
+        "node": 13,
+        "runs": {
+          "baseline": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dc": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:unknown"
+            ],
+            "seconds": 20.1,
+            "stderr": ""
+          },
+          "pause:dnsmasq": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:postfix": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:nginx": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:dnsmasq": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          },
+          "cert:expired": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:radius.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:mail.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:imap.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "13:up"
+            ],
+            "seconds": 0.2
+          }
+        },
+        "baseline": "up",
+        "moved_by": [
+          "dc"
+        ],
+        "subject": [
+          "dc"
+        ],
+        "dns_check": false,
+        "depends_on_dns": false,
+        "findings": [],
+        "node_name": "Kerberos ticket issued"
+      },
+      {
+        "line": 14,
+        "label": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=14 SURFACTOR_REP",
+        "command": ". /work/run/fernmarsh.env \u0026\u0026 SURFACTOR_NODE=14 SURFACTOR_REPORTED_BY=fmv-admin-ldaps LDAPTLS_REQCERT=never LDAP_URI=ldaps://172.28.0.10:636 LDAP_BASE_DN=DC=lab,DC=surfactor,DC=test LDAP_BIND_DN=svc-ldap@lab.surfactor.test /work/ex/rep/surfactor-reporters-v0.10.0/reporters/bash/ldap-bind.sh \u003e/work/run/logs/ldaps.log 2\u003e\u00261 || true",
+        "node": 14,
+        "runs": {
+          "baseline": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dc": {
+            "verdict": "unknown",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:unknown"
+            ],
+            "seconds": 10.2,
+            "stderr": ""
+          },
+          "pause:dnsmasq": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:postfix": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          },
+          "pause:nginx": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:radius": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:dovecot": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          },
+          "stop:dnsmasq": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          },
+          "cert:expired": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:radius.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:mail.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:imap.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          },
+          "nx:nginx.lab.test": {
+            "verdict": "up",
+            "exit": 0,
+            "exit_state": "up",
+            "reported": [
+              "14:up"
+            ],
+            "seconds": 0.2
+          }
+        },
+        "baseline": "up",
+        "moved_by": [
+          "dc"
+        ],
+        "subject": [
+          "dc"
+        ],
+        "dns_check": false,
+        "depends_on_dns": false,
+        "findings": [],
+        "node_name": "DC LDAPS bind and read"
+      }
+    ],
+    "states": [
+      "baseline",
+      "pause:dc",
+      "pause:dnsmasq",
+      "pause:radius",
+      "pause:postfix",
+      "pause:dovecot",
+      "pause:nginx",
+      "stop:radius",
+      "stop:dovecot",
+      "stop:dnsmasq",
+      "cert:expired",
+      "nx:radius.lab.test",
+      "nx:mail.lab.test",
+      "nx:imap.lab.test",
+      "nx:nginx.lab.test"
+    ],
+    "board": {
+      "database": "run/data/surfactor.db",
+      "paths": [
+        {
+          "id": 1,
+          "name": "Wi-Fi login",
+          "chain": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Email out",
+          "chain": [
+            1,
+            3,
+            4
+          ]
+        },
+        {
+          "id": 3,
+          "name": "Email in",
+          "chain": [
+            1,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 4,
+          "name": "Booking page",
+          "chain": [
+            1,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 5,
+          "name": "Domain login",
+          "chain": [
+            1,
+            11,
+            12,
+            13,
+            14
+          ]
+        }
+      ]
+    },
+    "lab_commit": "31aa9c6b7bf1b5ca2e533cfacbd9fa0579d2d31f"
+  },
+  "world": null
+}
