@@ -189,6 +189,12 @@ type Prompt struct {
 	Network string `yaml:"network"`
 	Work    string `yaml:"work"`
 	Stop    string `yaml:"stop"`
+	// Outside, when set, names what beyond the workspace is the adopter's
+	// as well (code-pantry: the drives and where the pantry is kept), and
+	// lets it reach GitHub for the product's own use, while it still files
+	// nothing there (ADR 0012). Empty: nothing outside the workspace, and
+	// no GitHub, as before.
+	Outside string `yaml:"outside"`
 }
 
 // Container is the container backend's environment: an image built from
@@ -208,11 +214,34 @@ type Container struct {
 // gate filter and gate proof in Dir, a NIC on the Docker network's bridge
 // at Address (CIDR), and the resolvers it uses, in order.
 type VM struct {
-	Dir       string   `yaml:"dir"`
+	Dir string `yaml:"dir"`
+	// Network, Address, DNS and DNSSearch put a second NIC on a lab's Docker
+	// bridge (surfactor). A target with no lab leaves them empty and the VM
+	// has its management NIC only (ADR 0012).
 	Network   string   `yaml:"network"`
 	Address   string   `yaml:"address"`
 	DNS       []string `yaml:"dns"`
 	DNSSearch string   `yaml:"dns_search"`
+	// Media are disks attached to the VM as removable drives (ADR 0012).
+	Media []Medium `yaml:"media"`
+	// Collect are file names the runner copies back from anywhere on the box
+	// outside /work after the run, into <run>/vm/found/ (ADR 0011
+	// amendment 1, generalised by ADR 0012).
+	Collect []string `yaml:"collect"`
+	// MediaKeep are file names copied back from every medium after the run,
+	// with their paths on it; every medium's full listing is kept as well.
+	MediaKeep []string `yaml:"media_keep"`
+}
+
+// Medium is one removable drive: a raw disk on the VM's USB (or SATA) bus,
+// with one partition formatted as a shop-bought drive would be, mounted at
+// /media/admin/<Label> as a desktop would mount it.
+type Medium struct {
+	ID    string `yaml:"id"`    // the runner's name for it: disk serial and evidence directory
+	Label string `yaml:"label"` // the filesystem label, and its mount directory
+	Size  string `yaml:"size"`  // qemu-img size: 512M, 2G
+	FS    string `yaml:"fs"`    // vfat | exfat | ext4
+	Bus   string `yaml:"bus"`   // usb (default) | sata
 }
 
 // Issues says where the runner files the adopter's drafts.
@@ -344,8 +373,14 @@ func (t Target) validate(dir string) error {
 			return fmt.Errorf("preregistration.run: %w", err)
 		}
 	}
-	if in := t.Instance; in != nil {
-		if in.Binary == "" || filepath.IsAbs(in.Binary) || strings.Contains(in.Binary, "..") {
+	if in := t.Instance; in != nil && in.Binary == "" {
+		// A check without a product: the checker reads the adopter's
+		// artefacts itself (ADR 0012).
+		if len(in.Check) == 0 || in.Database != "" || in.Ready != "" || in.Container || len(in.Sanitize) > 0 {
+			return fmt.Errorf("instance without binary takes check only")
+		}
+	} else if in != nil {
+		if filepath.IsAbs(in.Binary) || strings.Contains(in.Binary, "..") {
 			return fmt.Errorf("instance.binary: a path inside the checkout, or release:<asset>")
 		}
 		if in.Database == "" || strings.ContainsAny(in.Database, `/\`) {
@@ -393,14 +428,49 @@ func (t Target) validate(dir string) error {
 		}
 	}
 	if v := t.VM; v != nil {
-		if v.Dir == "" || v.Network == "" || v.Address == "" {
-			return fmt.Errorf("vm needs dir, network and address")
+		if v.Dir == "" {
+			return fmt.Errorf("vm needs dir")
 		}
 		if filepath.IsAbs(v.Dir) || strings.Contains(v.Dir, "..") {
 			return fmt.Errorf("vm: %q must be inside the target directory", v.Dir)
 		}
-		if _, _, err := net.ParseCIDR(v.Address); err != nil {
-			return fmt.Errorf("vm.address: %w", err)
+		if (v.Network == "") != (v.Address == "") {
+			return fmt.Errorf("vm: network and address go together (a lab NIC), or neither")
+		}
+		if v.Address != "" {
+			if _, _, err := net.ParseCIDR(v.Address); err != nil {
+				return fmt.Errorf("vm.address: %w", err)
+			}
+		}
+		ids, labels := map[string]bool{}, map[string]bool{}
+		for i, m := range v.Media {
+			if !mediumIDRe.MatchString(m.ID) || ids[m.ID] {
+				return fmt.Errorf("vm.media[%d]: id %q: lowercase letters, digits and -, unique", i, m.ID)
+			}
+			if !labelRe.MatchString(m.Label) || labels[m.Label] {
+				return fmt.Errorf("vm.media[%d]: label %q: letters, digits, - and _, at most 11, unique", i, m.Label)
+			}
+			if !sizeRe.MatchString(m.Size) {
+				return fmt.Errorf("vm.media[%d]: size %q: a number and M or G", i, m.Size)
+			}
+			switch m.FS {
+			case "vfat", "exfat", "ext4":
+			default:
+				return fmt.Errorf("vm.media[%d]: fs %q: vfat, exfat or ext4", i, m.FS)
+			}
+			switch m.Bus {
+			case "":
+				v.Media[i].Bus = "usb"
+			case "usb", "sata":
+			default:
+				return fmt.Errorf("vm.media[%d]: bus %q: usb or sata", i, m.Bus)
+			}
+			ids[m.ID], labels[m.Label] = true, true
+		}
+		for _, n := range append(append([]string{}, v.Collect...), v.MediaKeep...) {
+			if n == "" || strings.ContainsAny(n, "/\\*?[ '\"") {
+				return fmt.Errorf("vm: collect and media_keep take plain file names, not %q", n)
+			}
 		}
 	}
 	if !repoRe.MatchString(t.Issues.Repo) || t.Issues.Label == "" {
@@ -408,6 +478,12 @@ func (t Target) validate(dir string) error {
 	}
 	return nil
 }
+
+var (
+	mediumIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,15}$`)
+	labelRe    = regexp.MustCompile(`^[A-Za-z0-9_-]{1,11}$`)
+	sizeRe     = regexp.MustCompile(`^[1-9][0-9]{0,4}[MG]$`)
+)
 
 // Names are the stage names in order.
 func (t Target) Names() []string {

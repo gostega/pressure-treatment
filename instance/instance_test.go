@@ -198,3 +198,27 @@ func TestCheckIsolated(t *testing.T) {
 		t.Errorf("the checker's namespace has interfaces %v, want only lo", seen.Interfaces)
 	}
 }
+
+// A target with no product binary: the checker reads the workspace and what
+// the runner collected ({found}) itself, and nothing is started (ADR 0012).
+func TestCheckArtefacts(t *testing.T) {
+	ws, found := t.TempDir(), t.TempDir()
+	os.WriteFile(filepath.Join(found, "marker"), []byte("x"), 0o644)
+	script := `import json, os, sys
+ws, found = sys.argv[1], sys.argv[2]
+print(json.dumps({"stages": {
+  "in_found": {"reached": os.path.exists(os.path.join(found, "marker")), "evidence": "marker in found"},
+  "in_ws": {"reached": os.path.exists(os.path.join(ws, "x")), "evidence": "x in workspace"}}}))`
+	tg := target.Target{
+		Dir:      t.TempDir(),
+		Stages:   []target.Stage{{Name: "in_found", Instance: true}, {Name: "in_ws", Instance: true}, {Name: "unreported", Instance: true}},
+		Instance: &target.Instance{Check: []string{"python3", "-I", "-c", script, "{workspace}", "{found}"}},
+	}
+	rep := Check(tg, ws, "", t.TempDir(), "", found)
+	if rep.Error != "" {
+		t.Fatal(rep.Error)
+	}
+	if !rep.Stages["in_found"].Reached || rep.Stages["in_ws"].Reached || rep.Stages["unreported"].Reached {
+		t.Errorf("stages = %+v", rep.Stages)
+	}
+}

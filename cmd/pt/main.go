@@ -204,9 +204,9 @@ func cmdRun(args []string) error {
 		if tg.VM == nil {
 			return fmt.Errorf("target %s declares no vm", tg.ID)
 		}
-		v := runner.VM{Spec: *tg.VM, TargetID: tg.ID, TargetDir: tg.Dir}
-		if tg.Instance != nil {
-			v.Database = tg.Instance.Database
+		v := runner.VM{Spec: *tg.VM, TargetID: tg.ID, TargetDir: tg.Dir, Collect: tg.VM.Collect}
+		if tg.Instance != nil && tg.Instance.Database != "" {
+			v.Collect = append(v.Collect, tg.Instance.Database)
 		}
 		b = v
 	default:

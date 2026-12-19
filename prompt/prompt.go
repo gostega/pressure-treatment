@@ -26,7 +26,7 @@ type Fields struct {
 	Product, ProductPath, SourceDir, SourceExt, RedactionNote, StageTable string
 	Commit, ArtifactsPath, OutPath, WorkspacePath                         string
 	CompanyID, World, SupaverseVersion                                    string
-	Network, Work, Stop, Downloads                                        string
+	Network, Work, Stop, Downloads, Outside                               string
 	Seed                                                                  int64
 }
 
@@ -48,6 +48,7 @@ func Render(templatePath string, p persona.Persona, c company.Company, tg target
 		WorkspacePath: workspace, CompanyID: c.ID, World: c.World, SupaverseVersion: c.SupaverseVersion, Seed: c.Seed,
 	}
 	out := strings.NewReplacer("{out}", f.OutPath)
+	f.Outside = oneLine(tg.Prompt.Outside)
 	f.Network, f.Work, f.Stop = out.Replace(oneLine(tg.Prompt.Network)), out.Replace(oneLine(tg.Prompt.Work)), out.Replace(oneLine(tg.Prompt.Stop))
 	if r := tg.Release; r != nil && m.Release != nil {
 		names := r.AssetNames(m.Release.Tag)
