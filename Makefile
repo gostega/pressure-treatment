@@ -15,6 +15,7 @@ test:
 	go test ./...
 	python3 -m unittest discover -s targets/surfactor -p 'test_*.py'
 	python3 -m unittest discover -s targets/surfactor-board -p 'test_*.py'
+	python3 -m unittest discover -s targets/code-pantry -p 'test_*.py'
 
 build:
 	go build -o pt ./cmd/pt

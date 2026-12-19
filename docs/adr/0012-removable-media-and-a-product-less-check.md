@@ -1,0 +1,80 @@
+# ADR 0012 — removable media on the vm backend, and a check with no product
+
+Status: accepted, 2026-12-19 (James: *"you may use a vm and give it various
+fake USB media, or mount various volumes in a docker container and tell the
+tester just to pretend they're removable USB media, or whatever you think is
+best"*). Built; preflighted; no recorded run yet.
+
+## Context
+
+code-pantry, the third target, keeps a shelf of software and a ledger of
+where each copy is, across **media**: drives that are plugged in and taken
+away. A medium is a path carrying a `.code-pantry-target` marker; whether it
+is attached is whether the marker is at its remembered path, and noticing an
+attach is the OS's job (code-pantry ADR 0009, a udev rule). Its README's
+survival surface is a self-contained HTML index on the drive itself.
+
+Three ways to give an adopter drives:
+
+1. **Docker volumes, and a prompt saying "pretend they are USB sticks".**
+   No real capacity, no filesystem a shop would sell (FAT32's 4 GB file
+   limit, exFAT, no Unix permissions), no `lsblk` or label, nothing to
+   unplug. And the prompt itself would tell the adopter it is a test.
+2. **A sprite.** No block devices to attach.
+3. **Disks on the VM's USB bus.** The vm backend (ADR 0011) already gives
+   the adopter a whole Debian machine behind a host-enforced gate; libvirt
+   attaches a raw volume as a USB mass-storage device that the guest sees
+   as a real one: a serial, `lsblk` model and label, a real filesystem of a
+   real size, and a disk that can be detached live.
+
+## Decision
+
+**Option 3.** A target's `vm:` block takes `media:` (id, label, size,
+`vfat` | `exfat` | `ext4`, bus `usb` by default). After the gate holds and
+before the workspace goes in, the runner (`runner/media.go`) makes each
+medium a raw volume in libvirt's `default` pool, attaches it live with the
+serial `pt-<id>`, gives it one MBR partition of the type a shop uses,
+formats it with its label, and mounts it at `/media/admin/<LABEL>` with the
+adopter's ownership, as a desktop's automounter would. Nothing in the
+prompt says they are virtual. The volumes are deleted with the box.
+
+**What comes back.** After the run, each medium is found by its serial
+(wherever the adopter left it mounted, or mounted read-only if it was
+unmounted) and `<run>/vm/media/<id>/` gets `medium.txt` (partition, fs,
+label, mount), `files.tsv` (every file, its size and time), and `files/`:
+the files the target names in `media_keep`, under 5 MB each. The
+existing `collect` (ADR 0011 amendment 1) is generalised from one database
+name to the target's list, so a pantry kept outside `/work` comes back too.
+
+**No lab.** `network` and `address` are now optional together: without
+them the VM has its management NIC only, and the gate (the target's own
+`gate.xml` and `prove.sh`) refuses every private range, this host and the
+management network's gateway included, and lets the internet through.
+
+**A check with no product.** An `instance:` block with no `binary` runs its
+`check` with `{workspace}` and `{found}` (the run's `vm/found`, beside
+which `vm/media` lies) and starts nothing. code-pantry's checker reads the
+ledger and the drives itself.
+
+**Reach.** A target's `prompt.outside` names what beyond the workspace is
+the adopter's as well, and lets it reach GitHub for the product's own use
+(code-pantry's `sync` mirrors git repositories) while it still files
+nothing there. Empty, the prompt is byte-identical to before.
+
+**Records of a private target stay out of this repository.** code-pantry is
+private and this repository is public; a run's record quotes the product's
+documents. `runs/*-tallowbrook-surveys-*/` is ignored here and the record is
+kept in the maintainer's notes, outside this repository. The target, company
+and persona are this repository's own writing and stay. Provisional
+(2026-12-19), until James says otherwise.
+
+## Consequences
+
+- Detaching a drive mid-run (code-pantry's "absent is not missing") is now
+  possible (`virsh detach-disk`) and is not built: one variable at a time.
+- Media evidence is read by the target's checker, not by a new `verify`
+  evidence kind. If a second target wants media, that is the time to make
+  it one.
+- The media are formatted by the runner as root on the box before the
+  adopter arrives, with `dosfstools` and `exfatprogs`, which therefore are
+  on the adopter's PC too, as they are on most desktops.

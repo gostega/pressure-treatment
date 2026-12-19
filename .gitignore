@@ -7,3 +7,7 @@ runs/*/score/
 __pycache__/
 runs/*/vm/
 runs/*/workspace.vm/
+# code-pantry is a private repository and this one is public (ADR 0012):
+# its runs' records quote its documents, so they are kept in the vault,
+# not here.
+runs/*-tallowbrook-surveys-*/

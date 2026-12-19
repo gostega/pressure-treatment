@@ -1,0 +1,21 @@
+# The third company (ADR 0012): a small field-survey firm whose crews work
+# where there is no signal, for code-pantry. A folder of documents, no
+# bundle (ADR 0008). The firm, its people and its in-house repository are
+# invented; the public tools on its software list are real open-source
+# projects, because syncing them is what the product does.
+id: tallowbrook-surveys
+name: Tallowbrook Field Surveys
+artifacts: documents
+target: code-pantry
+provides:
+  - job ticket
+  - software list
+  - drive register
+brief: >
+  Tallowbrook Field Surveys is eleven people: two survey crews, a drafter,
+  and an office manager who also looks after the IT. The crews spend days at
+  sites with no mobile signal, with a field laptop each and a USB stick of
+  tools. Last month a crew lost a day when a laptop needed a tool
+  reinstalled and the only copy was on the internet. The principal has asked
+  for each crew's stick to carry what they need, with a list of what is on
+  it that anyone can read.
