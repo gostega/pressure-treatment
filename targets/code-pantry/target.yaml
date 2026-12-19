@@ -18,9 +18,16 @@ redact:
     reason: "the developers' task tracker (a link into their notes), not product documentation"
 redaction_note: "The checkout omits `backlog/`; treat anything that refers to it as unavailable."
 
+# code-pantry's repository is private and this one is public: every run
+# directory gets a .gitignore of `*` when staged (ADR 0012 amendment 1).
+private: true
+
 prompt:
   network: "you are on the office PC, with the internet beyond it"
   outside: "the drives under `/media/admin/`, the firm's repository under `/srv/git/`, and wherever on this PC you decide to keep the pantry"
+  # "Wherever on this PC": the whole box is the adopter's. The audit still
+  # counts this host's trees (this repo, the checkout it was staged from).
+  outside_roots: ["/"]
   work: >-
     Leave the pantry wherever you would keep it on this PC, and write
     `{out}/HANDOVER.md`: what is on the shelf, which drive holds what, and
@@ -58,7 +65,9 @@ vm:
   # The pantry's default home is outside /work; its files are copied back
   # from wherever the adopter put them.
   collect: [ledger.db, ledger.yaml, settings.yaml, inventory.yaml]
-  media_keep: [.code-pantry-target, ledger.yaml, index.html, README.txt]
+  # A pantry kept on a drive (ARCHIVE is the obvious home) is copied off it
+  # with the medium: collect's search stays on the PC's own filesystem.
+  media_keep: [.code-pantry-target, ledger.yaml, index.html, README.txt, ledger.db, ledger.db-wal, ledger.db-shm]
 
 # No product is started: the checker reads the PC's and the drives' files.
 instance:

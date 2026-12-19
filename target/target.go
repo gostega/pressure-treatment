@@ -73,6 +73,12 @@ type Target struct {
 
 	Issues Issues `yaml:"issues"`
 
+	// Private marks a product whose repository is private while this one is
+	// public: its runs' records quote its documents, so `pt stage` writes a
+	// .gitignore of `*` into the run directory and nothing in it can be
+	// committed here, whatever the run is called (ADR 0012 amendment 1).
+	Private bool `yaml:"private"`
+
 	// Dir is the directory the file was loaded from ({target} in Scorer).
 	Dir string `yaml:"-"`
 }
@@ -195,6 +201,11 @@ type Prompt struct {
 	// nothing there (ADR 0012). Empty: nothing outside the workspace, and
 	// no GitHub, as before.
 	Outside string `yaml:"outside"`
+	// OutsideRoots are the absolute paths on the adopter's machine that
+	// Outside makes its own, so the audit does not count them as escapes.
+	// Paths under this repo, supaverse and the target's checkout still are
+	// (ADR 0012 amendment 1). Only with Outside.
+	OutsideRoots []string `yaml:"outside_roots"`
 }
 
 // Container is the container backend's environment: an image built from
@@ -395,6 +406,14 @@ func (t Target) validate(dir string) error {
 	}
 	if strings.TrimSpace(t.Prompt.Network) == "" || strings.TrimSpace(t.Prompt.Work) == "" || strings.TrimSpace(t.Prompt.Stop) == "" {
 		return fmt.Errorf("prompt needs network, work and stop")
+	}
+	if len(t.Prompt.OutsideRoots) > 0 && t.Prompt.Outside == "" {
+		return fmt.Errorf("prompt.outside_roots needs prompt.outside, which tells the adopter they are its own")
+	}
+	for _, r := range t.Prompt.OutsideRoots {
+		if !filepath.IsAbs(r) || filepath.Clean(r) != r {
+			return fmt.Errorf("prompt.outside_roots: %q is not a clean absolute path", r)
+		}
 	}
 	if r := t.Release; r != nil {
 		if !repoRe.MatchString(r.Repo) || len(r.Assets) == 0 {

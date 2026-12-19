@@ -78,3 +78,34 @@ and persona are this repository's own writing and stay. Provisional
 - The media are formatted by the runner as root on the box before the
   adopter arrives, with `dosfstools` and `exfatprogs`, which therefore are
   on the adopter's PC too, as they are on most desktops.
+
+## Amendment 1 (2026-12-20): what the review of PR 18 found
+
+A review of the first build found seven ways a run could be misread. All
+are fixed before the second run.
+
+- **A pantry on a drive.** `collect` searches the PC's own filesystem
+  (`find / -xdev`), so a pantry kept on ARCHIVE was never seen. `media_keep`
+  now takes `ledger.db` and its `-wal`/`-shm`, and the checker reads ledgers
+  off the media as well as the workspace and the PC.
+- **What is copied off a drive.**
+  - A drive formatted whole, with no partition table, is now listed as one
+    filesystem.
+  - Each unmounted filesystem is mounted at a directory of its own, so one
+    can't hide another.
+  - Each filesystem's kept files go under `files/p<n>/`.
+  - A mount point with spaces is kept whole: findmnt's `\x20` is decoded
+    and the mount point is the last field, not split.
+  - The copy runs as root throughout, so a drive whose root is mode 700 is
+    still read.
+- **The audit and `prompt.outside`.** The prompt gave the adopter paths
+  beyond the workspace, but the audit counted any Read, Write, Edit, Grep or
+  `..` path outside it as an escape. `prompt.outside_roots` lists those
+  paths, and the audit doesn't count them. It still counts paths under this
+  repository, supaverse and the target's checkout. code-pantry's prompt
+  says "wherever on this PC", so its root is `/`. The PC is a throwaway VM
+  behind the gate.
+- **Private records by target, not by name.** The ignore pattern matched
+  the company slug in the run id, which the operator chooses. A target can
+  now say `private: true`, and `pt stage` writes a `.gitignore` of `*` into
+  every run directory of that target. The pattern stays as a second guard.

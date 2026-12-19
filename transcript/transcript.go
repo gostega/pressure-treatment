@@ -229,7 +229,9 @@ func (s Source) patterns() (named, hit *regexp.Regexp) {
 // sibling repos, this repo).
 //
 // An escape is an absolute path under a forbidden prefix, or any path with
-// `..` that resolves outside the workspace. Relative paths are resolved
+// `..` that resolves outside the workspace. allowed are roots beyond the
+// workspace that are the adopter's as well (a target's prompt.outside_roots):
+// a path under one, and under no forbidden prefix, is not an escape. Relative paths are resolved
 // against a shell working directory the audit tracks: it starts at the
 // workspace and follows `cd` segments across tool calls, as Claude Code's
 // shell does; a `cd` the audit cannot resolve resets it to the workspace.
@@ -241,7 +243,7 @@ func (s Source) patterns() (named, hit *regexp.Regexp) {
 // that prints it, or a search rooted above the tree whose output lines name
 // a source file. Running it (`python3 -m core.x`) is allowed. This is a
 // heuristic (ADR 0006).
-func (t *Transcript) Audit(src Source, workspace string, forbidden []string) Audit {
+func (t *Transcript) Audit(src Source, workspace string, forbidden, allowed []string) Audit {
 	a := Audit{ToolCalls: len(t.ToolUses)}
 	ws := filepath.Clean(workspace)
 	core := filepath.Clean(src.Dir)
@@ -251,6 +253,21 @@ func (t *Transcript) Audit(src Source, workspace string, forbidden []string) Aud
 		for _, fb := range forbidden {
 			fb = filepath.Clean(fb)
 			if fb != "" && fb != "/" && (p == fb || strings.HasPrefix(p, fb+"/")) {
+				return true
+			}
+		}
+		return false
+	}
+	ok := func(p string) bool {
+		if inside(p) {
+			return true
+		}
+		if underForbidden(p) {
+			return false
+		}
+		for _, al := range allowed {
+			al = filepath.Clean(al)
+			if al == "/" || p == al || strings.HasPrefix(p, al+"/") {
 				return true
 			}
 		}
@@ -293,7 +310,7 @@ func (t *Transcript) Audit(src Source, workspace string, forbidden []string) Aud
 					continue
 				}
 				for _, m := range relPath.FindAllStringSubmatch(seg, -1) {
-					if p := resolveIn(cwd, m[1]); !inside(p) {
+					if p := resolveIn(cwd, m[1]); !ok(p) {
 						escaped = true
 					}
 				}
@@ -301,7 +318,7 @@ func (t *Transcript) Audit(src Source, workspace string, forbidden []string) Aud
 		} else {
 			for _, v := range stringsIn(u.Input) {
 				for _, m := range relPath.FindAllStringSubmatch(v, -1) {
-					if p := resolve(m[1]); !inside(p) {
+					if p := resolve(m[1]); !ok(p) {
 						escaped = true
 					}
 				}
@@ -315,7 +332,7 @@ func (t *Transcript) Audit(src Source, workspace string, forbidden []string) Aud
 			}
 			if p != "" {
 				r := resolve(p)
-				if !inside(r) {
+				if !ok(r) {
 					escaped = true
 				}
 				switch {

@@ -99,24 +99,42 @@ func (b *box) attachMedia(media []target.Medium) error {
 	return nil
 }
 
-// findMountScript prints one line per partition of the medium with a given
-// serial: "<partition> <fstype> <label> <mountpoint>", mounting read-only
-// any the adopter left unmounted. "detached" means the disk is gone.
+// findMountScript prints one line per filesystem on the medium with a given
+// serial: "<device> <fstype> <label> <mountpoint>", the mount point last and
+// possibly containing spaces. Each partition is one filesystem; a disk with
+// no partitions (formatted whole) is one itself. Any the adopter left
+// unmounted is mounted read-only at a directory of its own. "detached" means
+// the disk is gone.
 const findMountScript = `set -eu
 serial=$1
 dev=$(lsblk -dnro NAME,SERIAL | awk -v s="$serial" '$2==s {print $1; exit}')
 [ -n "$dev" ] || { echo "detached" ; exit 0; }
-for p in $(lsblk -nro PATH "/dev/$dev" | tail -n +2); do
+parts=$(lsblk -nro PATH "/dev/$dev" | tail -n +2)
+[ -n "$parts" ] || parts=/dev/$dev
+n=0
+for p in $parts; do
+  n=$((n+1))
   m=$(findmnt -nro TARGET -S "$p" | head -1)
+  m=$(printf '%b' "$m") # findmnt -r writes a space as \x20
   if [ -z "$m" ]; then
-    m=/mnt/pt-collect/$serial
+    m=/mnt/pt-collect/$serial-$n
     mkdir -p "$m"
     mount -o ro "$p" "$m" 2>/dev/null || continue
   fi
-  fs=$(lsblk -nro FSTYPE "$p"); label=$(lsblk -nro LABEL "$p" | tr ' ' _)
+  fs=$(lsblk -dnro FSTYPE "$p"); label=$(lsblk -dnro LABEL "$p" | tr ' ' _)
   echo "$p ${fs:--} ${label:--} $m"
 done
 `
+
+// mountLine splits one findMountScript line. The mount point is last and is
+// kept whole, spaces and all.
+func mountLine(line string) (dev, fs, label, mnt string, ok bool) {
+	f := strings.SplitN(line, " ", 4)
+	if len(f) != 4 || f[3] == "" {
+		return "", "", "", "", false
+	}
+	return f[0], f[1], f[2], f[3], true
+}
 
 // collectMedia copies every medium's listing, and its files named in keep,
 // to MediaDir. A medium the adopter reformatted or unmounted is still found
@@ -135,18 +153,19 @@ func (b *box) collectMedia(media []target.Medium, keep []string) {
 		os.WriteFile(filepath.Join(dir, "medium.txt"), mounts.Bytes(), 0o644)
 		var listing strings.Builder
 		for n, line := range strings.Split(strings.TrimSpace(mounts.String()), "\n") {
-			f := strings.Fields(line)
-			if len(f) != 4 {
+			_, _, _, mnt, ok := mountLine(line)
+			if !ok {
 				continue
 			}
-			mnt := f[3]
 			var l bytes.Buffer
 			_ = b.ssh("vagrant", nil, &l, "sudo find "+shellQuote(mnt)+` -xdev -printf '%y\t%s\t%TY-%Tm-%TdT%TH:%TM\t%P\n' | sort -t "$(printf '\t')" -k4`)
 			fmt.Fprintf(&listing, "# partition %d: %s\n%s", n+1, line, l.String())
 			if len(keep) == 0 {
 				continue
 			}
-			if err := b.untarFrom(filepath.Join(dir, "files"), keepScript(mnt, keep)); err != nil {
+			// Each filesystem's files go in a directory of their own, so two
+			// partitions' files of the same name do not overwrite each other.
+			if err := b.untarFrom(filepath.Join(dir, "files", fmt.Sprintf("p%d", n+1)), keepScript(mnt, keep)); err != nil {
 				fmt.Fprintf(b.log, "pt: medium %s: keep: %v\n", m.ID, err)
 			}
 		}
@@ -154,14 +173,16 @@ func (b *box) collectMedia(media []target.Medium, keep []string) {
 	}
 }
 
-// keepScript tars the files named in keep, under 5 MB, from mnt.
+// keepScript tars the files named in keep, under 5 MB, from mnt. All of it
+// runs as root: a drive whose root the adopter left at mode 700 is still read.
 func keepScript(mnt string, keep []string) string {
 	names := make([]string, len(keep))
 	for i, k := range keep {
 		names[i] = "-name " + shellQuote(k)
 	}
-	return "cd " + shellQuote(mnt) + " && sudo find . -xdev -type f \\( " + strings.Join(names, " -o ") +
-		" \\) -size -5M -print0 | sudo tar --null -T - -cf -"
+	inner := "cd " + shellQuote(mnt) + " && find . -xdev -type f \\( " + strings.Join(names, " -o ") +
+		" \\) -size -5M -print0 | tar --null -T - -cf -"
+	return "sudo sh -c " + shellQuote(inner)
 }
 
 // untarFrom runs script on the box as vagrant and extracts its tar stream

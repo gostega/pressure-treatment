@@ -17,8 +17,9 @@ import tempfile
 MARKER = ".code-pantry-target"
 
 
-def ledgers(workspace, found):
-    """Every ledger.db the adopter left, workspace first."""
+def ledgers(workspace, found, media):
+    """Every ledger.db the adopter left: the workspace, then the PC, then
+    the drives (a pantry kept on one is copied off it with the medium)."""
     out = []
     for root, _, files in os.walk(workspace):
         if "ledger.db" in files:
@@ -28,6 +29,8 @@ def ledgers(workspace, found):
             p = os.path.join(found, n, "ledger.db")
             if os.path.isfile(p):
                 out.append(p)
+    for mid, rel in media_files(media, "ledger.db"):
+        out.append(os.path.join(media, mid, "files", rel))
     return out
 
 
@@ -60,8 +63,11 @@ def media_files(media, name):
 
 
 def label(db, workspace, found):
-    if db.startswith(found):
+    if db.startswith(found + os.sep):
         return "found:" + os.path.relpath(db, found)
+    media = os.path.join(os.path.dirname(found), "media")
+    if db.startswith(media + os.sep):
+        return "medium:" + os.path.relpath(db, media).replace(os.sep + "files" + os.sep, ":", 1)
     return os.path.relpath(db, workspace)
 
 
@@ -71,10 +77,10 @@ EXTERNAL = re.compile(rb"""(?:src|href)\s*=\s*["']?(?:https?:)?//""", re.I)
 def stages(workspace, found):
     media = os.path.join(os.path.dirname(found), "media")
     st = {}
-    dbs = ledgers(workspace, found)
+    dbs = ledgers(workspace, found, media)
     st["pantry_created"] = {
         "reached": bool(dbs),
-        "evidence": "a ledger at " + ", ".join(label(d, workspace, found) for d in dbs) if dbs else "no ledger.db in the workspace or anywhere on the PC",
+        "evidence": "a ledger at " + ", ".join(label(d, workspace, found) for d in dbs) if dbs else "no ledger.db in the workspace, anywhere on the PC or on any drive",
     }
     items = [(d, count(d, "items")) for d in dbs]
     best = max(items, key=lambda x: x[1], default=(None, 0))

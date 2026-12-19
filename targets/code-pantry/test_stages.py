@@ -52,6 +52,13 @@ class Stages(unittest.TestCase):
         self.assertFalse(st["ledger_on_medium"]["reached"])
         self.assertFalse(st["kit_readable"]["reached"])
 
+    def test_pantry_kept_on_a_drive(self):
+        ledger(os.path.join(self.media, "archive", "files", "p1", "pantry", "ledger.db"), 2)
+        st = stages.stages(self.ws, self.found)
+        self.assertTrue(st["pantry_created"]["reached"], st)
+        self.assertTrue(st["item_recorded"]["reached"], st)
+        self.assertIn("medium:archive:p1/pantry/ledger.db", st["item_recorded"]["evidence"])
+
 
 if __name__ == "__main__":
     unittest.main()
