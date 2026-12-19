@@ -495,8 +495,7 @@ func (b *box) claude(ctx context.Context, o Options, keyName string) (Result, er
 		return res, copyErr
 	}
 	if res.Stopped == "error" {
-		tail, _ := os.ReadFile(filepath.Join(o.RunDir, "stderr.log"))
-		return res, fmt.Errorf("adopter on the vm exited %d: %s", res.ExitCode, strings.TrimSpace(lastLines(string(tail), 5)))
+		return res, fmt.Errorf("adopter on the vm exited %d: %s", res.ExitCode, tw.why(filepath.Join(o.RunDir, "stderr.log")))
 	}
 	return res, nil
 }

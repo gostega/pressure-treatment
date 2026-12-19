@@ -161,7 +161,7 @@ func (s Sprite) Run(ctx context.Context, o Options) (Result, error) {
 		return res, fmt.Errorf("extract out/: %w", err)
 	}
 	if res.Stopped == "error" {
-		return res, fmt.Errorf("claude on sprite exited %d", res.ExitCode)
+		return res, fmt.Errorf("claude on sprite exited %d: %s", res.ExitCode, tw.failure)
 	}
 	return res, writeResult(o.RunDir, res)
 }

@@ -1,0 +1,78 @@
+# surfactor-reporter@.service — run one reporter, once.
+#
+# Templated by instance, so one unit file runs every reporter on the box:
+#
+#     /etc/surfactor/default.env        URL and token, shared      0640 root:surfactor
+#     /etc/surfactor/<instance>.env     node id and the check      0640 root:surfactor
+#
+#     systemctl enable --now surfactor-reporter@mail-587.timer
+#
+# See README.md in this directory. The token is in an EnvironmentFile and never
+# in this unit, never in a drop-in, never on a command line (../../CONTRACT.md
+# §Secrets) — argv is world-readable in /proc and lands in the journal of
+# anything that logs a command.
+
+[Unit]
+Description=surfactor reporter: %i
+Documentation=file:/opt/surfactor/reporters/CONTRACT.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+
+# The reporter needs nothing but network access. Run it as a nobody with a
+# reason to exist:  useradd --system --no-create-home --shell /usr/sbin/nologin surfactor
+User=surfactor
+Group=surfactor
+
+# The shared half first, then the per-instance half, which may override it.
+# The dash on the second means a missing file is not a startup failure — an
+# instance with everything in default.env is legitimate.
+EnvironmentFile=/etc/surfactor/default.env
+EnvironmentFile=-/etc/surfactor/%i.env
+
+# systemd will not take the executable itself from a variable — the unit is the
+# contract about what runs, and a variable would hollow it out. /usr/bin/env is
+# the literal executable, and $SURFACTOR_CHECK (single $, so it is split on
+# whitespace) is the reporter and its arguments:
+#
+#     SURFACTOR_CHECK=/opt/surfactor/reporters/python/check_tcp_port.py mail01 587
+#
+# If you would rather each instance name its own reporter explicitly, drop the
+# variable and write a per-instance override instead:
+#
+#     systemctl edit surfactor-reporter@mail-587
+#     [Service]
+#     ExecStart=
+#     ExecStart=/opt/surfactor/reporters/python/check_tcp_port.py mail01 587
+ExecStart=/usr/bin/env $SURFACTOR_CHECK
+
+# A check that hangs must not pile up behind itself. Type=oneshot already keeps
+# the next timer firing from starting a second run while this one is active, and
+# this bounds how long "active" can last. A killed run reports nothing at all,
+# the node goes stale, and stale is grey — the right answer for a check that
+# never reached a verdict.
+TimeoutStartSec=60
+
+# The reporter exits with the CHECK's code — 0 up, 1 down, 2 degraded, 3 unknown
+# (../../CONTRACT.md §Exit codes) — so `systemctl status` and `systemctl
+# list-units --failed` say what the check said. That is the point, and it means a
+# `down` service shows as failed. If your alerting treats a failed unit as an
+# incident of its own, uncomment this and the unit goes green whatever the check
+# said — you lose the local signal and keep only the board:
+#SuccessExitStatus=0 1 2 3
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -76,3 +76,33 @@ class Classify(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Board(unittest.TestCase):
+    """The board comes from the workspace, or from the vm backend's found
+    directory when the workspace has none (ADR 0011 amendment 1)."""
+
+    def make_db(self, path, node):
+        import sqlite3
+        path.parent.mkdir(parents=True, exist_ok=True)
+        c = sqlite3.connect(path)
+        c.execute("create table nodes (id integer, name text)")
+        c.execute("create table paths (id integer, name text, node_order text)")
+        c.execute("create table path_children (path_id integer, node_id integer)")
+        c.execute("insert into nodes values (1, ?)", (node,))
+        c.commit()
+        c.close()
+
+    def test_found_when_workspace_has_none(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            ws, found, out = d / "ws", d / "found", d / "out"
+            ws.mkdir(), out.mkdir()
+            self.make_db(found / "1" / "surfactor.db", "dns")
+            rel, nodes, _ = score.board(ws, out, found)
+            self.assertEqual((rel, nodes), ("found:1/surfactor.db", {1: "dns"}))
+            self.make_db(ws / "data" / "surfactor.db", "own")
+            rel, nodes, _ = score.board(ws, out, found)
+            self.assertEqual((rel, nodes), ("data/surfactor.db", {1: "own"}))
+            self.assertEqual(score.board(ws / "data" / "none", out, None)[0], None)

@@ -1,0 +1,83 @@
+# surfactor-report@.service — run one reporter, once.
+#
+# A TEMPLATE unit: the instance name after the @ is the name of a check, and it
+# selects the check's own environment file. One unit file, any number of
+# reporters, and adding a reporter is adding one env file and enabling one timer.
+#
+#   systemctl --user enable --now surfactor-report@internal-dns.timer
+#
+# reads   ~/.config/surfactor-reporters/env
+#             SURFACTOR_URL, SURFACTOR_WRITE_TOKEN, SURFACTOR_REPORTED_BY —
+#             everything shared, and the TOKEN, which lives there and nowhere
+#             else (reporters/CONTRACT.md §Secrets come from the environment).
+#             Not in this file, not in the instance file that gets committed as
+#             an example, and never on a command line where `ps` can read it.
+#         ~/.config/surfactor-reporters/checks/%i.env
+#             SURFACTOR_NODE — the one node this instance reports to
+#             SURFACTOR_REPORTER — absolute path to the reporter script
+#             SURFACTOR_REPORTER_ARGS — optional, word-split
+#             plus whatever that reporter's own header documents
+#
+# USER UNITS, not system units. `systemctl --user`, files under
+# ~/.config/systemd/user/, running as you. A reporter needs no privilege it
+# does not already have — it makes an outbound HTTP call and runs a check — and
+# giving one root because "it is a monitoring agent" is how monitoring becomes
+# the largest attack surface on the estate. Where a check genuinely needs a
+# capability (dhcp-lease.sh building a raw packet), give the BINARY that
+# capability with setcap and leave the unit alone.
+#
+# Persist across logout with `loginctl enable-linger $USER`, or the timers stop
+# with your session — the one thing about user units that surprises everybody.
+
+[Unit]
+Description=surfactor reporter: %i
+Documentation=https://github.com/gostega/surfactor/blob/main/docs/reporters.md
+# A report that cannot be delivered is logged and changes nothing else, so
+# there is nothing to order this after and nothing it should block.
+After=network-online.target
+
+[Service]
+Type=oneshot
+
+# Declared empty FIRST so a check with no positional arguments does not log
+# "Referenced but unset environment variable" once a minute for ever. Both
+# EnvironmentFile lines below can still override it — systemd applies these in
+# the order they appear.
+Environment=SURFACTOR_REPORTER_ARGS=
+
+EnvironmentFile=%h/.config/surfactor-reporters/env
+EnvironmentFile=%h/.config/surfactor-reporters/checks/%i.env
+
+# `${SURFACTOR_REPORTER_ARGS}` is deliberately unquoted so a check taking
+# positional arguments (check-tcp-port.sh HOST PORT) works from one line of the
+# instance file. Everything sensitive is a variable the reporter reads from the
+# environment — nothing sensitive is ever an argument.
+ExecStart=/bin/bash -c 'exec "${SURFACTOR_REPORTER:?set SURFACTOR_REPORTER in the instance env file}" ${SURFACTOR_REPORTER_ARGS}'
+
+# A check that hangs must not pile up behind the next tick. 45s clears every
+# shipped reporter's own budget; raise it per instance with a drop-in if you
+# have a slow one.
+TimeoutStartSec=45
+
+# NO SuccessExitStatus, and no Restart. The reporter exits with the check's own
+# code (0 up, 1 down, 2 degraded, 3 unknown — reporters/CONTRACT.md §Exit
+# codes), so `systemctl --user status surfactor-report@internal-dns` says what
+# the check said. Widening the success set would throw that away, and retrying
+# would report the same state twice and tell the board nothing new.
+#
+# The consequence to expect: a node that is legitimately `down` shows as
+# `failed` in `systemctl --user list-units`. That is the design, not a fault.
+
+# It reads two files in the home directory and talks to one HTTP endpoint.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+
+[Install]
+WantedBy=default.target

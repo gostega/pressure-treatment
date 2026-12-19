@@ -1,0 +1,82 @@
+# .github/workflows/report-deploy.yml — the deploy window, reported honestly.
+#
+# unknown while deploying · up when the smoke test passes · down when the smoke
+# test fails · unknown when anything ELSE in the job fails.
+#
+# That last one is the whole reason this file is longer than the four curl lines
+# in surfactor's README. A job can fail for reasons that say nothing about the
+# service: a checkout that 500s, a runner that dies, a lint step, an expired
+# registry credential. `if: failure()` on the whole job would report `down` for
+# every one of them — a red lamp caused by CI, for a service that is up and
+# serving. Only the SMOKE TEST's own outcome is allowed to turn a lamp red
+# (reporters/CONTRACT.md, spec §0).
+
+name: deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+env:
+  SURFACTOR_URL: ${{ vars.SURFACTOR_URL }}
+  # The node the deploy pipeline owns. See README.md: one node, one reporter —
+  # if a cron reporter also reports on this node, they will fight and surfactor
+  # will mark it contested.
+  SURFACTOR_NODE: "23"
+  SURFACTOR_REPORTED_BY: gha-deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # A hosted runner has to be able to reach the instance: a self-hosted runner,
+    # a tailnet step, or an ingress that accepts the write token. If it cannot,
+    # every report below is skipped by `|| true`, the node goes stale, and stale
+    # is grey — which is the correct outcome and not a broken pipeline.
+    steps:
+      - uses: actions/checkout@v4
+
+      # Mid-deploy is "could not check", not "down". The service may be fine, it
+      # may be half-swapped, and nothing has tested it either way.
+      - name: surfactor — deploying
+        env:
+          SURFACTOR_WRITE_TOKEN: ${{ secrets.SURFACTOR_WRITE_TOKEN }}
+        run: |
+          curl -sS -m 5 -X PATCH \
+            -H "X-Reported-By: $SURFACTOR_REPORTED_BY" \
+            ${SURFACTOR_WRITE_TOKEN:+-H "Authorization: Bearer $SURFACTOR_WRITE_TOKEN"} \
+            "$SURFACTOR_URL/api/nodes/$SURFACTOR_NODE/unknown" || true
+
+      - name: deploy
+        run: ./deploy.sh
+
+      # continue-on-error keeps the job alive long enough to report, and the
+      # step's recorded outcome is what the report is built from.
+      - name: smoke test
+        id: smoke
+        continue-on-error: true
+        run: ./smoke.sh
+
+      - name: surfactor — report the outcome
+        if: always()
+        env:
+          SURFACTOR_WRITE_TOKEN: ${{ secrets.SURFACTOR_WRITE_TOKEN }}
+          SMOKE: ${{ steps.smoke.outcome }}
+        run: |
+          case "$SMOKE" in
+            success) state=up ;;       # checked, passed
+            failure) state=down ;;     # checked, failed — the only route to red
+            *)       state=unknown ;;  # skipped or cancelled: it never ran
+          esac
+          echo "surfactor: node $SURFACTOR_NODE -> $state (smoke: $SMOKE)"
+          # Never fail the pipeline because the board is unreachable.
+          curl -sS -m 5 -X PATCH \
+            -H "X-Reported-By: $SURFACTOR_REPORTED_BY" \
+            ${SURFACTOR_WRITE_TOKEN:+-H "Authorization: Bearer $SURFACTOR_WRITE_TOKEN"} \
+            "$SURFACTOR_URL/api/nodes/$SURFACTOR_NODE/$state" || true
+
+      # The pipeline still has to fail when the smoke test failed — otherwise a
+      # broken deploy is a green tick. continue-on-error moved the failure here.
+      - name: fail the job if the smoke test failed
+        if: steps.smoke.outcome == 'failure'
+        run: exit 1

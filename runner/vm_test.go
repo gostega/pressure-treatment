@@ -82,3 +82,24 @@ func TestWithUUID(t *testing.T) {
 		t.Error("no current filter changed the definition")
 	}
 }
+
+// A run Claude Code refused (the operator's usage limit) says why, not
+// "exited 1:" with nothing after it, as the first SRE vm run did.
+func TestTranscriptWriterWhy(t *testing.T) {
+	dir := t.TempDir()
+	tw, err := newTranscriptWriter(dir, 0, func() {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tw.line([]byte(`{"type":"result","subtype":"success","is_error":true,"result":"You've hit your 5-hour limit","total_cost_usd":0}`))
+	tw.close()
+	if got := tw.why(filepath.Join(dir, "stderr.log")); got != "You've hit your 5-hour limit" {
+		t.Errorf("why = %q", got)
+	}
+	ok, _ := newTranscriptWriter(t.TempDir(), 0, func() {})
+	ok.line([]byte(`{"type":"result","is_error":false,"result":"done"}`))
+	ok.close()
+	if ok.failure != "" {
+		t.Errorf("a successful result read as a failure: %q", ok.failure)
+	}
+}

@@ -130,8 +130,7 @@ func (c Container) Run(ctx context.Context, o Options) (Result, error) {
 		return res, copyErr
 	}
 	if res.Stopped == "error" {
-		tail, _ := os.ReadFile(filepath.Join(o.RunDir, "stderr.log"))
-		return res, fmt.Errorf("adopter container exited %d: %s", res.ExitCode, strings.TrimSpace(lastLines(string(tail), 5)))
+		return res, fmt.Errorf("adopter container exited %d: %s", res.ExitCode, tw.why(filepath.Join(o.RunDir, "stderr.log")))
 	}
 	return res, writeResult(o.RunDir, res)
 }

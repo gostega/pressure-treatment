@@ -15,6 +15,12 @@ GATEWAY=172.28.0.1
 
 iptables -F OUTPUT
 iptables -A OUTPUT -o lo -j ACCEPT
+# Replies on connections something else opened to this namespace. The
+# post-run instance is published on the host's loopback, and Docker's proxy
+# connects to it from the gateway: without this its answers were refused and
+# the instance never looked ready (first vm run 02, 2026-12-13). Nothing the
+# adopter opens is ESTABLISHED before this chain has accepted it.
+iptables -A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 iptables -A OUTPUT -d "$GATEWAY" -j REJECT
 iptables -A OUTPUT -d "$LAB" -j ACCEPT
 for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16; do
