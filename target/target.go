@@ -253,6 +253,11 @@ type Medium struct {
 	Size  string `yaml:"size"`  // qemu-img size: 512M, 2G
 	FS    string `yaml:"fs"`    // vfat | exfat | ext4
 	Bus   string `yaml:"bus"`   // usb (default) | sata
+	// UnplugWhen, when set, is a path on the medium: once the adopter has
+	// put a file there, the runner pulls the drive out of the PC mid-run,
+	// as someone takes a stick that is ready (ADR 0012 amendment 2). It is
+	// plugged back in after the run, only so its evidence can be copied.
+	UnplugWhen string `yaml:"unplug_when"`
 }
 
 // Issues says where the runner files the adopter's drafts.
@@ -483,6 +488,9 @@ func (t Target) validate(dir string) error {
 			case "usb", "sata":
 			default:
 				return fmt.Errorf("vm.media[%d]: bus %q: usb or sata", i, m.Bus)
+			}
+			if u := m.UnplugWhen; u != "" && (filepath.IsAbs(u) || filepath.Clean(u) != u || u == "." || strings.HasPrefix(u, "..") || strings.ContainsAny(u, "'\"`$\\")) {
+				return fmt.Errorf("vm.media[%d]: unplug_when %q: a clean relative path on the medium", i, u)
 			}
 			ids[m.ID], labels[m.Label] = true, true
 		}

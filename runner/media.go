@@ -2,12 +2,15 @@ package runner
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/gostega/pressure-treatment/target"
 )
@@ -84,10 +87,12 @@ func (b *box) attachMedia(media []target.Medium) error {
 			return fmt.Errorf("vol-path %s: %w", vol, err)
 		}
 		dev := "sd" + string(rune('a'+i))
-		args := []string{"-c", libvirtURI, "attach-disk", b.name, strings.TrimSpace(string(path)), dev,
-			"--targetbus", m.Bus, "--subdriver", "raw", "--serial", MediumSerial(m.ID), "--live"}
-		if out, err := exec.Command("virsh", args...).CombinedOutput(); err != nil {
-			return fmt.Errorf("attach %s: %v: %s", m.ID, err, out)
+		if b.disks == nil {
+			b.disks = map[string]disk{}
+		}
+		b.disks[m.ID] = disk{path: strings.TrimSpace(string(path)), dev: dev, bus: m.Bus}
+		if err := b.plug(m.ID); err != nil {
+			return err
 		}
 		script := "sudo bash -s " + strings.Join([]string{
 			shellQuote(MediumSerial(m.ID)), shellQuote(m.FS), shellQuote(m.Label), VMUser, partType(m.FS)}, " ")
@@ -97,6 +102,110 @@ func (b *box) attachMedia(media []target.Medium) error {
 		fmt.Fprintf(b.log, "pt: medium %s: %s %s %s on %s\n", m.ID, m.Size, m.FS, m.Label, m.Bus)
 	}
 	return nil
+}
+
+// disk is how one medium is attached, so it can be pulled and put back.
+type disk struct{ path, dev, bus string }
+
+// plug attaches a medium's volume to the running box, by its serial.
+func (b *box) plug(id string) error {
+	d := b.disks[id]
+	args := []string{"-c", libvirtURI, "attach-disk", b.name, d.path, d.dev,
+		"--targetbus", d.bus, "--subdriver", "raw", "--serial", MediumSerial(id), "--live"}
+	if out, err := exec.Command("virsh", args...).CombinedOutput(); err != nil {
+		return fmt.Errorf("attach %s: %v: %s", id, err, out)
+	}
+	return nil
+}
+
+// readyScript exits 0 when the medium with a given serial is in the PC and
+// carries a file at the given path on any of its mounted filesystems.
+const readyScript = `serial=$1 rel=$2
+dev=$(lsblk -dnro NAME,SERIAL | awk -v s="$serial" '$2==s {print $1; exit}')
+[ -n "$dev" ] || exit 1
+for p in $(lsblk -nro PATH "/dev/$dev"); do
+  for m in $(findmnt -nro TARGET -S "$p"); do
+    m=$(printf '%b' "$m")
+    [ -e "$m/$rel" ] && exit 0
+  done
+done
+exit 1
+`
+
+// ejectScript flushes and unmounts every filesystem of the medium with a
+// given serial, as a desktop does when a drive is taken: the mount points
+// go, and nothing the adopter wrote is left unwritten.
+const ejectScript = `serial=$1
+dev=$(lsblk -dnro NAME,SERIAL | awk -v s="$serial" '$2==s {print $1; exit}')
+[ -n "$dev" ] || exit 0
+sync
+for p in $(lsblk -nro PATH "/dev/$dev"); do
+  for m in $(findmnt -nro TARGET -S "$p"); do
+    umount -l "$(printf '%b' "$m")" || true
+  done
+done
+`
+
+// watchUnplug pulls each medium with UnplugWhen out of the box once the
+// adopter has put that file on it, until ctx ends. It returns the ids it
+// pulled, once ctx has ended. The adopter sees the drive go as a pulled USB
+// drive goes; the time and the file that triggered it are kept in
+// MediaDir/<id>/unplugged.txt.
+func (b *box) watchUnplug(ctx context.Context, media []target.Medium, every time.Duration) <-chan []string {
+	done := make(chan []string, 1)
+	go func() {
+		var pulled []string
+		waiting := map[string]target.Medium{}
+		for _, m := range media {
+			if m.UnplugWhen != "" {
+				waiting[m.ID] = m
+			}
+		}
+		t := time.NewTicker(every)
+		defer t.Stop()
+		for len(waiting) > 0 {
+			select {
+			case <-ctx.Done():
+				done <- pulled
+				return
+			case <-t.C:
+			}
+			for id, m := range waiting {
+				if b.ssh("vagrant", strings.NewReader(readyScript), io.Discard, "sudo bash -s "+shellQuote(MediumSerial(id))+" "+shellQuote(m.UnplugWhen)) != nil {
+					continue
+				}
+				_ = b.ssh("vagrant", strings.NewReader(ejectScript), nil, "sudo bash -s "+shellQuote(MediumSerial(id)))
+				out, err := exec.Command("virsh", "-c", libvirtURI, "detach-disk", b.name, b.disks[id].dev, "--live").CombinedOutput()
+				if err != nil {
+					fmt.Fprintf(b.log, "pt: medium %s: unplug: %v: %s\n", id, err, out)
+					continue
+				}
+				delete(waiting, id)
+				pulled = append(pulled, id)
+				dir := filepath.Join(MediaDir(filepath.Dir(b.dir)), id)
+				os.MkdirAll(dir, 0o755)
+				note := fmt.Sprintf("unplugged %s, once %s was on it\n", time.Now().UTC().Format(time.RFC3339), m.UnplugWhen)
+				os.WriteFile(filepath.Join(dir, "unplugged.txt"), []byte(note), 0o644)
+				fmt.Fprintf(b.log, "pt: medium %s: %s", id, note)
+			}
+		}
+		<-ctx.Done()
+		done <- pulled
+	}()
+	return done
+}
+
+// replug puts pulled media back in, after the run, so their evidence can be
+// copied off; collectMedia mounts them read-only.
+func (b *box) replug(ids []string) {
+	for _, id := range ids {
+		if err := b.plug(id); err != nil {
+			fmt.Fprintf(b.log, "pt: medium %s: replug for collection: %v\n", id, err)
+		}
+	}
+	if len(ids) > 0 {
+		_ = b.ssh("vagrant", nil, nil, "sudo udevadm settle; sleep 2")
+	}
 }
 
 // findMountScript prints one line per filesystem on the medium with a given

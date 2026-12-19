@@ -88,7 +88,11 @@ func (v VM) Run(ctx context.Context, o Options) (Result, error) {
 	if err := box.ssh(VMUser, strings.NewReader(keyValue), nil, `umask 077; cat > "$HOME/.pt-key"`); err != nil {
 		return Result{Backend: v.Name()}, fmt.Errorf("pass the key: %w", err)
 	}
+	wctx, stopWatch := context.WithCancel(ctx)
+	pulled := box.watchUnplug(wctx, v.Spec.Media, 15*time.Second)
 	res, runErr := box.claude(ctx, o, keyName)
+	stopWatch()
+	box.replug(<-pulled)
 	if err := box.pull(o.Workspace); err != nil && runErr == nil {
 		runErr = fmt.Errorf("copy the workspace back: %w", err)
 	}
@@ -108,7 +112,8 @@ type box struct {
 	env    []string
 	sshCfg string
 	log    *os.File
-	vols   []string // libvirt volumes made for media, removed with the box
+	vols   []string        // libvirt volumes made for media, removed with the box
+	disks  map[string]disk // how each medium is attached, by id
 }
 
 func vmName(runDir string) string { return containerName(runDir) }

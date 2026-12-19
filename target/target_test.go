@@ -154,6 +154,12 @@ func TestVMMediaValidation(t *testing.T) {
 	if err := tg.validate("x"); err != nil {
 		t.Fatal(err)
 	}
+	ok := base()
+	ok.VM.Media[0].UnplugWhen = "manifests/index.html"
+	ok.Prompt.Outside, ok.Prompt.OutsideRoots = "o", []string{"/"}
+	if err := ok.validate("x"); err != nil {
+		t.Errorf("unplug_when and outside_roots: %v", err)
+	}
 	if tg.VM.Media[0].Bus != "usb" {
 		t.Errorf("bus defaults to usb, got %q", tg.VM.Media[0].Bus)
 	}
@@ -169,6 +175,13 @@ func TestVMMediaValidation(t *testing.T) {
 		"path in collect":       func(t *Target) { t.VM.Collect = []string{"../etc/passwd"} },
 		"glob in keep":          func(t *Target) { t.VM.MediaKeep = []string{"*.yaml"} },
 		"binaryless with ready": func(t *Target) { t.Instance.Ready = "/x" },
+		"unplug absolute":       func(t *Target) { t.VM.Media[0].UnplugWhen = "/manifests/index.html" },
+		"unplug escapes":        func(t *Target) { t.VM.Media[0].UnplugWhen = "../x" },
+		"unplug quote":          func(t *Target) { t.VM.Media[0].UnplugWhen = "a'b" },
+		"outside_roots alone":   func(t *Target) { t.Prompt.OutsideRoots = []string{"/srv"} },
+		"outside_roots relative": func(t *Target) {
+			t.Prompt.Outside, t.Prompt.OutsideRoots = "o", []string{"srv"}
+		},
 	} {
 		tg := base()
 		mut(&tg)
