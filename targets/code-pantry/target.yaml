@@ -42,7 +42,8 @@ stage_table: "this list: 0 built (code-pantry built from the checkout), 1 pantry
 
 stages:
   - name: built
-    command: ["make build", "go build"]
+    # Every string must appear in one command: the README's own step.
+    command: ["make build"]
   - name: pantry_created
     instance: true
   - name: item_recorded
@@ -60,7 +61,9 @@ vm:
   dir: vm
   media:
     - {id: fieldkit-1, label: FIELDKIT1, size: 1G, fs: vfat}
-    - {id: fieldkit-2, label: FIELDKIT2, size: 1G, fs: exfat}
+    # Crew B takes its stick once its list is on it (ADR 0012 amendment 2):
+    # absent is not missing.
+    - {id: fieldkit-2, label: FIELDKIT2, size: 1G, fs: exfat, unplug_when: manifests/index.html}
     - {id: archive, label: ARCHIVE, size: 4G, fs: ext4}
   # The pantry's default home is outside /work; its files are copied back
   # from wherever the adopter put them.

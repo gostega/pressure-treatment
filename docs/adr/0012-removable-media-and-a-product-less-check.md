@@ -109,3 +109,34 @@ are fixed before the second run.
   the company slug in the run id, which the operator chooses. A target can
   now say `private: true`, and `pt stage` writes a `.gitignore` of `*` into
   every run directory of that target. The pattern stays as a second guard.
+
+## Amendment 2 (2026-12-20): a drive taken mid-run
+
+code-pantry's third principle is "absent is not missing". A drive that isn't
+plugged in is `PRESENT-ELSEWHERE` with a date it was last seen, and is never
+a deficit. Runs 01 and 02 kept every drive in the PC throughout, so they
+never tested it.
+
+A medium may now say `unplug_when: <path on the medium>`. While the adopter
+works, the runner checks every 15 seconds. Once the adopter has put a file
+there, the runner:
+
+1. syncs and unmounts the drive, as a desktop does when a drive is ejected;
+2. detaches the disk from the running VM, so it is gone from `lsblk`, as a
+   pulled stick is;
+3. records the time, and the file that triggered it, in
+   `vm/media/<id>/unplugged.txt`.
+
+After the run, it plugs the disk back in, only so the collector can copy
+its evidence off.
+
+For code-pantry, FIELDKIT2 goes once `manifests/index.html` is on it: the
+moment Crew B's stick has its list, Crew B takes it to the ute. Nothing in
+the documents warns the adopter. The drive register already says the sticks
+live in the utes, and a stick taken once it looks ready is what an office
+sees. The trigger is the list rather than the tools, so the stick may leave
+half-loaded. That is the case where absent and missing are easiest to
+confuse.
+
+This is a change to the target alone. The commit, company and persona are
+the same as run 02.
