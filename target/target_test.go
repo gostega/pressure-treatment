@@ -136,3 +136,57 @@ func TestLoadSurfactorBoard(t *testing.T) {
 		t.Errorf("answer_key = %v, want the estate (issue #10)", tg.AnswerKey)
 	}
 }
+
+// A vm with no lab NIC, media and no product binary (ADR 0012).
+func TestVMMediaValidation(t *testing.T) {
+	base := func() Target {
+		return Target{
+			ID: "x", Name: "x", Source: Source{Dir: "src"}, StageTable: "t",
+			Stages:   []Stage{{Name: "a", Instance: true}},
+			Prompt:   Prompt{Network: "n", Work: "w", Stop: "s"},
+			Issues:   Issues{Repo: "o/r", Label: "l"},
+			Instance: &Instance{Check: []string{"c"}},
+			VM: &VM{Dir: "vm", Media: []Medium{{ID: "kit-1", Label: "FIELDKIT1", Size: "1G", FS: "vfat"}},
+				Collect: []string{"ledger.db"}, MediaKeep: []string{".code-pantry-target"}},
+		}
+	}
+	tg := base()
+	if err := tg.validate("x"); err != nil {
+		t.Fatal(err)
+	}
+	ok := base()
+	ok.VM.Media[0].UnplugWhen = "manifests/index.html"
+	ok.Prompt.Outside, ok.Prompt.OutsideRoots = "o", []string{"/"}
+	if err := ok.validate("x"); err != nil {
+		t.Errorf("unplug_when and outside_roots: %v", err)
+	}
+	if tg.VM.Media[0].Bus != "usb" {
+		t.Errorf("bus defaults to usb, got %q", tg.VM.Media[0].Bus)
+	}
+	for name, mut := range map[string]func(*Target){
+		"network without address": func(t *Target) { t.VM.Network = "labnet" },
+		"duplicate label": func(t *Target) {
+			t.VM.Media = append(t.VM.Media, Medium{ID: "kit-2", Label: "FIELDKIT1", Size: "1G", FS: "vfat"})
+		},
+		"label too long":        func(t *Target) { t.VM.Media[0].Label = "FIELDKIT0001" },
+		"bad fs":                func(t *Target) { t.VM.Media[0].FS = "ntfs" },
+		"bad size":              func(t *Target) { t.VM.Media[0].Size = "1T" },
+		"bad bus":               func(t *Target) { t.VM.Media[0].Bus = "scsi" },
+		"path in collect":       func(t *Target) { t.VM.Collect = []string{"../etc/passwd"} },
+		"glob in keep":          func(t *Target) { t.VM.MediaKeep = []string{"*.yaml"} },
+		"binaryless with ready": func(t *Target) { t.Instance.Ready = "/x" },
+		"unplug absolute":       func(t *Target) { t.VM.Media[0].UnplugWhen = "/manifests/index.html" },
+		"unplug escapes":        func(t *Target) { t.VM.Media[0].UnplugWhen = "../x" },
+		"unplug quote":          func(t *Target) { t.VM.Media[0].UnplugWhen = "a'b" },
+		"outside_roots alone":   func(t *Target) { t.Prompt.OutsideRoots = []string{"/srv"} },
+		"outside_roots relative": func(t *Target) {
+			t.Prompt.Outside, t.Prompt.OutsideRoots = "o", []string{"srv"}
+		},
+	} {
+		tg := base()
+		mut(&tg)
+		if err := tg.validate("x"); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}

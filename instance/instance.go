@@ -65,6 +65,9 @@ func Check(tg target.Target, workspace, binary, scratch, out, found string) Repo
 	if in == nil {
 		return Report{Error: "target declares no instance"}
 	}
+	if in.Binary == "" {
+		return checkArtefacts(tg, workspace, scratch, out, found)
+	}
 	db, err := findDatabase(workspace, in.Database)
 	rel, _ := filepath.Rel(workspace, db)
 	if err != nil && found != "" {
@@ -127,6 +130,12 @@ func Check(tg target.Target, workspace, binary, scratch, out, found string) Repo
 		rep.Error = err.Error()
 		return rep
 	}
+	return parseChecker(tg, rep, printed)
+}
+
+// parseChecker reads a checker's {"stages": …} or {"error": …} into rep, one
+// entry per instance stage the target declares.
+func parseChecker(tg target.Target, rep Report, printed []byte) Report {
 	var got struct {
 		Stages map[string]Stage `json:"stages"`
 		Error  string           `json:"error"`
@@ -173,12 +182,29 @@ func checkContainer(tg target.Target, scratch, bin, dbCopy string, keys []string
 	return runChecker(tg.Dir, tg.Instance.Check, url, scratch, out, CheckTimeout)
 }
 
+// checkArtefacts runs a target's checker with no product started: it reads
+// the adopter's workspace and what the runner collected from the box
+// ({found}: files from outside /work, and media) itself (ADR 0012).
+func checkArtefacts(tg target.Target, workspace, scratch, out, found string) Report {
+	if out == "" {
+		out = scratch
+	}
+	if err := os.MkdirAll(scratch, 0o755); err != nil {
+		return Report{Error: err.Error()}
+	}
+	printed, err := runChecker(tg.Dir, tg.Instance.Check, "", scratch, out, CheckTimeout, "{workspace}", workspace, "{found}", found)
+	if err != nil {
+		return Report{Error: err.Error()}
+	}
+	return parseChecker(tg, Report{}, printed)
+}
+
 // runChecker runs the target's check command against url and returns what
-// it printed.
-func runChecker(targetDir string, command []string, url, scratch, out string, timeout time.Duration) ([]byte, error) {
+// it printed. extra are further placeholder, value pairs.
+func runChecker(targetDir string, command []string, url, scratch, out string, timeout time.Duration, extra ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	cr := strings.NewReplacer("{target}", targetDir, "{url}", url, "{out}", out)
+	cr := strings.NewReplacer(append([]string{"{target}", targetDir, "{url}", url, "{out}", out}, extra...)...)
 	args := make([]string, len(command))
 	for i, a := range command {
 		args[i] = cr.Replace(a)

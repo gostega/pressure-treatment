@@ -26,10 +26,40 @@ func TestAuditReviewCases(t *testing.T) {
 	}
 	for _, c := range cases {
 		tr := &Transcript{ToolUses: []ToolUse{c.use}} // each case starts at the workspace
-		a := tr.Audit(core, ws, forbidden)
+		a := tr.Audit(core, ws, forbidden, nil)
 		if (len(a.Escapes) > 0) != c.escape || (len(a.SourceReads) > 0) != c.source {
 			t.Errorf("%s: escapes=%v source=%v, want escape=%v source=%v", c.name, a.Escapes, a.SourceReads, c.escape, c.source)
 		}
+	}
+}
+
+// A root the target gives the adopter beyond the workspace is not an escape,
+// unless it is also under a forbidden prefix; other outside paths still are.
+func TestAuditOutsideRoots(t *testing.T) {
+	src := Source{Dir: "/work/code-pantry", Rel: ".", Ext: ".go"}
+	forbidden := []string{"/home/user/pressure-treatment"}
+	allowed := []string{"/media/admin", "/srv"}
+	cases := []struct {
+		name   string
+		use    ToolUse
+		escape bool
+	}{
+		{"read on a drive", ToolUse{Name: "Read", Input: map[string]any{"file_path": "/media/admin/FIELDKIT1/manifests/index.html"}}, false},
+		{"write the pantry home", ToolUse{Name: "Write", Input: map[string]any{"file_path": "/srv/pantry/inventory.yaml", "content": "x"}}, false},
+		{"relative onto a drive", ToolUse{Name: "Bash", Input: map[string]any{"command": "cd /media/admin/ARCHIVE && ls ../FIELDKIT2"}}, false},
+		{"read elsewhere", ToolUse{Name: "Read", Input: map[string]any{"file_path": "/etc/hosts"}}, true},
+		{"read under a forbidden prefix", ToolUse{Name: "Read", Input: map[string]any{"file_path": "/home/user/pressure-treatment/DESIGN.md"}}, true},
+	}
+	for _, c := range cases {
+		tr := &Transcript{ToolUses: []ToolUse{c.use}}
+		if got := len(tr.Audit(src, "/work", forbidden, allowed).Escapes) > 0; got != c.escape {
+			t.Errorf("%s: escape=%v, want %v", c.name, got, c.escape)
+		}
+	}
+	// "/" gives the adopter the whole machine, and still not our trees.
+	tr := &Transcript{ToolUses: []ToolUse{{Name: "Read", Input: map[string]any{"file_path": "/home/user/pressure-treatment/x"}}}}
+	if len(tr.Audit(src, "/work", forbidden, []string{"/"}).Escapes) == 0 {
+		t.Error("a forbidden path under / was allowed")
 	}
 }
 
@@ -68,7 +98,7 @@ func TestAuditRootSource(t *testing.T) {
 	}
 	for _, c := range cases {
 		tr := &Transcript{ToolUses: []ToolUse{c.use}}
-		a := tr.Audit(src, ws, nil)
+		a := tr.Audit(src, ws, nil, nil)
 		if (len(a.SourceReads) > 0) != c.source {
 			t.Errorf("%s: source=%v, want %v", c.name, a.SourceReads, c.source)
 		}

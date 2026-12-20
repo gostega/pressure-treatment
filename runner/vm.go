@@ -30,7 +30,7 @@ type VM struct {
 	Spec      target.VM
 	TargetID  string
 	TargetDir string
-	Database  string // the instance's database file name, looked for outside /work afterwards
+	Collect   []string // file names copied back from outside /work afterwards (an instance's database, a ledger)
 }
 
 func (VM) Name() string { return "vm" }
@@ -57,6 +57,9 @@ func (v VM) Run(ctx context.Context, o Options) (Result, error) {
 	if err := box.gate(v); err != nil {
 		return Result{Backend: v.Name()}, err
 	}
+	if err := box.attachMedia(v.Spec.Media); err != nil {
+		return Result{Backend: v.Name()}, fmt.Errorf("media: %w", err)
+	}
 	if err := box.push(o.Workspace); err != nil {
 		return Result{Backend: v.Name()}, fmt.Errorf("copy the workspace in: %w", err)
 	}
@@ -71,7 +74,8 @@ func (v VM) Run(ctx context.Context, o Options) (Result, error) {
 		if err := box.pull(o.Workspace); err != nil {
 			return Result{Backend: v.Name()}, fmt.Errorf("preflight: copy the workspace back: %w", err)
 		}
-		box.collect(v.Database)
+		box.collect(v.Collect)
+		box.collectMedia(v.Spec.Media, v.Spec.MediaKeep)
 		fmt.Printf("preflight: the box came up, the gate held, the workspace went in and came back, and claude answered:\n%s", ver.String())
 		return Result{Backend: v.Name(), Stopped: "preflight"}, nil
 	}
@@ -84,11 +88,16 @@ func (v VM) Run(ctx context.Context, o Options) (Result, error) {
 	if err := box.ssh(VMUser, strings.NewReader(keyValue), nil, `umask 077; cat > "$HOME/.pt-key"`); err != nil {
 		return Result{Backend: v.Name()}, fmt.Errorf("pass the key: %w", err)
 	}
+	wctx, stopWatch := context.WithCancel(ctx)
+	pulled := box.watchUnplug(wctx, v.Spec.Media, 15*time.Second)
 	res, runErr := box.claude(ctx, o, keyName)
+	stopWatch()
+	box.replug(<-pulled)
 	if err := box.pull(o.Workspace); err != nil && runErr == nil {
 		runErr = fmt.Errorf("copy the workspace back: %w", err)
 	}
-	box.collect(v.Database)
+	box.collect(v.Collect)
+	box.collectMedia(v.Spec.Media, v.Spec.MediaKeep)
 	if runErr != nil {
 		return res, runErr
 	}
@@ -103,6 +112,8 @@ type box struct {
 	env    []string
 	sshCfg string
 	log    *os.File
+	vols   []string        // libvirt volumes made for media, removed with the box
+	disks  map[string]disk // how each medium is attached, by id
 }
 
 func vmName(runDir string) string { return containerName(runDir) }
@@ -110,9 +121,12 @@ func vmName(runDir string) string { return containerName(runDir) }
 // up brings the VM up and writes its SSH config. A non-nil box is returned
 // as soon as Vagrant may have created something, so the caller destroys it.
 func (v VM) up(ctx context.Context, o Options) (*box, error) {
-	bridge, err := DockerBridge(v.Spec.Network)
-	if err != nil {
-		return nil, err
+	bridge := ""
+	if v.Spec.Network != "" {
+		var err error
+		if bridge, err = DockerBridge(v.Spec.Network); err != nil {
+			return nil, err
+		}
 	}
 	dir := filepath.Join(o.RunDir, "vm")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -131,7 +145,11 @@ func (v VM) up(ctx context.Context, o Options) (*box, error) {
 		"PT_VM_DNS="+strings.Join(v.Spec.DNS, " "),
 		"PT_VM_SEARCH="+v.Spec.DNSSearch,
 	)
-	fmt.Fprintf(log, "pt: vm %s on %s (%s) at %s\n", b.name, v.Spec.Network, bridge, v.Spec.Address)
+	if bridge != "" {
+		fmt.Fprintf(log, "pt: vm %s on %s (%s) at %s\n", b.name, v.Spec.Network, bridge, v.Spec.Address)
+	} else {
+		fmt.Fprintf(log, "pt: vm %s, no lab network\n", b.name)
+	}
 	if err := b.vagrant(ctx, "up", "--no-tty"); err != nil {
 		return b, fmt.Errorf("vagrant up: %w (see %s)", err, log.Name())
 	}
@@ -175,6 +193,16 @@ func (b *box) destroy() {
 	c := exec.Command("vagrant", "destroy", "-f", b.name)
 	c.Dir, c.Env, c.Stdout, c.Stderr = b.vmDir, b.env, b.log, b.log
 	_ = c.Run()
+	for _, vol := range b.vols {
+		// vagrant destroy removes the disks attached to the domain; this
+		// is for a box that never got that far.
+		if exec.Command("virsh", "-c", libvirtURI, "vol-info", "--pool", mediaPool, vol).Run() != nil {
+			continue
+		}
+		if out, err := exec.Command("virsh", "-c", libvirtURI, "vol-delete", "--pool", mediaPool, vol).CombinedOutput(); err != nil {
+			fmt.Fprintf(b.log, "pt: vol-delete %s: %v: %s\n", vol, err, out)
+		}
+	}
 	b.log.Close()
 }
 
@@ -263,8 +291,12 @@ func (b *box) gate(v VM) error {
 		return fmt.Errorf("dumpxml: %w", err)
 	}
 	ifaces := Interfaces(string(live))
-	if len(ifaces) < 2 {
-		return fmt.Errorf("want the management and the lab NIC, found %d", len(ifaces))
+	want := 1
+	if v.Spec.Network != "" {
+		want = 2 // the management and the lab NIC
+	}
+	if len(ifaces) < want {
+		return fmt.Errorf("want %d NICs, found %d", want, len(ifaces))
 	}
 	for i, ifc := range ifaces {
 		f := filepath.Join(b.dir, fmt.Sprintf("iface-%d.xml", i))
@@ -389,40 +421,40 @@ func (b *box) pull(ws string) error {
 	return os.Rename(tmp, ws)
 }
 
-// collect copies any copy of the instance database the adopter left
-// outside /work (a Docker volume, say) to <run>/vm/found/<n>/, with its
-// -wal and -shm beside it: a live SQLite database in WAL mode keeps its
-// recent writes there, and the first vm run's copy without them was an
-// empty file. found.txt lists where each came from. The instance check
-// reads found/ when the workspace has no database (ADR 0011, amendment 1).
-func (b *box) collect(db string) {
-	if db == "" {
-		return
-	}
-	var list bytes.Buffer
-	if err := b.ssh("vagrant", nil, &list, "sudo find / -xdev -name "+shellQuote(db)+" -type f -not -path '/work/*' 2>/dev/null | head -20"); err != nil {
-		return
-	}
-	paths := strings.Fields(list.String())
-	if len(paths) == 0 {
-		return
-	}
+// collect copies every file with one of names that the adopter left
+// outside /work (a Docker volume, say, or a pantry under /mnt) to
+// <run>/vm/found/<n>/, with its -wal and -shm beside it: a live SQLite
+// database in WAL mode keeps its recent writes there, and the first vm
+// run's copy without them was an empty file. found.txt lists where each
+// came from. The instance check reads found/ when the workspace has none
+// (ADR 0011, amendment 1; ADR 0012).
+func (b *box) collect(names []string) {
 	var index strings.Builder
-	for i, p := range paths {
-		dir := filepath.Join(FoundDir(filepath.Dir(b.dir)), strconv.Itoa(i+1))
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+	n := 0
+	for _, name := range names {
+		var list bytes.Buffer
+		if err := b.ssh("vagrant", nil, &list, "sudo find / -xdev -name "+shellQuote(name)+" -type f -not -path '/work/*' 2>/dev/null | head -20"); err != nil {
 			continue
 		}
-		for _, suffix := range []string{"", "-wal", "-shm"} {
-			var buf bytes.Buffer
-			if err := b.ssh("vagrant", nil, &buf, "sudo cat "+shellQuote(p+suffix)); err != nil {
-				continue // no -wal or -shm: nothing pending
+		for _, p := range strings.Fields(list.String()) {
+			n++
+			dir := filepath.Join(FoundDir(filepath.Dir(b.dir)), strconv.Itoa(n))
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				continue
 			}
-			os.WriteFile(filepath.Join(dir, db+suffix), buf.Bytes(), 0o600)
+			for _, suffix := range []string{"", "-wal", "-shm"} {
+				var buf bytes.Buffer
+				if err := b.ssh("vagrant", nil, &buf, "sudo cat "+shellQuote(p+suffix)); err != nil {
+					continue // no -wal or -shm: nothing pending
+				}
+				os.WriteFile(filepath.Join(dir, name+suffix), buf.Bytes(), 0o600)
+			}
+			fmt.Fprintf(&index, "%d/%s\t%s\n", n, name, p)
 		}
-		fmt.Fprintf(&index, "%d/%s\t%s\n", i+1, db, p)
 	}
-	os.WriteFile(filepath.Join(b.dir, "found.txt"), []byte(index.String()), 0o644)
+	if n > 0 {
+		os.WriteFile(filepath.Join(b.dir, "found.txt"), []byte(index.String()), 0o644)
+	}
 }
 
 // FoundDir is where the vm backend leaves databases it found outside the

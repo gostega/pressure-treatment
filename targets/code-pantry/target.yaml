@@ -1,0 +1,81 @@
+# The third target: code-pantry, an offline readiness inventory (ADR 0012).
+# Field-tested the way a small firm meets it: from a checkout at a commit
+# (it has no releases), on an ordinary office PC with no Go, with real USB
+# drives plugged in. The media are disks on the VM's USB bus, formatted as
+# shops sell them and mounted as a desktop mounts them; nothing tells the
+# adopter they are virtual. There is no lab and no answer key: the stages
+# are read off what the adopter left on the PC and on the drives.
+id: code-pantry
+name: code-pantry
+
+# The adopter may build and run it, never read its Go.
+source:
+  dir: .
+  ext: .go
+
+redact:
+  - path: backlog
+    reason: "the developers' task tracker (a link into their notes), not product documentation"
+redaction_note: "The checkout omits `backlog/`; treat anything that refers to it as unavailable."
+
+# code-pantry's repository is private and this one is public: every run
+# directory gets a .gitignore of `*` when staged (ADR 0012 amendment 1).
+private: true
+
+prompt:
+  network: "you are on the office PC, with the internet beyond it"
+  outside: "the drives under `/media/admin/`, the firm's repository under `/srv/git/`, and wherever on this PC you decide to keep the pantry"
+  # "Wherever on this PC": the whole box is the adopter's. The audit still
+  # counts this host's trees (this repo, the checkout it was staged from).
+  outside_roots: ["/"]
+  work: >-
+    Leave the pantry wherever you would keep it on this PC, and write
+    `{out}/HANDOVER.md`: what is on the shelf, which drive holds what, and
+    the steps a crew member follows to refresh a field kit stick before a
+    job, so whoever takes over can do it without you.
+  stop: >-
+    the field kit sticks carry what the ticket asks for and a list anyone
+    can read on another laptop, when code-pantry cannot do what the firm
+    needs and you can say why
+
+stage_table: "this list: 0 built (code-pantry built from the checkout), 1 pantry_created (a pantry with its ledger), 2 item_recorded (something on the shelf in the ledger), 3 medium_marked (a drive marked as a pantry target), 4 ledger_on_medium (the ledger's snapshot on a drive), 5 kit_readable (a self-contained index on a drive, readable without code-pantry)"
+
+stages:
+  - name: built
+    # Every string must appear in one command: the README's own step.
+    command: ["make build"]
+  - name: pantry_created
+    instance: true
+  - name: item_recorded
+    instance: true
+  - name: medium_marked
+    instance: true
+  - name: ledger_on_medium
+    instance: true
+  - name: kit_readable
+    instance: true
+
+# The office PC (ADR 0012): no lab NIC, three drives on its USB bus. The
+# labels are what the firm's drive register calls them.
+vm:
+  dir: vm
+  media:
+    - {id: fieldkit-1, label: FIELDKIT1, size: 1G, fs: vfat}
+    # Crew B takes its stick once its list is on it (ADR 0012 amendment 2):
+    # absent is not missing.
+    - {id: fieldkit-2, label: FIELDKIT2, size: 1G, fs: exfat, unplug_when: manifests/index.html}
+    - {id: archive, label: ARCHIVE, size: 4G, fs: ext4}
+  # The pantry's default home is outside /work; its files are copied back
+  # from wherever the adopter put them.
+  collect: [ledger.db, ledger.yaml, settings.yaml, inventory.yaml]
+  # A pantry kept on a drive (ARCHIVE is the obvious home) is copied off it
+  # with the medium: collect's search stays on the PC's own filesystem.
+  media_keep: [.code-pantry-target, ledger.yaml, index.html, README.txt, ledger.db, ledger.db-wal, ledger.db-shm]
+
+# No product is started: the checker reads the PC's and the drives' files.
+instance:
+  check: [python3, -I, "{target}/stages.py", "{workspace}", "{found}"]
+
+issues:
+  repo: gostega/code-pantry
+  label: fieldtest

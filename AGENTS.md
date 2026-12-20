@@ -7,7 +7,8 @@ whether the written path works for someone who didn't write it.
 blast-radius is the first target (`targets/blast-radius/`, ADR 0007); surfactor
 is the second (`targets/surfactor/`, ADR 0009), with a light route
 (`targets/surfactor-board/`, ADR 0010) and a vm backend for its Docker
-persona (ADR 0011).
+persona (ADR 0011); code-pantry is the third (`targets/code-pantry/`,
+ADR 0012), with removable media on the vm backend.
 
 `CLAUDE.md` is a symlink to this file.
 
@@ -74,6 +75,16 @@ the adopter keeps outside `/work` (a Docker volume) is copied, WAL
 included, to `<run>/vm/found/`, and the instance check reads it when the
 workspace has none (ADR 0011 amendment 1). The first run's copy predates
 that fix and is empty, so its instance stages are unreached.
+
+**Third target: code-pantry (2026-12-19, ADR 0012; built, preflighted).**
+An offline readiness inventory, staged from a checkout at a commit (it has
+no releases), run on the vm backend with no lab and three drives on the
+VM's USB bus (`vm.media`: formatted as shops sell them, mounted under
+`/media/admin/`). No product is started afterwards: the checker
+(`targets/code-pantry/stages.py`) reads the pantry the runner collected
+from the PC and what it copied off each drive (`<run>/vm/media/<id>/`).
+Company `tallowbrook-surveys`, persona `office-it-3h`. code-pantry is
+private, so its run records are gitignored here and kept in the vault.
 
 ## Read in this order
 
@@ -150,7 +161,8 @@ make run RUN=runs/<id> BACKEND=container   # token: CLAUDE_CODE_OAUTH_TOKEN or ~
 make stage TARGET=surfactor COMMIT=v0.10.0 PERSONA=personas/docker-selfhoster-3h.yaml COMPANY=companies/fernmarsh-vets BACKEND=vm RUN=runs/<id>
 make preflight RUN=runs/<id>               # box up, gate proved, workspace in and back, no adopter, no token (~15 min, mostly provisioning)
 make run RUN=runs/<id> BACKEND=vm
-# surfactor light route: no lab; the replay runs inside `make record`
+# surfactor light route: no lab; the replay runs inside `make record`. The board runs in an unprivileged
+# network namespace: Ubuntu 23.10+ hosts need sysctl kernel.apparmor_restrict_unprivileged_userns=0 (ADR 0010); Debian is fine
 make stage TARGET=surfactor-board REPO=../surfactor COMMIT=v0.10.0 PERSONA=personas/sre-board-2h.yaml COMPANY=companies/fernmarsh-vets RUN=runs/<id>
 make check RUN=runs/<id>                   # audit + leak check only
 make record RUN=runs/<id>                  # audit, leak check, stages, score, record.json, adopter/

@@ -1,0 +1,33 @@
+# The adopter's machine for code-pantry (ADR 0012): one throwaway Debian 13
+# VM per run, the office PC the survey firm's drives get plugged into. No lab
+# network: the management NIC only, carrying the runner's SSH and the
+# internet. The runner (runner/vm.go, runner/media.go) brings it up with its
+# Vagrant state under the run directory, puts the gate on, attaches the
+# target's media as USB drives, and destroys it and them afterwards.
+#
+# By hand, for poking at it (the runner does all of this itself):
+#   PT_VM_NAME=pt-try vagrant up
+Vagrant.configure("2") do |config|
+  need = ->(k) { ENV.fetch(k) { abort "vm: #{k} is not set (the runner sets it)" } }
+  config.vm.box = "debian/trixie64"
+  config.vm.hostname = "tallowbrook-office"
+  config.vm.define need.("PT_VM_NAME")
+
+  # The debian boxes share /vagrant over NFS by default, which wants sudo on
+  # this host and stalls `vagrant up` on a prompt.
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provider :libvirt do |lv|
+    lv.default_prefix = ""
+    lv.memory = Integer(ENV.fetch("PT_VM_MEMORY", "4096"))
+    lv.cpus = Integer(ENV.fetch("PT_VM_CPUS", "2"))
+    lv.uri = "qemu:///system"
+    # The default controller has two ports and the firm has three drives
+    # (the first preflight: "No free USB ports"). xHCI, as on any PC since 2012.
+    lv.usb_controller :model => "qemu-xhci", :ports => 8
+  end
+
+  config.vm.provision "shell", path: "provision.sh", env: {
+    "PT_CLAUDE_CODE_VERSION" => ENV.fetch("PT_CLAUDE_CODE_VERSION", "2.1.332"),
+  }
+end

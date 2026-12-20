@@ -150,6 +150,11 @@ func cmdStage(args []string) error {
 	case *backend == "vm" && tg.VM == nil:
 		return fmt.Errorf("stage: target %s declares no vm", tg.ID)
 	}
+	if tg.Private {
+		if err := os.WriteFile(filepath.Join(abs, ".gitignore"), []byte("# "+tg.ID+" is private (target.yaml: private): keep this run out of git.\n*\n"), 0o644); err != nil {
+			return err
+		}
+	}
 	ws := adopterWorkspace(*backend, abs, m.Workspace)
 	path, err := prompt.Write(abs, filepath.Join(root(), "templates", "adopter-prompt.md"), p, c, tg, m, ws)
 	if err != nil {
@@ -204,9 +209,9 @@ func cmdRun(args []string) error {
 		if tg.VM == nil {
 			return fmt.Errorf("target %s declares no vm", tg.ID)
 		}
-		v := runner.VM{Spec: *tg.VM, TargetID: tg.ID, TargetDir: tg.Dir}
-		if tg.Instance != nil {
-			v.Database = tg.Instance.Database
+		v := runner.VM{Spec: *tg.VM, TargetID: tg.ID, TargetDir: tg.Dir, Collect: tg.VM.Collect}
+		if tg.Instance != nil && tg.Instance.Database != "" {
+			v.Collect = append(v.Collect, tg.Instance.Database)
 		}
 		b = v
 	default:
@@ -315,7 +320,7 @@ func check(run staged, supaverse string) (*transcript.Transcript, transcript.Aud
 			ws = adopterWorkspace(res.Backend, abs, m.Workspace)
 		}
 		src := transcript.Source{Dir: filepath.Join(ws, tg.Checkout, tg.Source.Dir), Rel: tg.Source.Dir, Ext: tg.Source.Ext}
-		a = t.Audit(src, ws, forbidden)
+		a = t.Audit(src, ws, forbidden, tg.Prompt.OutsideRoots)
 	}
 	var keyFiles []string
 	if run.company.HasBundle() {
