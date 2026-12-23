@@ -204,6 +204,13 @@ func TestJatUtilTarget(t *testing.T) {
 	if tg.Index("jat_installed") != 0 || tg.Index("starter_tools") != 7 {
 		t.Errorf("stages = %v", tg.Names())
 	}
+	rel, err := Load("../targets/jat-util-release/target.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rel.Checkout != "jat-util" || rel.VM == nil || rel.VM.Probe == "" || rel.Index("published") != 6 {
+		t.Errorf("checkout=%q vm=%+v stages=%v", rel.Checkout, rel.VM, rel.Names())
+	}
 	tg.VM.Probe = "absent.py"
 	if err := tg.validate("jat-util"); err == nil {
 		t.Error("a probe that is not in vm.dir was accepted")

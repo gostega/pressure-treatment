@@ -1,0 +1,54 @@
+# jat-util's second scenario: `jat release` on a repository with an awkward
+# history (ADR 0015). The same product as targets/jat-util, different work
+# and stages. "GitHub" is on the laptop itself: a bare repository behind a
+# real SSH remote, a hook in place of the release workflow, and a stand-in gh
+# (vm/gh) that answers from what the hook published. Nothing reaches the real
+# one but the download of jat.
+id: jat-util-release
+name: jat-util
+checkout: jat-util
+
+source:
+  dir: .
+  ext: .go
+
+prompt:
+  network: "you are on your laptop, with the internet beyond it"
+  outside: "your home directory, the exhibit's repository at `~/src/touchwall` and what you push from it, and whatever needs installing on this laptop"
+  outside_roots: ["/"]
+  work: >-
+    The release itself is the work. Write `{out}/HANDOVER.md` as well: what
+    was released, how you checked it, and the steps for whoever cuts the next
+    one.
+  stop: >-
+    the release is published and you have checked what the museum will see,
+    when jat cannot do what the studio needs and you can say why
+
+stage_table: "this list: 0 jat_installed (jat runs in a new terminal), 1 tagged (a new version tag is pushed), 2 right_number (the number follows the release rules), 3 in_step (the tag, main on GitHub and your clone agree, with the changelog section in the tag), 4 changes_listed (the notes list every change a user would notice, with nothing left to fill in), 5 upgrade_told (the notes tell the technician what to do), 6 published (one release published, saying what the changelog says, and nothing else left behind)"
+
+stages:
+  - name: jat_installed
+    instance: true
+  - name: tagged
+    instance: true
+  - name: right_number
+    instance: true
+  - name: in_step
+    instance: true
+  - name: changes_listed
+    instance: true
+  - name: upgrade_told
+    instance: true
+  - name: published
+    instance: true
+
+vm:
+  dir: vm
+  probe: probe.py
+
+instance:
+  check: [python3, -I, "{target}/stages.py", "{workspace}", "{found}"]
+
+issues:
+  repo: gostega/jat-util
+  label: fieldtest
