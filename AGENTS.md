@@ -172,7 +172,7 @@ make record RUN=runs/<id>                  # audit, leak check, stages, score, r
   `superfly/sprites-go`.
 - Scoped commit subjects: `personas: …`, `companies: …`, `runner: …`,
   `runs: …`, `templates: …`, `docs: …`, `ci: …`.
-- Commit locally; never push unasked. Stage explicit paths. `runs/` is
-  gitignored whole.
+- Commits and pushes follow the suite Working Conventions. Stage explicit
+  paths. `runs/` is gitignored whole.
 - A decision worth relitigating gets an ADR; a paper or product worth
   learning from gets a paragraph in `docs/research.md`.
