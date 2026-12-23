@@ -66,7 +66,8 @@ private and this repository is public; a run's record quotes the product's
 documents. `runs/*-tallowbrook-surveys-*/` is ignored here and the record is
 kept in the maintainer's notes, outside this repository. The target, company
 and persona are this repository's own writing and stay. Provisional
-(2026-12-19), until James says otherwise.
+(2026-12-19), until James says otherwise. **Superseded 2026-12-23 by ADR
+0013:** no target's records are kept here, whether it is private or not.
 
 ## Consequences
 
@@ -109,6 +110,7 @@ are fixed before the second run.
   the company slug in the run id, which the operator chooses. A target can
   now say `private: true`, and `pt stage` writes a `.gitignore` of `*` into
   every run directory of that target. The pattern stays as a second guard.
+  (ADR 0013 replaces both: `runs/` is ignored whole, and `private` is gone.)
 
 ## Amendment 2 (2026-12-20): a drive taken mid-run
 

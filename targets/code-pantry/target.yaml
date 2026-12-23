@@ -18,10 +18,6 @@ redact:
     reason: "the developers' task tracker (a link into their notes), not product documentation"
 redaction_note: "The checkout omits `backlog/`; treat anything that refers to it as unavailable."
 
-# code-pantry's repository is private and this one is public: every run
-# directory gets a .gitignore of `*` when staged (ADR 0012 amendment 1).
-private: true
-
 prompt:
   network: "you are on the office PC, with the internet beyond it"
   outside: "the drives under `/media/admin/`, the firm's repository under `/srv/git/`, and wherever on this PC you decide to keep the pantry"

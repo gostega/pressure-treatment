@@ -68,7 +68,7 @@ func TestStageToyGateway(t *testing.T) {
 
 // Manifests staged before targets existed read as blast-radius.
 func TestReadOldManifest(t *testing.T) {
-	m, err := ReadManifest("../runs/2026-11-13-toy-gateway-sre-lead-4h-02")
+	m, err := ReadManifest("../testdata/blast-radius-run")
 	if err != nil {
 		t.Fatal(err)
 	}

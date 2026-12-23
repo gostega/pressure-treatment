@@ -1,0 +1,83 @@
+{
+  "run_id": "2026-12-21-tallowbrook-surveys-office-it-3h-05",
+  "persona": "office-it-3h",
+  "company": {
+    "id": "tallowbrook-surveys",
+    "artifacts": "documents"
+  },
+  "target": {
+    "id": "code-pantry",
+    "commit": "21016ee79ec298d162738156dc21e4cb652a2b2b"
+  },
+  "redactions": [
+    {
+      "path": "backlog",
+      "reason": "the developers' task tracker (a link into their notes), not product documentation"
+    }
+  ],
+  "artifact_degradations": [],
+  "backend": "vm",
+  "enforcement": "sandbox",
+  "home": "fresh",
+  "model": "claude-sonnet-5-5",
+  "started": "2026-12-20T23:57:34.720143759Z",
+  "finished": "2026-12-21T00:00:20.707371368Z",
+  "wall_minutes": 2.7,
+  "tool_calls": 21,
+  "action_budget": 150,
+  "stopped": "completed",
+  "cost_usd": 0.34378719999999996,
+  "stages": {
+    "built": {
+      "reached": false
+    },
+    "item_recorded": {
+      "reached": true,
+      "evidence": "instance on : 7 item(s) in found:1/ledger.db"
+    },
+    "kit_readable": {
+      "reached": true,
+      "evidence": "instance on : a self-contained index on archive:p1/manifests/index.html, fieldkit-1:p1/manifests/index.html, fieldkit-2:p1/manifests/index.html"
+    },
+    "ledger_on_medium": {
+      "reached": true,
+      "evidence": "instance on : ledger snapshot on archive:p1/manifests/ledger.yaml, fieldkit-1:p1/manifests/ledger.yaml, fieldkit-2:p1/manifests/ledger.yaml"
+    },
+    "medium_marked": {
+      "reached": true,
+      "evidence": "instance on : markers on archive:p1/.code-pantry-target, fieldkit-1:p1/.code-pantry-target, fieldkit-2:p1/.code-pantry-target"
+    },
+    "pantry_created": {
+      "reached": true,
+      "evidence": "instance on : a ledger at found:1/ledger.db"
+    }
+  },
+  "furthest_stage": 5,
+  "claimed_stage": "5 kit_readable (a self-contained index on a drive, readable without code-pantry)",
+  "tolerance_rewritten_after_backtest": false,
+  "score": null,
+  "score_world": null,
+  "derived_vs_stated_findings": null,
+  "audit": {
+    "tool_calls": 21,
+    "shell_commands": 146,
+    "failed_tool_calls": 1,
+    "source_reads": [],
+    "escapes": []
+  },
+  "leak": {
+    "secrets": 0,
+    "visible": 0,
+    "hits": [],
+    "modified": [],
+    "not_applicable": "the company has no supaverse bundle and the target names no answer_key, so there is no answer key in data to leak (ADR 0008)"
+  },
+  "issues_drafted": [
+    "01-export-html-flag.md",
+    "02-place-id-ignores-id.md",
+    "03-stick-index-doesnt-say-whats-on-it.md",
+    "04-bare-git-mirrors-not-usable-on-stick.md"
+  ],
+  "issues_filed": [],
+  "invalidated": null
+}
