@@ -106,6 +106,7 @@
       "then": { "properties": { "secrets": { "const": 0 }, "visible": { "const": 0 }, "hits": { "maxItems": 0 } } }
     },
     "issues_drafted": { "type": "array", "items": { "type": "string" } },
+    "drafts_garbled": { "type": "array", "items": { "type": "string" }, "description": "Drafts whose Kind is not bug or feature request: their text has moved between headings. Read them against the transcript before filing." },
     "issues_filed": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+$" } },
     "invalidated": { "type": ["string", "null"], "description": "Null, or the reason: answer-key leak, source read, escape, as judged by the operator from `leak` and `audit`." },
     "notes": { "type": "string" }

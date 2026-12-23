@@ -115,6 +115,9 @@ The Makefile takes `TARGET` (default `blast-radius`) and `REPO` (default
   copy of blast-radius's `.github/ISSUE_TEMPLATE/fieldtest.md`. It is
   generic in content; a target with its own template would add `template:`
   under `issues`.
+  *2026-12-23: it named blast-radius to every target's adopter. It is now
+  rendered with the target's name, and the seed and register lines are left
+  out for a company with no world. blast-radius's copy is that rendering.*
 - **Filing** is still by hand (DESIGN.md, Open questions). `issues.repo` is
   where it goes; nothing reads the field yet besides the operator.
 

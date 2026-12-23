@@ -34,6 +34,11 @@ type Result struct {
 	BacktestPass  *bool            `json:"backtest_pass"`  // the product's own verdict, from a result file that verified
 	Report        bool             `json:"report"`         // out/report.md exists
 	IssuesDrafted []string         `json:"issues_drafted"` // out/issues/*.md
+	// DraftsGarbled are the drafts whose Kind is neither of the template's
+	// two: the adopter's shell quoting has moved text between the headings
+	// (jat-util run 2026-12-23-…-01, all five), and the intended text is in
+	// the transcript.
+	DraftsGarbled []string `json:"drafts_garbled,omitempty"`
 
 	// The target's preregistration, from the transcript (blast-radius: the
 	// backtest tolerance): when the file was first written, when the
@@ -46,6 +51,8 @@ type Result struct {
 
 	names []string
 }
+
+var kindRe = regexp.MustCompile(`(?mi)^\*\*Kind:\*\*\s*(bug|feature request)\b`)
 
 // writeRe matches a command that writes file: a redirect target, a
 // cp/mv/tee destination, or opened for writing in Python (heredoc bodies
@@ -185,6 +192,9 @@ func VerifyWith(tg target.Target, workspace string, t *transcript.Transcript, st
 	sort.Strings(issues)
 	for _, p := range issues {
 		r.IssuesDrafted = append(r.IssuesDrafted, filepath.Base(p))
+		if b, err := os.ReadFile(p); err != nil || !kindRe.Match(b) {
+			r.DraftsGarbled = append(r.DraftsGarbled, filepath.Base(p))
+		}
 	}
 	return r
 }
