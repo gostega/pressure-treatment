@@ -46,13 +46,17 @@ type Transcript struct {
 }
 
 type line struct {
-	Type    string `json:"type"`
-	PtT     string `json:"pt_t"`
-	Message struct {
-		Model   string          `json:"model"`
-		Content json.RawMessage `json:"content"`
-	} `json:"message"`
+	Type string `json:"type"`
+	PtT  string `json:"pt_t"`
+	// Message is an object on assistant and user lines, and plain text on
+	// some system ones (permission_denied), so it is decoded by type.
+	Message json.RawMessage `json:"message"`
 	Final
+}
+
+type message struct {
+	Model   string          `json:"model"`
+	Content json.RawMessage `json:"content"`
 }
 
 type block struct {
@@ -115,14 +119,20 @@ func Parse(path string) (*Transcript, error) {
 		if !at.IsZero() {
 			t.Finished = at
 		}
+		var msg message
+		if (l.Type == "assistant" || l.Type == "user") && len(l.Message) > 0 {
+			if err := json.Unmarshal(l.Message, &msg); err != nil {
+				return nil, fmt.Errorf("%s line %d: message: %w", path, t.Lines, err)
+			}
+		}
 		if l.Type == "assistant" && t.Model == "" {
-			t.Model = l.Message.Model
+			t.Model = msg.Model
 		}
 		switch l.Type {
 		case "assistant", "user":
 			var blocks []block
-			if len(l.Message.Content) > 0 && l.Message.Content[0] == '[' {
-				if err := json.Unmarshal(l.Message.Content, &blocks); err != nil {
+			if len(msg.Content) > 0 && msg.Content[0] == '[' {
+				if err := json.Unmarshal(msg.Content, &blocks); err != nil {
 					continue // a plain string content; nothing to record
 				}
 			}

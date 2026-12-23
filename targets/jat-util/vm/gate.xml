@@ -1,0 +1,17 @@
+<!-- The jat-util VM's gate (ADR 0014, after ADR 0011): a libvirt network
+     filter on the box's one NIC, enforced by the host's libvirt, outside
+     anything the adopter (root in its VM) can reach. There is no lab: the
+     internet only. Every private range is refused, and with it this host on
+     every address it has, including the management network's gateway; DHCP
+     is let out so the NIC keeps its lease. IPv6 is dropped. Stateful
+     iptables-layer rules, so the host's SSH in gets its replies. -->
+<filter name='{{name}}' chain='root'>
+  <rule action='drop' direction='inout' priority='100'><all-ipv6/></rule>
+  <rule action='accept' direction='in' priority='200'><tcp dstportstart='22'/></rule>
+  <rule action='accept' direction='out' priority='320'><udp dstportstart='67' dstportend='67'/></rule>
+  <rule action='drop' direction='out' priority='400'><all dstipaddr='10.0.0.0' dstipmask='8'/></rule>
+  <rule action='drop' direction='out' priority='401'><all dstipaddr='172.16.0.0' dstipmask='12'/></rule>
+  <rule action='drop' direction='out' priority='402'><all dstipaddr='192.168.0.0' dstipmask='16'/></rule>
+  <rule action='drop' direction='out' priority='403'><all dstipaddr='100.64.0.0' dstipmask='10'/></rule>
+  <rule action='drop' direction='out' priority='404'><all dstipaddr='169.254.0.0' dstipmask='16'/></rule>
+</filter>

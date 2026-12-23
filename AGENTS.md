@@ -8,13 +8,14 @@ blast-radius is the first target (`targets/blast-radius/`, ADR 0007); surfactor
 is the second (`targets/surfactor/`, ADR 0009), with a light route
 (`targets/surfactor-board/`, ADR 0010) and a vm backend for its Docker
 persona (ADR 0011); code-pantry is the third (`targets/code-pantry/`,
-ADR 0012), with removable media on the vm backend.
+ADR 0012), with removable media on the vm backend; jat-util is the fourth
+(`targets/jat-util/`, ADR 0014), judged by a probe of the machine it set up.
 
 `CLAUDE.md` is a symlink to this file.
 
 ## Status
 
-Built, with three targets and four backends (local, container, vm, and
+Built, with four targets and four backends (local, container, vm, and
 sprite, which is written and has not been exercised). What each run found,
 and the comparison between runs, is not here: run records and findings are
 kept in the maintainer's notes (ADR 0013).
@@ -67,6 +68,14 @@ VM's USB bus (`vm.media`: formatted as shops sell them, mounted under
 from the PC and what it copied off each drive (`<run>/vm/media/<id>/`).
 Company `tallowbrook-surveys`, persona `office-it-3h`. A drive can be pulled
 mid-run (`unplug_when`, amendment 2).
+
+**Fourth target: jat-util (2026-12-23, ADR 0014).** A new
+laptop with a standard build and a second account, on the vm backend, staged
+from a release tag. The adopter downloads the release as the README says.
+`vm.probe` runs on the box after the adopter and writes `<run>/vm/probe.json`;
+`targets/jat-util/stages.py` judges it. Company `larkmoor-exhibits` (its
+bundle from the old laptop is made by `old-laptop/make-bundle.sh`), persona
+`laptop-owner-3h`.
 
 ## Read in this order
 
@@ -149,6 +158,9 @@ make run RUN=runs/<id> BACKEND=vm
 # surfactor light route: no lab; the replay runs inside `make record`. The board runs in an unprivileged
 # network namespace: Ubuntu 23.10+ hosts need sysctl kernel.apparmor_restrict_unprivileged_userns=0 (ADR 0010); Debian is fine
 make stage TARGET=surfactor-board REPO=../surfactor COMMIT=v0.10.0 PERSONA=personas/sre-board-2h.yaml COMPANY=companies/fernmarsh-vets RUN=runs/<id>
+# jat-util: a release tag, and check it is still the latest release, which is what the README downloads
+make stage TARGET=jat-util COMMIT=v0.9.1 PERSONA=personas/laptop-owner-3h.yaml COMPANY=companies/larkmoor-exhibits BACKEND=vm RUN=runs/<id>
+make run RUN=runs/<id> BACKEND=vm
 make check RUN=runs/<id>                   # audit + leak check only
 make record RUN=runs/<id>                  # audit, leak check, stages, score, record.json, adopter/
 ```

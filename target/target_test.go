@@ -178,6 +178,7 @@ func TestVMMediaValidation(t *testing.T) {
 		"unplug absolute":       func(t *Target) { t.VM.Media[0].UnplugWhen = "/manifests/index.html" },
 		"unplug escapes":        func(t *Target) { t.VM.Media[0].UnplugWhen = "../x" },
 		"unplug quote":          func(t *Target) { t.VM.Media[0].UnplugWhen = "a'b" },
+		"probe is a path":       func(t *Target) { t.VM.Probe = "../probe.py" },
 		"outside_roots alone":   func(t *Target) { t.Prompt.OutsideRoots = []string{"/srv"} },
 		"outside_roots relative": func(t *Target) {
 			t.Prompt.Outside, t.Prompt.OutsideRoots = "o", []string{"srv"}
@@ -188,5 +189,23 @@ func TestVMMediaValidation(t *testing.T) {
 		if err := tg.validate("x"); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
+	}
+}
+
+// A probe on the box in place of a product to start (ADR 0014).
+func TestJatUtilTarget(t *testing.T) {
+	tg, err := Load("../targets/jat-util/target.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tg.VM == nil || tg.VM.Probe != "probe.py" || tg.VM.Network != "" || len(tg.VM.Media) != 0 || tg.Instance.Binary != "" {
+		t.Errorf("vm=%+v instance=%+v", tg.VM, tg.Instance)
+	}
+	if tg.Index("jat_installed") != 0 || tg.Index("starter_tools") != 7 {
+		t.Errorf("stages = %v", tg.Names())
+	}
+	tg.VM.Probe = "absent.py"
+	if err := tg.validate("jat-util"); err == nil {
+		t.Error("a probe that is not in vm.dir was accepted")
 	}
 }

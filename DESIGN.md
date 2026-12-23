@@ -1,6 +1,6 @@
 # pressure-treatment — design notes
 
-Status: built, with three targets. The handoff's proposal was challenged at
+Status: built, with four targets. The handoff's proposal was challenged at
 the kickoff; what changed is in `docs/adr/`. Challenge each decision before
 building on it.
 

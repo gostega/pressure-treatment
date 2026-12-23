@@ -13,7 +13,7 @@ product, and a blast-radius session triages them. Companies come from
 [supaverse](https://github.com/gostega/supaverse) worlds, so the adopter's
 result can be scored against ground truth it never saw.
 
-Status: built, with three targets. Runs are written to `runs/`, which is
+Status: built, with four targets. Runs are written to `runs/`, which is
 gitignored. Start with `DESIGN.md`,
 then `docs/adr/`. `AGENTS.md` is the agent handoff.
 

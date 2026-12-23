@@ -76,6 +76,9 @@ func (v VM) Run(ctx context.Context, o Options) (Result, error) {
 		}
 		box.collect(v.Collect)
 		box.collectMedia(v.Spec.Media, v.Spec.MediaKeep)
+		if err := box.probe(v.Spec.Probe); err != nil {
+			return Result{Backend: v.Name()}, fmt.Errorf("preflight: %w", err)
+		}
 		fmt.Printf("preflight: the box came up, the gate held, the workspace went in and came back, and claude answered:\n%s", ver.String())
 		return Result{Backend: v.Name(), Stopped: "preflight"}, nil
 	}
@@ -98,6 +101,9 @@ func (v VM) Run(ctx context.Context, o Options) (Result, error) {
 	}
 	box.collect(v.Collect)
 	box.collectMedia(v.Spec.Media, v.Spec.MediaKeep)
+	if err := box.probe(v.Spec.Probe); err != nil && runErr == nil {
+		runErr = err
+	}
 	if runErr != nil {
 		return res, runErr
 	}
@@ -455,6 +461,37 @@ func (b *box) collect(names []string) {
 	if n > 0 {
 		os.WriteFile(filepath.Join(b.dir, "found.txt"), []byte(index.String()), 0o644)
 	}
+}
+
+// ProbeFile is what a target's probe printed after the run, beside FoundDir.
+const ProbeFile = "probe.json"
+
+// probe runs the target's probe as root on the box and keeps what it prints
+// in <run>/vm/probe.json (ADR 0014): what works on the machine the adopter
+// left, for a product whose result is the machine. It goes in after the
+// adopter has finished, so the adopter never sees what it looks at.
+func (b *box) probe(name string) error {
+	if name == "" {
+		return nil
+	}
+	script, err := os.ReadFile(filepath.Join(b.vmDir, name))
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(b.log, "pt: probe %s\n", name)
+	if err := b.ssh("vagrant", bytes.NewReader(script), nil, "sudo install -m 0700 /dev/stdin /root/pt-probe"); err != nil {
+		return fmt.Errorf("copy the probe in: %w", err)
+	}
+	var out bytes.Buffer
+	runErr := b.ssh("vagrant", nil, &out, "sudo /root/pt-probe")
+	// Kept even when it failed: half an answer says where it stopped.
+	if err := os.WriteFile(filepath.Join(b.dir, ProbeFile), out.Bytes(), 0o600); err != nil {
+		return err
+	}
+	if runErr != nil {
+		return fmt.Errorf("probe: %w (see %s)", runErr, b.log.Name())
+	}
+	return nil
 }
 
 // FoundDir is where the vm backend leaves databases it found outside the

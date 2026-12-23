@@ -1,0 +1,19 @@
+# The fourth company (ADR 0014): a small studio that builds museum
+# touchscreens, for jat-util. A folder of documents, no bundle (ADR 0008).
+# The studio, its people and its hosts are invented; the tools on its laptop
+# standard are real, because installing them is what the product does.
+id: larkmoor-exhibits
+name: Larkmoor Exhibits
+artifacts: documents
+target: jat-util
+provides:
+  - setup ticket
+  - laptop standard
+  - old laptop's settings
+brief: >
+  Larkmoor Exhibits is nine people who build touchscreen exhibits for
+  museums: four developers, two designers, a producer, a fabricator and the
+  director. Everyone sets up their own laptop, differently, and it takes a
+  day each time. A developer's laptop is being replaced this week and a new
+  developer starts on Monday, so the director wants it done once, in a way
+  the next person can repeat.
