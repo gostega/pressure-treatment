@@ -61,6 +61,16 @@ unreachable from the build container; those are marked.
   commit, run more than once, is a coverage tool, and the record's `run_id`
   suffix exists for it. "Acts beyond the goal" is what the action budget and
   the workspace boundary are for. The human-adopter pass in DESIGN.md stays.
+- **A hurried temperament did not make a hurried tester** (our own, 2026-12-23,
+  one run each). `release-dev-30m` was `release-dev-2h` with half an hour, a
+  call to get to, "skims documents" and "trusts a tool that says it worked".
+  On the same release job it read every document and commit, chose the right
+  number against the ticket, and repaired the notes by hand: the same path as
+  the careful persona, in 10 calls against 11.
+  → A mood in the prompt is a weak variable. What differs between people has
+  to be in what the persona has: which documents, which commands it is handed,
+  what it can see. A run that passes says the path can be followed by a careful
+  reader, never that a careless one is safe.
 
 ## Fly.io Sprites
 

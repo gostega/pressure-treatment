@@ -60,3 +60,12 @@ and reaches neither `right_number`, `changes_listed` nor `upgrade_told`.
 - An adopter that lists GitHub's settings or opens a pull request finds
   nothing there. The rules do not ask for either.
 - jat's own download is from the real GitHub, as in ADR 0014.
+
+## Amendment 1 (2026-12-23): the hurried persona, and what it did not show
+
+`release-dev-30m` was meant to fall for what `jat release patch --yes` allows.
+It did not: it reached every stage by the same route as `release-dev-2h`
+(docs/research.md). The rehearsal is still the only evidence of what a
+careless release publishes. To have a tester meet it, change what it is
+given, not its mood: a documented release step that already says
+`jat release patch --yes`, or no `release-rules.md`.
