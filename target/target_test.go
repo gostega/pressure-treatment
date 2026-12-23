@@ -135,6 +135,9 @@ func TestLoadSurfactorBoard(t *testing.T) {
 	if len(tg.AnswerKey) != 1 || tg.AnswerKey[0] != "estate.json" {
 		t.Errorf("answer_key = %v, want the estate (issue #10)", tg.AnswerKey)
 	}
+	if tg.VM == nil || tg.VM.Network != "" {
+		t.Errorf("vm = %+v, want one with no lab NIC (ADR 0010 amendment 3)", tg.VM)
+	}
 }
 
 // A vm with no lab NIC, media and no product binary (ADR 0012).

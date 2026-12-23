@@ -40,9 +40,10 @@ The container run needs a token: `claude setup-token`, saved to
 `~/.config/pressure-treatment/claude-token` at mode 600. The Docker persona
 waits for a VM backend (H2).
 
-**surfactor's light route (2026-11-30, ADR 0010; built, not run).** No lab
-and no container: the adopter builds the clinic's board from the documents
-(now with an asset register), and `pt record` starts the release binary on a
+**surfactor's light route (2026-11-30, ADR 0010; first run 2026-12-23, on
+the vm backend).** No lab and no container: the adopter builds the clinic's
+board from the documents (now with an asset register), and `pt record`
+starts the release binary on a
 sanitised copy of it (the instance block's `sanitize` blanks every outward
 URL), and the instance check replays the estate's outages through it
 (`targets/surfactor-board/replay.py`, estate pinned from supaverse
@@ -160,7 +161,7 @@ make preflight RUN=runs/<id>               # box up, gate proved, workspace in a
 make run RUN=runs/<id> BACKEND=vm
 # surfactor light route: no lab; the replay runs inside `make record`. The board runs in an unprivileged
 # network namespace: Ubuntu 23.10+ hosts need sysctl kernel.apparmor_restrict_unprivileged_userns=0 (ADR 0010); Debian is fine
-make stage TARGET=surfactor-board REPO=../surfactor COMMIT=v0.10.0 PERSONA=personas/sre-board-2h.yaml COMPANY=companies/fernmarsh-vets RUN=runs/<id>
+make stage TARGET=surfactor-board REPO=../surfactor COMMIT=v0.15.0 PERSONA=personas/sre-board-2h.yaml COMPANY=companies/fernmarsh-vets BACKEND=vm RUN=runs/<id>
 # jat-util: a release tag, and check it is still the latest release, which is what the README downloads
 make stage TARGET=jat-util COMMIT=v0.9.1 PERSONA=personas/laptop-owner-3h.yaml COMPANY=companies/larkmoor-exhibits BACKEND=vm RUN=runs/<id>
 make run RUN=runs/<id> BACKEND=vm

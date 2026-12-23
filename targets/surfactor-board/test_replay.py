@@ -294,6 +294,24 @@ class TestSanitize(unittest.TestCase):
             self.assertEqual(got["relay_target"], "", "a URL under another name survived")
             self.assertEqual(got["notes"], "see hxxp later")
 
+    def test_alert_channels_are_deleted(self):
+        # v0.15.0's table: a bot token is not a URL, so nothing else would
+        # find it.
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "surfactor.db")
+            db = sqlite3.connect(p)
+            db.execute("CREATE TABLE channels (id INTEGER PRIMARY KEY, name TEXT, kind TEXT, secret TEXT)")
+            db.execute("CREATE TABLE alert_states (id INTEGER PRIMARY KEY, channel_id INTEGER)")
+            db.execute("INSERT INTO channels (name, kind, secret) VALUES ('ops', 'slack', 'not-a-url')")
+            db.execute("INSERT INTO alert_states (channel_id) VALUES (1)")
+            db.commit()
+            db.close()
+            self.assertEqual(sanitize.sanitize(p), ["channel ops"])
+            db = sqlite3.connect(p)
+            left = [db.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in ("channels", "alert_states")]
+            db.close()
+            self.assertEqual(left, [0, 0])
+
     def test_board_without_settings_is_fine(self):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "surfactor.db")

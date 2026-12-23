@@ -11,7 +11,10 @@ the suite links (suite_*). Every `*_url` and `suite_*` value, and any other
 value that holds a URL whatever its name (issue #12), is blanked and the
 automatic switches turned off; then the table is read back and the
 script fails if any outward value is left, so the instance never starts on
-a board that could call out. Run only on the operator's copy.
+a board that could call out. From v0.15.0 alerts go to rows of a `channels`
+table, each holding its address or bot token as `secret`; those rows are
+deleted, since a Slack token names no URL to look for. Run only on the
+operator's copy.
 """
 
 import re
@@ -28,11 +31,25 @@ def outward(key, value=""):
     return key.endswith("_url") or key.startswith("suite_") or bool(URL.search(value or ""))
 
 
+def drop_channels(db):
+    """Delete every alert channel and what it was told; returns their names."""
+    has = lambda t: db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (t,)).fetchone()
+    if not has("channels"):
+        return []
+    names = [f"channel {n}" for (n,) in db.execute("SELECT name FROM channels")]
+    if has("alert_states"):
+        db.execute("DELETE FROM alert_states")
+    db.execute("DELETE FROM channels")
+    db.commit()
+    return names
+
+
 def sanitize(path):
     db = sqlite3.connect(path)
     try:
+        dropped = drop_channels(db)
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='settings'").fetchone():
-            return []
+            return dropped
         rows = db.execute("SELECT key, value FROM settings").fetchall()
         changed = []
         for key, value in rows:
@@ -44,7 +61,7 @@ def sanitize(path):
         left = [k for k, v in db.execute("SELECT key, value FROM settings") if outward(k, v) and v]
         if left:
             raise SystemExit(f"sanitize: still set after blanking: {', '.join(left)}")
-        return changed
+        return dropped + changed
     finally:
         db.close()
 
