@@ -1,6 +1,6 @@
 # ADR 0010 — surfactor's light route: the adopter's board, replayed against an estate
 
-Status: accepted for build, 2026-11-30. Not yet run.
+Status: accepted for build, 2026-11-30. First run 2026-12-23 (amendment 3).
 
 ## Context
 
@@ -244,3 +244,30 @@ Not changed: stage 4's line in the prompt ("each journey's path holds every
 server it relies on"). The review called it close to the scored
 `missing_dns_in_path`. It was a decision of this ADR (*Open*, first item),
 so changing it is the lead's call, not a fix.
+
+## Amendment 3 — the adopter works on a throwaway VM, and the release is v0.15.0 (2026-12-23)
+
+The route ran on the local backend, where the adopter is a shell on the
+operator's own machine and only the audit, afterwards, says what it opened.
+The vm backend did not exist when that was decided (ADR 0011). James,
+2026-12-23, left the choice of the next runs to the session; it chose this
+route's first one.
+
+- **`vm:`** — a Debian 13 VM with no lab and no Docker: the contractor's
+  laptop, off-site, as the persona says. The gate refuses this host and every
+  private address. `prompt.outside` says the laptop is the adopter's.
+- **The replay does not move.** It still runs on this host, on a sanitised
+  copy, in a namespace with only loopback (amendment 1).
+- **v0.15.0, not v0.10.0.** Nothing has run on this route to compare with, and
+  v0.15.0 is what a reader of the README downloads. It is another variable
+  against the heavy route's runs, which used v0.10.0.
+- **The reporters zip is no longer staged here.** Checks are not part of this
+  job, and v0.15.0's zip is named for the release candidate it was built from,
+  so `{tag}` does not find it (reported to surfactor).
+- **`sanitize.py` deletes alert channels.** From v0.15.0 a board keeps
+  webhook addresses and bot tokens in a `channels` table.
+
+Rehearsed on v0.15.0 before the run: a right board reaches every stage the
+instance check reads and passes the replay; one whose paths leave out the DNS
+server fails `path_built` and `paths_complete`, with five
+`missing_dns_in_path`.
