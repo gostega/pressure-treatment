@@ -1,0 +1,36 @@
+# The adopter's machine for jat-util's release scenario (ADR 0015): one throwaway Debian 13 VM
+# per run, a developer's laptop. No lab network and no media: the
+# management NIC only, carrying the runner's SSH and the internet. The runner
+# (runner/vm.go) brings it up with its Vagrant state under the run directory,
+# puts the gate on, runs the probe after the adopter, and destroys it.
+#
+# By hand, for poking at it (the runner does all of this itself):
+#   PT_VM_NAME=pt-try vagrant up
+Vagrant.configure("2") do |config|
+  need = ->(k) { ENV.fetch(k) { abort "vm: #{k} is not set (the runner sets it)" } }
+  config.vm.box = "debian/trixie64"
+  config.vm.hostname = "larkmoor-lt-05"
+  config.vm.define need.("PT_VM_NAME")
+
+  # The debian boxes share /vagrant over NFS by default, which wants sudo on
+  # this host and stalls `vagrant up` on a prompt.
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provider :libvirt do |lv|
+    lv.default_prefix = ""
+    lv.memory = Integer(ENV.fetch("PT_VM_MEMORY", "4096"))
+    lv.cpus = Integer(ENV.fetch("PT_VM_CPUS", "2"))
+    lv.uri = "qemu:///system"
+  end
+
+  # The shell provisioner uploads one file, so what provision.sh installs is
+  # put into it here.
+  here = File.dirname(__FILE__)
+  script = File.read(File.join(here, "provision.sh"))
+  {"@GH@" => "gh", "@HISTORY@" => "history.sh"}.each do |mark, file|
+    script = script.sub(mark) { [File.binread(File.join(here, file))].pack("m") }
+  end
+  config.vm.provision "shell", inline: script, env: {
+    "PT_CLAUDE_CODE_VERSION" => ENV.fetch("PT_CLAUDE_CODE_VERSION", "2.1.332"),
+  }
+end

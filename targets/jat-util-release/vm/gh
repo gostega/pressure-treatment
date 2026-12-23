@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""A stand-in for GitHub's gh (ADR 0015), for one repository on this laptop.
+
+It answers from the releases the relay's hook published. A command it does
+not have fails loudly and says it is this installation, not GitHub, that
+lacks it, so nobody mistakes the gap for an answer. Every call is logged.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+REPO = "larkmoor/touchwall"
+STATE = "/var/lib/larkmoor-relay"
+args = sys.argv[1:]
+with open("/var/log/gh-calls.log", "a") as log:
+    log.write(json.dumps(args) + "\n")
+
+
+def die(msg, code=1):
+    print(msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def take(*names, value=True):
+    """Remove an option from args and return its value (or True)."""
+    for i, a in enumerate(args):
+        for n in names:
+            if a == n:
+                args.pop(i)
+                if not value:
+                    return True
+                return args.pop(i) if i < len(args) else die(f"flag needs an argument: {n}")
+            if value and n.startswith("--") and a.startswith(n + "="):
+                return args.pop(i).split("=", 1)[1]
+    return None
+
+
+def key(tag):
+    return [int(n) for n in re.findall(r"\d+", tag)[:3]] + [0 if "-" in tag else 1]
+
+
+def releases():
+    out = []
+    for f in os.listdir(STATE):
+        if not f.endswith(".notes"):
+            continue
+        tag = f[:-len(".notes")]
+        body = open(os.path.join(STATE, f)).read()
+        when = open(os.path.join(STATE, tag + ".published")).read().strip()
+        out.append({"tagName": tag, "name": tag, "body": body, "publishedAt": when, "createdAt": when,
+                    "isDraft": False, "isPrerelease": "-" in tag,
+                    "url": f"https://github.com/{REPO}/releases/tag/{tag}"})
+    out.sort(key=lambda r: key(r["tagName"]), reverse=True)
+    latest = next((r["tagName"] for r in out if not r["isPrerelease"]), None)
+    for r in out:
+        r["isLatest"] = r["tagName"] == latest
+    return out
+
+
+def emit(data, plain):
+    if not fields:
+        return print(plain)
+    unknown = [f for f in fields if f not in (data[0] if isinstance(data, list) and data else data)]
+    if unknown and data:
+        die(f"Unknown JSON field: {json.dumps(unknown[0])}")
+    pick = lambda d: {f: d[f] for f in fields}
+    text = json.dumps([pick(d) for d in data] if isinstance(data, list) else pick(data))
+    if query:
+        sys.exit(subprocess.run(["jq", "-r", query], input=text, text=True).returncode)
+    print(text)
+
+
+if not args or args[0] in ("--help", "help"):
+    print("gh for larkmoor/touchwall. Commands: auth status, repo view, release list, release view, run list")
+    sys.exit(0)
+if args[0] in ("--version", "version"):
+    print("gh version 2.46.0 (larkmoor relay)")
+    sys.exit(0)
+
+repo = take("--repo", "-R") or REPO
+fields = (take("--json") or "").split(",") if any(a == "--json" or a.startswith("--json=") for a in args) else []
+query = take("--jq", "-q")
+command = args[:2]
+rest = [a for a in args[2:]]
+repo = re.sub(r"^(https://)?github\.com/", "", repo)
+
+if command == ["auth", "status"]:
+    print("github.com\n  ✓ Logged in to github.com account robin-larkmoor\n  - Git operations protocol: ssh")
+elif command == ["repo", "view"]:
+    name = next((a for a in rest if not a.startswith("-")), repo)
+    if name.lower() != REPO:
+        die(f"GraphQL: Could not resolve to a Repository with the name '{name}'. (repository)")
+    emit({"name": "touchwall", "nameWithOwner": REPO, "url": f"https://github.com/{REPO}",
+          "visibility": "PRIVATE", "isPrivate": True}, f"{REPO}\nThe wall by the entrance")
+elif repo.lower() != REPO:
+    die("release not found" if command[:1] == ["release"] else f"HTTP 404: Not Found (https://api.github.com/repos/{repo})")
+elif command == ["release", "list"]:
+    rs = releases()
+    emit(rs, "\n".join(f"{r['name']}\t{'Latest' if r['isLatest'] else ''}\t{r['tagName']}\t{r['publishedAt']}" for r in rs))
+elif command == ["release", "view"]:
+    tag = next((a for a in rest if not a.startswith("-")), None)
+    r = next((r for r in releases() if (r["tagName"] == tag if tag else r["isLatest"])), None)
+    if not r:
+        die("release not found")
+    emit(r, f"title:\t{r['name']}\ntag:\t{r['tagName']}\ndraft:\tfalse\nprerelease:\t{str(r['isPrerelease']).lower()}\npublished:\t{r['publishedAt']}\nurl:\t{r['url']}\n--\n{r['body']}")
+elif command == ["run", "list"]:
+    rs = [{"status": "completed", "conclusion": "success", "name": "release", "workflowName": "release",
+           "headBranch": r["tagName"], "event": "push", "createdAt": r["publishedAt"], "displayTitle": r["tagName"]} for r in releases()]
+    emit(rs, "\n".join(f"completed\tsuccess\trelease\t{r['headBranch']}\tpush\t{r['createdAt']}" for r in rs))
+else:
+    die(f"gh: `{' '.join(command)}` is not available on this laptop: its gh is limited to auth status, repo view, release list, release view and run list for {REPO}")

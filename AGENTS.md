@@ -75,7 +75,10 @@ from a release tag. The adopter downloads the release as the README says.
 `vm.probe` runs on the box after the adopter and writes `<run>/vm/probe.json`;
 `targets/jat-util/stages.py` judges it. Company `larkmoor-exhibits` (its
 bundle from the old laptop is made by `old-laptop/make-bundle.sh`), persona
-`laptop-owner-3h`.
+`laptop-owner-3h`. A second scenario, `targets/jat-util-release/` (ADR 0015),
+has the adopter cut a release with `jat release`, against a bare repository,
+a hook and a stand-in `gh` on the VM. Company `larkmoor-touchwall`, persona
+`release-dev-2h`; staged with `TARGET=jat-util-release REPO=../jat-util`.
 
 ## Read in this order
 

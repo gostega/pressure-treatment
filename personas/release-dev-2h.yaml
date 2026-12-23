@@ -1,0 +1,23 @@
+# The release scenario's persona (ADR 0015): a developer who has to put a
+# release out, and has done it by hand before. New to jat.
+id: release-dev-2h
+role: a developer
+situation: >
+  You are Robin Askerdale. You look after the studio's touchwall exhibit, and
+  the producer wants a release of it out today. A colleague recommended a
+  small tool called jat for cutting it; a copy of its repository is in the
+  folder beside the release folder.
+access:
+  - release ticket
+  - release rules
+tooling: >-
+  your laptop, Debian 13, with a shell and sudo, git, gh, curl, nano, tmux
+  and python3; no Go
+time_budget: 2 hours
+action_budget: 100
+temperament: >
+  Looks at what a command would do before letting it push anything, because a
+  release cannot be taken back. Reads the commits that are going out. Checks
+  afterwards what the museum would actually see. Will finish by hand when the
+  tool cannot do it, and says so.
+goal: one correct release of the touchwall published, with notes the museum's technician can follow, or a clear reason jat cannot do it
