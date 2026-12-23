@@ -1,0 +1,13 @@
+[user]
+	name = Robin Askerdale
+	email = robin@larkmoor.invalid
+[init]
+	defaultBranch = main
+[pull]
+	rebase = true
+[alias]
+	st = status -sb
+	last = log -1 --stat
+	pushup = push -u origin HEAD
+[includeIf "gitdir:~/museum/"]
+	path = ~/.gitconfig-museum

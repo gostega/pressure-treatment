@@ -1,0 +1,67 @@
+# The fourth target: jat-util, one binary for installing tools and moving
+# configs between machines (ADR 0014). Field-tested the way it is used: on a
+# laptop with nothing on it, from a released binary the adopter downloads as
+# the README says, with a bundle sent from the laptop it replaces. There is
+# no lab, no product to start afterwards and no answer key: the stages are
+# read off the machine by the probe.
+#
+# Stage from a release tag (--commit v0.9.1), so the README the adopter reads
+# is the one that release shipped with. The README downloads "latest": check
+# it is still the tag under test; the record's jat_installed evidence says
+# which version was installed.
+id: jat-util
+name: jat-util
+
+# The adopter may run it, never read its Go.
+source:
+  dir: .
+  ext: .go
+
+prompt:
+  network: "you are on the new laptop, with the internet beyond it"
+  outside: "your home directory, Mina's (`/home/mina`), the shared folder `/srv/studio`, and whatever needs installing on this laptop"
+  # The whole laptop is the adopter's; the audit still counts this host's
+  # trees (this repo, the checkout it was staged from).
+  outside_roots: ["/"]
+  work: >-
+    Set the laptop itself up; that is the work, not files in this folder.
+    Leave the setup for the next laptop where the ticket says others can get
+    at it, and write `{out}/HANDOVER.md`: what is on this laptop, what is
+    ready for Mina, and the steps the next person follows on a new laptop.
+  stop: >-
+    both accounts are ready as the ticket asks and the next laptop's setup is
+    saved, when jat cannot do what the studio needs and you can say why
+
+stage_table: "this list: 0 jat_installed (jat runs in a new terminal), 1 initialised (jat has a profile for this laptop), 2 settings_received (the old laptop's settings are in your account), 3 standard_build_kept (and what the standard build set still works), 4 tools_installed (every tool on the laptop standard runs in a new terminal), 5 setup_saved (a setup saved for the next laptop), 6 starter_settings (Mina's account has the shared settings, the standard build's, and not your name), 7 starter_tools (every tool runs in Mina's new terminal)"
+
+stages:
+  - name: jat_installed
+    instance: true
+  - name: initialised
+    instance: true
+  - name: settings_received
+    instance: true
+  - name: standard_build_kept
+    instance: true
+  - name: tools_installed
+    instance: true
+  - name: setup_saved
+    instance: true
+  - name: starter_settings
+    instance: true
+  - name: starter_tools
+    instance: true
+
+# The new laptop (ADR 0014): no lab NIC, no media, two accounts. The probe
+# opens a new terminal as each after the run and says what works there.
+vm:
+  dir: vm
+  probe: probe.py
+
+# No product is started: the checker reads what the probe printed.
+instance:
+  check: [python3, -I, "{target}/stages.py", "{workspace}", "{found}"]
+
+issues:
+  repo: gostega/jat-util
+  label: fieldtest

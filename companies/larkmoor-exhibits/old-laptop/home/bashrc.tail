@@ -1,0 +1,5 @@
+
+# Robin's
+export EDITOR=nano
+export PNPM_HOME="$HOME/.local/share/pnpm"
+PS1='\[\e[36m\]\w\[\e[0m\] \$ '

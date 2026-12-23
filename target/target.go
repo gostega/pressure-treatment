@@ -236,6 +236,10 @@ type VM struct {
 	// MediaKeep are file names copied back from every medium after the run,
 	// with their paths on it; every medium's full listing is kept as well.
 	MediaKeep []string `yaml:"media_keep"`
+	// Probe is an executable in Dir that the runner runs as root on the box
+	// after the adopter has finished, keeping what it prints in
+	// <run>/vm/probe.json for the instance check (ADR 0014).
+	Probe string `yaml:"probe"`
 }
 
 // Medium is one removable drive: a raw disk on the VM's USB (or SATA) bus,
@@ -458,6 +462,16 @@ func (t Target) validate(dir string) error {
 		if v.Address != "" {
 			if _, _, err := net.ParseCIDR(v.Address); err != nil {
 				return fmt.Errorf("vm.address: %w", err)
+			}
+		}
+		if v.Probe != "" {
+			if v.Probe != filepath.Base(v.Probe) || v.Probe == "." || v.Probe == ".." {
+				return fmt.Errorf("vm.probe: %q is not a file name in vm.dir", v.Probe)
+			}
+			if t.Dir != "" {
+				if _, err := os.Stat(filepath.Join(t.Dir, v.Dir, v.Probe)); err != nil {
+					return fmt.Errorf("vm.probe: %v", err)
+				}
 			}
 		}
 		ids, labels := map[string]bool{}, map[string]bool{}
