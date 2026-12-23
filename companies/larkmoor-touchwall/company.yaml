@@ -1,0 +1,15 @@
+# The studio of larkmoor-exhibits with a different job on (ADR 0015): one of
+# its exhibits is due a release. A company of its own because a run is given
+# every document its company has, and the laptop ticket is no part of this.
+id: larkmoor-touchwall
+name: Larkmoor Exhibits
+artifacts: documents
+target: jat-util
+provides:
+  - release ticket
+  - release rules
+brief: >
+  Larkmoor Exhibits is nine people who build touchscreen exhibits for
+  museums. The touchwall at one museum runs a released version of the
+  studio's own software; the museum's technician installs each release from
+  its notes, with nobody from the studio in the room.
