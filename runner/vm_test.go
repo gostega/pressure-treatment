@@ -103,3 +103,27 @@ func TestTranscriptWriterWhy(t *testing.T) {
 		t.Errorf("a successful result read as a failure: %q", ok.failure)
 	}
 }
+
+// Only the throwaway VM's tester runs without permission checks.
+func TestPermissionModes(t *testing.T) {
+	arg := func(args []string) string {
+		for i, a := range args {
+			if a == "--permission-mode" && i+1 < len(args) {
+				return args[i+1]
+			}
+		}
+		return ""
+	}
+	if got := arg(claudeArgs(Options{}, bypassPermissions)); got != "bypassPermissions" {
+		t.Errorf("mode = %q", got)
+	}
+	for f, want := range map[string]string{"vm.go": "bypassPermissions", "container.go": "acceptEdits", "local.go": "acceptEdits", "sprite.go": "acceptEdits"} {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), "claudeArgs(o, "+want+")") || !strings.Contains(string(b), "Permissions: "+want+",") {
+			t.Errorf("%s does not run and record its tester with %s", f, want)
+		}
+	}
+}

@@ -122,3 +122,22 @@ persona put its data, not whether its board works. James, 2026-12-12:
   SQLite's file and its WAL are copied one after the other, not as a
   snapshot; a torn copy shows up as an instance that will not start, which
   the record says.
+
+## Amendment 2 (2026-12-23): no permission checks inside the VM
+
+Every backend ran the adopter with Claude Code's `acceptEdits` mode, which
+refuses edits of files it calls sensitive. In
+`2026-12-23-larkmoor-exhibits-laptop-owner-3h-01` it refused the tester an
+edit of `~/.bashrc` on its own laptop, and the tester worked round it. That
+is the harness getting in the way of what an employee would do, on a machine
+that is wholly the tester's. James, 2026-12-23: *"Yes, turn off permission
+checks for testers inside throwaway VMs."*
+
+- The vm backend runs the adopter with `bypassPermissions`. The tool list is
+  unchanged: no web tools, no subagents, no MCP.
+- The gate is what limits the adopter, as before: it is outside the VM,
+  proved before the workspace goes in, and does not depend on Claude Code.
+- The local, container and sprite backends keep `acceptEdits`.
+- `run.json` records `permission_mode`. A run without the field was made with
+  `acceptEdits`, so a vm run from before this change and one from after differ
+  in more than the variable under test.
