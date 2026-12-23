@@ -30,6 +30,6 @@ If you need a `krb5.conf` for the domain:
 
 ## Known oddities
 
-- Mail out (Postfix) and mail in (Dovecot) authenticate separately; one can
-  be down while the other works.
+- Mail out (Postfix) and mail in (Dovecot) each keep their own list of
+  accounts, not the domain's; one can be down while the other works.
 - The Wi-Fi RADIUS server has its own user list for now, not the domain's.

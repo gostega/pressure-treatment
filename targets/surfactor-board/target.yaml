@@ -40,7 +40,7 @@ release:
     # is named for the rc it was built from (surfactor-reporters-v0.15.0-rc4).
     - surfactor-linux-amd64
   dir: downloads
-  note: "This is the binary from the release page; the repository tree beside it is the same tag."
+  note: "The release page also has other platforms' binaries and the reporters, which this job does not need; the repository tree beside it is the same tag."
 
 prompt:
   network: >-

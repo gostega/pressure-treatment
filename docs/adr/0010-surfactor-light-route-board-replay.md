@@ -271,3 +271,14 @@ Rehearsed on v0.15.0 before the run: a right board reaches every stage the
 instance check reads and passes the replay; one whose paths leave out the DNS
 server fails `path_built` and `paths_complete`, with five
 `missing_dns_in_path`.
+
+**The first run** (`2026-12-23-fernmarsh-vets-sre-board-2h-01`, 12 calls,
+$0.32) reached every stage and failed the replay, with two `false_red`: it
+put the domain controller on both mail paths. That was this company's fault.
+Mail has its own accounts in the lab and in the estate, but `network.md` said
+so only for the Wi-Fi server, and `accounts.md` gives a domain account for
+testing mail. The tester said it was an assumption to confirm. `network.md`
+now says whose accounts mail uses, and the download note says what it leaves
+out, which the tester had reported as missing from the release. Both change
+what an adopter reads, so runs of either surfactor route before and after
+this are not comparable on the company.
