@@ -77,6 +77,7 @@ type Record struct {
 	Audit                    transcript.Audit        `json:"audit"`
 	Leak                     leak.Report             `json:"leak"`
 	IssuesDrafted            []string                `json:"issues_drafted"`
+	DraftsGarbled            []string                `json:"drafts_garbled,omitempty"` // to be read against the transcript before filing
 	IssuesFiled              []string                `json:"issues_filed"`
 	Invalidated              *string                 `json:"invalidated"`
 	Notes                    string                  `json:"notes,omitempty"`

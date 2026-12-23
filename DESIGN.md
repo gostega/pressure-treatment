@@ -180,7 +180,9 @@ The adopter drafts; the runner files (ADR 0003). Issues go to
   expected, what happened, and the exact command or file. No answer-key
   content, ever — the leak check runs before anything is filed.
 - **Tone**: a colleague reporting a problem, not a reviewer grading a PR.
-  The runner files the draft verbatim.
+  The runner files the draft verbatim. `pt record` names any draft whose
+  Kind is neither bug nor feature request (`drafts_garbled`): its text has
+  moved between headings, and what the adopter meant is in the transcript.
 
 ## Triage
 

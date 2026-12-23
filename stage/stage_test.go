@@ -137,3 +137,28 @@ func TestCompanyFits(t *testing.T) {
 		t.Error("a company with no target refused one")
 	}
 }
+
+// The adopter's issue template names the product it is testing, not the
+// first one this repo tested.
+func TestIssueTemplate(t *testing.T) {
+	b, err := issueTemplate("jat-util", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, no := range []string{"blast-radius", "supaverse", "register", "{{"} {
+		if strings.Contains(string(b), no) {
+			t.Errorf("template for a company with no world mentions %q:\n%s", no, b)
+		}
+	}
+	if !strings.Contains(string(b), "company `<company>`, jat-util `<commit>`") {
+		t.Errorf("run line:\n%s", b)
+	}
+	if b, err = issueTemplate("blast-radius", "toy-gateway"); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"setting blast-radius up", "seed `<seed>`", "Never quote register ids"} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("template for a world lacks %q:\n%s", want, b)
+		}
+	}
+}

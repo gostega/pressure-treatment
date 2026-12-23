@@ -531,7 +531,7 @@ func cmdRecord(args []string) error {
 		ToolCalls:   res.ToolCalls, ActionBudget: p.ActionBudget, Stopped: res.Stopped, CostUSD: res.CostUSD,
 		Stages: v.Stages, FurthestStage: v.Furthest, ClaimedStage: v.Claimed, BacktestPassedForAdopter: v.BacktestPass,
 		ToleranceWrittenAt: v.ToleranceWrittenAt, FirstBacktestAt: v.FirstBacktestAt, ToleranceRewritten: v.ToleranceRewrittenAfterBacktest,
-		ScoreError: scoreErr, Audit: a, Leak: lk, IssuesDrafted: v.IssuesDrafted, Notes: *notes,
+		ScoreError: scoreErr, Audit: a, Leak: lk, IssuesDrafted: v.IssuesDrafted, DraftsGarbled: v.DraftsGarbled, Notes: *notes,
 	}
 	if s != nil {
 		r.Score, r.ScoreWorld = s.Adopter, s.World
@@ -562,6 +562,9 @@ func cmdRecord(args []string) error {
 			min = fmt.Sprintf("%6.1f min", *st.Minutes)
 		}
 		fmt.Printf("  [%s] %d %-24s %s  %s\n", mark, i, n, min, st.Evidence)
+	}
+	if n := len(v.DraftsGarbled); n > 0 {
+		fmt.Printf("issues: %d of %d drafts are garbled (no bug or feature request under Kind); read them against the transcript before filing: %s\n", n, len(v.IssuesDrafted), strings.Join(v.DraftsGarbled, ", "))
 	}
 	fmt.Printf("wrote %s\n", path)
 	if review {

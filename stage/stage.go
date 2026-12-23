@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"text/template"
 	"time"
 
 	"github.com/gostega/pressure-treatment/company"
@@ -79,6 +80,19 @@ type Manifest struct {
 
 	// Release is set for a target staged from a release (ADR 0009).
 	Release *Release `json:"release,omitempty"`
+}
+
+// issueTemplate is what the adopter writes its drafts from: it names the
+// product under test, and the seed and register lines are only for a company
+// with a world.
+func issueTemplate(product, world string) ([]byte, error) {
+	t, err := template.New("fieldtest-issue.md").Option("missingkey=error").ParseFiles(filepath.Join(templatesDir(), "fieldtest-issue.md"))
+	if err != nil {
+		return nil, err
+	}
+	var b bytes.Buffer
+	err = t.Execute(&b, struct{ Product, World string }{product, world})
+	return b.Bytes(), err
 }
 
 // Stage builds the workspace and returns its manifest.
@@ -142,7 +156,7 @@ func Stage(o Options) (Manifest, error) {
 	if err := os.MkdirAll(filepath.Join(out, "issues"), 0o755); err != nil {
 		return m, err
 	}
-	tmpl, err := os.ReadFile(filepath.Join(templatesDir(), "fieldtest-issue.md"))
+	tmpl, err := issueTemplate(o.Target.Name, o.Company.World)
 	if err != nil {
 		return m, fmt.Errorf("issue template: %w", err)
 	}

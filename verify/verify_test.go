@@ -76,3 +76,14 @@ func TestInstanceStages(t *testing.T) {
 		t.Errorf("error case = %+v", s)
 	}
 }
+
+func TestKind(t *testing.T) {
+	for line, want := range map[string]bool{
+		"**Kind:** bug": true, "x\n\n**Kind:** feature request\n": true, "**Kind:** Bug.": true,
+		"**Kind:** README MOVING": false, "**Kind:** bug | feature request": true, "no heading, a bug": false,
+	} {
+		if got := kindRe.MatchString(line); got != want {
+			t.Errorf("%q: %v, want %v", line, got, want)
+		}
+	}
+}
