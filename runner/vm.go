@@ -502,7 +502,7 @@ func FoundDir(runDir string) string { return filepath.Join(runDir, "vm", "found"
 // transcript on stdout. A budget stop kills every process the adopter
 // owns on the box.
 func (b *box) claude(ctx context.Context, o Options, keyName string) (Result, error) {
-	res := Result{Backend: "vm", Enforcement: "sandbox", Home: "fresh", Transcript: filepath.Join(o.RunDir, "transcript.jsonl")}
+	res := Result{Backend: "vm", Enforcement: "sandbox", Permissions: bypassPermissions, Home: "fresh", Transcript: filepath.Join(o.RunDir, "transcript.jsonl")}
 	prompt, err := os.Open(o.PromptPath)
 	if err != nil {
 		return res, err
@@ -513,7 +513,7 @@ func (b *box) claude(ctx context.Context, o Options, keyName string) (Result, er
 		return res, err
 	}
 	defer stderr.Close()
-	args := claudeArgs(o)
+	args := claudeArgs(o, bypassPermissions)
 	quoted := make([]string, len(args))
 	for i, a := range args {
 		quoted[i] = shellQuote(a)

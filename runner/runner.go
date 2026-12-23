@@ -33,6 +33,7 @@ type Result struct {
 	Backend     string    `json:"backend"`
 	Enforcement string    `json:"enforcement"`    // "sandbox" or "instruction"
 	Home        string    `json:"home,omitempty"` // local: "fresh" or "inherited" (PT_INHERIT_HOME)
+	Permissions string    `json:"permission_mode,omitempty"`
 	Transcript  string    `json:"transcript"`
 	Started     time.Time `json:"started"`
 	Finished    time.Time `json:"finished"`
@@ -52,16 +53,26 @@ type Backend interface {
 // shell, not a research assistant.
 var tools = []string{"Bash", "Read", "Write", "Edit", "Glob", "Grep"}
 
+// Permission modes. acceptEdits refuses edits of files Claude Code calls
+// sensitive (~/.bashrc among them), which an employee could make on their own
+// machine. Only the vm backend's tester has a whole machine that is its own
+// and is destroyed after the run, so only it goes without the checks; its
+// limit is the network filter outside the VM (ADR 0011 amendment 2).
+const (
+	acceptEdits       = "acceptEdits"
+	bypassPermissions = "bypassPermissions"
+)
+
 // claudeArgs is the headless invocation shared by backends. The prompt is
 // piped on stdin. max-turns is a backstop above the action budget, which the
-// transcript writer enforces exactly.
-func claudeArgs(o Options) []string {
+// transcript writer enforces exactly. mode is Claude Code's permission mode.
+func claudeArgs(o Options, mode string) []string {
 	args := []string{
 		"-p",
 		"--output-format", "stream-json", "--verbose",
 		"--no-session-persistence",
 		"--max-turns", fmt.Sprint(o.ActionBudget + 25),
-		"--permission-mode", "acceptEdits",
+		"--permission-mode", mode,
 		"--tools", joinComma(tools),
 		"--allowedTools", joinComma(tools),
 	}

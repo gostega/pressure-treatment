@@ -84,7 +84,7 @@ func (c Container) Run(ctx context.Context, o Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	res := Result{Backend: c.Name(), Enforcement: "sandbox", Home: "fresh", Transcript: filepath.Join(o.RunDir, "transcript.jsonl")}
+	res := Result{Backend: c.Name(), Enforcement: "sandbox", Permissions: acceptEdits, Home: "fresh", Transcript: filepath.Join(o.RunDir, "transcript.jsonl")}
 	kill := func() { _ = exec.Command("docker", "kill", name).Run() }
 	stopped := false
 	tw, err := newTranscriptWriter(o.RunDir, o.ActionBudget, func() { stopped = true; kill() })
@@ -209,7 +209,7 @@ func (c Container) runArgs(name string, o Options, home, gate string) []string {
 	}
 	args = append(args, "--entrypoint", "sh", c.Spec.Image, "-c",
 		`n=0; while [ ! -e /gate/ready ]; do n=$((n+1)); [ $n -gt 600 ] && exit 97; sleep 0.1; done; exec claude "$@"`, "adopter")
-	return append(args, claudeArgs(o)...)
+	return append(args, claudeArgs(o, acceptEdits)...)
 }
 
 // applyGate waits for the container, runs the gate script in its network

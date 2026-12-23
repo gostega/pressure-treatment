@@ -70,7 +70,7 @@ func (s Sprite) Run(ctx context.Context, o Options) (Result, error) {
 	if err != nil {
 		return Result{}, fmt.Errorf("create sprite %s: %w", name, err)
 	}
-	res := Result{Backend: s.Name(), Enforcement: "sandbox", Transcript: filepath.Join(o.RunDir, "transcript.jsonl")}
+	res := Result{Backend: s.Name(), Enforcement: "sandbox", Permissions: acceptEdits, Transcript: filepath.Join(o.RunDir, "transcript.jsonl")}
 	if !o.Keep {
 		defer func() { _ = client.DeleteSprite(context.Background(), name) }()
 	}
@@ -104,7 +104,7 @@ func (s Sprite) Run(ctx context.Context, o Options) (Result, error) {
 	defer stderr.Close()
 	cctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	cmd := sp.CommandContext(cctx, "claude", claudeArgs(o)...)
+	cmd := sp.CommandContext(cctx, "claude", claudeArgs(o, acceptEdits)...)
 	cmd.Dir = remoteWS
 	cmd.Env = []string{
 		"HOME=" + spriteHome,

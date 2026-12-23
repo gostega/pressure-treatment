@@ -66,7 +66,7 @@ func (l Local) Run(ctx context.Context, o Options) (Result, error) {
 	}
 	defer stderr.Close()
 
-	cmd := exec.CommandContext(ctx, bin, claudeArgs(o)...)
+	cmd := exec.CommandContext(ctx, bin, claudeArgs(o, acceptEdits)...)
 	cmd.Dir = o.Workspace
 	cmd.Stdin = prompt
 	cmd.Stderr = stderr
@@ -80,7 +80,7 @@ func (l Local) Run(ctx context.Context, o Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	res := Result{Backend: l.Name(), Enforcement: "instruction", Home: homeKind, Transcript: filepath.Join(o.RunDir, "transcript.jsonl")}
+	res := Result{Backend: l.Name(), Enforcement: "instruction", Permissions: acceptEdits, Home: homeKind, Transcript: filepath.Join(o.RunDir, "transcript.jsonl")}
 	stopped := false
 	tw, err := newTranscriptWriter(o.RunDir, o.ActionBudget, func() {
 		stopped = true
