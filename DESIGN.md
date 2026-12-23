@@ -1,8 +1,8 @@
 # pressure-treatment — design notes
 
-Status: MVP built and run once (2026-10-09). The handoff's proposal was
-challenged at the kickoff; what changed is in `docs/adr/` and in *First
-findings* below. Challenge each decision before building on it.
+Status: built, with three targets. The handoff's proposal was challenged at
+the kickoff; what changed is in `docs/adr/`. Challenge each decision before
+building on it.
 
 ## What this is
 
@@ -57,7 +57,7 @@ persona x company x blast-radius@commit
         ▼  pt run          headless Claude Code over the workspace; transcript; action budget
         ▼  pt record       audit + leak check + stages verified + score → runs/<id>/record.json
         │
-        ├── run record  → this repo (runs/)
+        ├── run record  → the maintainer's notes, not this repo (ADR 0013)
         └── issue drafts → filed on gostega/blast-radius by the runner, label `fieldtest` (ADR 0003)
                                │
                                ▼
@@ -132,7 +132,8 @@ One `record.json` per run under `runs/<run-id>/`, validated against
 `templates/run-record.schema.json`, written by `pt record` from the
 transcript and the workspace, never by the adopter. Beside it: the adopter's
 `report.md`, `log.md`, issue drafts and register files under `adopter/`.
-The workspace and transcript stay local (ADR 0005).
+`runs/` is gitignored: the record is kept in the maintainer's notes, and the
+workspace and transcript stay on the machine that ran it (ADR 0013).
 
 What it carries, and why:
 
@@ -216,92 +217,6 @@ Makefile wraps the five for one run. Automate the fan-out (one sprite per
 persona × company from a checkpoint) once the template and rubric have
 stopped changing; they changed during the first run.
 
-## First findings (run 01, 2026-10-09)
-
-`runs/2026-10-09-toy-gateway-sre-lead-4h-01/`. SRE lead, toy-gateway
-stopgap, blast-radius `5073670`, local backend, Sonnet.
-
-- **The written path works to stage 8 for this persona at this company.**
-  Install, tests, both example commands, registers from the exports,
-  incidents from the reviews, a tolerance declared before the first
-  backtest, the backtest run, prospective mode correctly refused. Sixteen
-  tool calls, two minutes, $0.36.
-- **The score reproduces supaverse's published findings, but not for the
-  reason first claimed.** Control case 1.30x with the wrong ranking (the
-  review's shifted window), cache 1.64x, auth 3.95x, scheme degradation
-  16x. The reviews in run 01 gave the impairment table to the percent, which
-  handed back the two factors and two edges the bundle's degradations had
-  removed, and the adopter rebuilt them from the reviews. So this is the
-  answer-key score with a window shift, not a score over degraded data
-  (ADR 0002, amendment). The reviews are degraded from run 02 on. The
-  adopter's own backtest failed harder (2.4x, 10x, 2.8x, 49x) because it
-  could only enter the three named merchants per incident; that is issue
-  #4 and a real finding about `incidents.json`.
-- **Four issues**, all citing a step: no way to give an incident total;
-  `--metric` undocumented and required with two metrics; no "now do it for
-  your company" path and no validator CLI, with a silent `impact_factor`
-  default on an edge whose notes say 65%; the retry gap explained in the
-  README but not actionable by an adopter. Filed as gostega/blast-radius#4–#7
-  and all four fixed in blast-radius `438c866`, the commit run 02 should
-  target.
-- **The action budget never bound.** The agent chains reads into one tool
-  call (16 calls, 88 shell commands by the audit's count) and finished in two minutes. A
-  tool call is not an hour-sixtieth of a persona; see ADR 0004's note.
-- **The product's README contaminates stage 6–8 at this company**: it
-  describes the toy world's incidents and the retry gap, and the adopter
-  cited it. The non-payments company is the fix; until then, read this
-  company's stage 6–8 results as "with hints".
-- **The stopgap company needs no wiki**: nothing in the adopter's path
-  wanted one. It did want the severity framework as a document, and a named
-  service for Friday's change; the persona's situation now names neither,
-  and the second persona should name a service.
-
-## Run 02 against the fixed commit (2026-10-10)
-
-`runs/2026-10-10-toy-gateway-sre-lead-4h-02/`. Same persona, company,
-backend and model; blast-radius `438c866`, the commit that closed #4–#7.
-The staged artifacts differ from run 01 only by what the review of PR 1
-changed: degraded reviews and the severity-framework pointer.
-
-A later run, `runs/2026-11-13-toy-gateway-sre-lead-4h-02/`, also carries
-the `-02` suffix: it was made against `8f4ec06` (after #11 and #12 closed)
-in a session that had not seen this record, and its notes say
-`5073670 -> 8f4ec06`. Read the three in date order; the next run is 03.
-
-| | run 01 (`5073670`) | run 02 (`438c866`) |
-| --- | --- | --- |
-| furthest stage (verified) | 8 | 8 |
-| tool calls / shell commands | 16 / 88 | 11 / 54 |
-| wall minutes / cost | 2 / $0.36 | 1.2 / $0.27 |
-| tolerance before first backtest, never rewritten | yes | yes |
-| adopter's own backtest | failed | failed |
-| score (adopter tolerance): auth, cache, ledger, scheme | 3.95x, 1.64x, 1.30x†, 15.96x | 4.56x, 1.56x, 1.30x†, 13.3x |
-| issues drafted / filed | 4 / #4–#7, all fixed | 2 / #11, #12 |
-
-† ranking wrong: the review's shifted window.
-
-- **The fixes landed where the adopter walks.** It ran the new
-  `validate_cli` unprompted, used `units_complete: false` and
-  `actual.total`, took `--metric` from the README's new section, and set
-  `impact_factor` from the reviews with `confidence: asserted` as the README
-  now says to. Five fewer tool calls, two fewer issues.
-- **What remains is one level down.** #11: with partial actuals the README
-  says "named units among the predicted worst-hit", the schema and the check
-  say top-N set equality, and a 1% near-tie at rank 3 fails the control
-  incident. #12: the README now explains why PIR shares overstate, but still
-  gives no step from a share plus a reconciled total to a factor, so the
-  backtest fails for every adopter whose first inputs are reviews.
-- **Degraded reviews moved the inputs the way they should.** The adopter
-  entered 0.75 where run 01 entered 0.65 and 0.8 (the words are coarser
-  than the percent), and 0.25 for the degradation's 0.3. `reporting ->
-  ledger` was not rebuilt because the review no longer mentioned reporting;
-  `router -> scheme.network` was, because `router` survived the drop. The
-  ratios moved accordingly and the ranking miss did not: that one is the
-  window shift, which no review carries.
-- **The budget still never bound**, and the adopter again declined to name
-  a service for Friday's change because the persona's situation does not.
-  The second persona should name one.
-
 ## Hazards
 
 - **Shared blind spots.** Agent adopters testing an agent-written product
@@ -327,7 +242,8 @@ targets/       one directory per product under test: target.yaml (+ its scorer)
 personas/      one YAML per persona
 companies/     one directory per company: company.yaml
 templates/     adopter-prompt.md, fieldtest-issue.md (canonical), run-record.schema.json
-runs/          one directory per run: stage.json, prompt.md, run.json, record.json, adopter/
+runs/          gitignored; one directory per run: stage.json, prompt.md, run.json, record.json, adopter/
+testdata/      a staged run and two records, as fixtures
 docs/          adr/, research.md
 ```
 

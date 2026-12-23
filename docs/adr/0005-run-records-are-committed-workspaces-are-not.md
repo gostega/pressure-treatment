@@ -1,6 +1,6 @@
 # ADR 0005 — Run records and the adopter's deliverables are committed; workspaces and transcripts are not
 
-Status: accepted, 2026-10-09.
+Status: superseded by ADR 0013, 2026-12-23. Accepted 2026-10-09.
 
 ## Decision
 

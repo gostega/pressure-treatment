@@ -13,7 +13,8 @@ product, and a blast-radius session triages them. Companies come from
 [supaverse](https://github.com/gostega/supaverse) worlds, so the adopter's
 result can be scored against ground truth it never saw.
 
-Status: MVP built; one run recorded under `runs/`. Start with `DESIGN.md`,
+Status: built, with three targets. Runs are written to `runs/`, which is
+gitignored. Start with `DESIGN.md`,
 then `docs/adr/`. `AGENTS.md` is the agent handoff.
 
 ```bash

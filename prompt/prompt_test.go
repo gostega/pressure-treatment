@@ -11,11 +11,11 @@ import (
 	"github.com/gostega/pressure-treatment/target"
 )
 
-// The target-driven template renders the committed run's prompt byte for
+// The target-driven template renders the fixture run's prompt byte for
 // byte: moving blast-radius into a target file changed nothing the adopter
 // sees, so the next run against it changes only the commit.
-func TestRenderMatchesCommittedRun(t *testing.T) {
-	run := "../runs/2026-11-13-toy-gateway-sre-lead-4h-02"
+func TestRenderMatchesFixtureRun(t *testing.T) {
+	run := "../testdata/blast-radius-run"
 	m, err := stage.ReadManifest(run)
 	if err != nil {
 		t.Fatal(err)
@@ -41,14 +41,14 @@ func TestRenderMatchesCommittedRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got != string(want) {
-		t.Errorf("prompt differs from the committed run's:\n--- got\n%s\n--- want\n%s", got, want)
+		t.Errorf("prompt differs from the fixture's:\n--- got\n%s\n--- want\n%s", got, want)
 	}
 }
 
 // A whole-checkout source is named by its extension, not as a directory
 // (issue #11).
 func TestRenderRootSource(t *testing.T) {
-	run := "../runs/2026-11-13-toy-gateway-sre-lead-4h-02"
+	run := "../testdata/blast-radius-run"
 	m, err := stage.ReadManifest(run)
 	if err != nil {
 		t.Fatal(err)

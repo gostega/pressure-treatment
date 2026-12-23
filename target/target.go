@@ -73,12 +73,6 @@ type Target struct {
 
 	Issues Issues `yaml:"issues"`
 
-	// Private marks a product whose repository is private while this one is
-	// public: its runs' records quote its documents, so `pt stage` writes a
-	// .gitignore of `*` into the run directory and nothing in it can be
-	// committed here, whatever the run is called (ADR 0012 amendment 1).
-	Private bool `yaml:"private"`
-
 	// Dir is the directory the file was loaded from ({target} in Scorer).
 	Dir string `yaml:"-"`
 }

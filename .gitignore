@@ -1,14 +1,5 @@
-runs/*/workspace/
-runs/*/home/
-runs/*/transcript.jsonl
-runs/*/stderr.log
-runs/*/score/
+# A run's record is a record of use, not source: it is kept in the
+# maintainer's notes, never here (ADR 0013).
+/runs/
 /pt
 __pycache__/
-runs/*/vm/
-runs/*/workspace.vm/
-# code-pantry is a private repository and this one is public (ADR 0012): its
-# runs' records quote its documents, so they are kept outside this repo. Its
-# run directories carry their own .gitignore (target.yaml: private); this
-# pattern is the second guard.
-runs/*-tallowbrook-surveys-*/

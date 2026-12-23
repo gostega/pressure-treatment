@@ -14,33 +14,16 @@ ADR 0012), with removable media on the vm backend.
 
 ## Status
 
-MVP built and run once (2026-10-09): the `pt` runner (stage, run, check,
-score, record), one persona, one company (toy-gateway, stopgap artifacts),
-one run on the local backend with its record committed under `runs/`. Its
-four issues (blast-radius #4–#7) were triaged and fixed in blast-radius
-`438c866`. The review of PR 1 changed the stopgap (reviews are now degraded
-and the degradation recorded), made the supaverse pin real, and tightened
-the audit, stage-8 verification and the record (ADR 0002 and 0006
-amendments). The sprite backend is written and has not been exercised.
-Four runs so far, same persona and company, one blast-radius commit each:
-run 01 (2026-10-09, `5073670`, #4–#7 fixed in `438c866`); run 02
-(2026-10-10, `438c866`, #11–#12, both closed); a second run also suffixed
-`-02` (2026-11-13, `8f4ec06`, #13–#16 fixed in `b418d80`), made in a
-parallel session before the 2026-10-10 record was merged; and run 03
-(2026-11-28, `b418d80`, #17–#18 fixed in `cd26da5`). Run ids are dates plus
-a counter and are never reused, so all keep their ids; read them by date.
-DESIGN.md compares 01 with 2026-10-10. Run 03 reached stage 8 and used every
-run-02 fix; its backtest still failed, now because the company's only
-`partial` incident went to calibration. Issues per run, by date, have gone
-4, 2, 4, 2, and what blocks this persona now is the company's four reviews
-rather than the written path. Staging needs the supaverse checkout at the
-company's pinned commit (`ebbe298`); the checkout's main has moved to a
-regenerated 0.2.0 bundle, so stage from a detached worktree or re-pin the
-company. The product under test is now a target file (ADR 0007);
-blast-radius's prompt and staging are byte-identical to before. Next: a
-second persona that names the service being changed, a company with a
-second soft-edge incident, or a second target (which will need a company
-without a supaverse bundle), rather than run 04 on the same pair.
+Built, with three targets and four backends (local, container, vm, and
+sprite, which is written and has not been exercised). What each run found,
+and the comparison between runs, is not here: run records and findings are
+kept in the maintainer's notes (ADR 0013).
+
+Staging toy-gateway needs the supaverse checkout at the company's pinned
+commit (`ebbe298`). The checkout's main has moved to a regenerated 0.2.0
+bundle, so stage from a detached worktree or re-pin the company. Run ids are
+dates plus a counter and are never reused; two runs share the suffix `-02`,
+so read them by date.
 
 **Second target: surfactor (2026-11-29, ADRs 0008 and 0009).** A company can
 be a folder of documents with no bundle (`companies/fernmarsh-vets`, a clinic
@@ -66,43 +49,43 @@ URL), and the instance check replays the estate's outages through it
 scorer lifts into the record. Findings: `missing_dns_in_path`, `false_red`,
 `missed_red`, `unmapped_node`, `unmatched_path`.
 
-**The vm backend (2026-12-09, ADR 0011; one recorded run, 2026-12-12).** A throwaway Debian VM per run (Vagrant + libvirt, the target's
+**The vm backend (2026-12-09, ADR 0011).** A throwaway Debian VM per run (Vagrant + libvirt, the target's
 `vm/Vagrantfile`), with a NIC on the lab's Docker bridge at 172.28.0.60 and
 a libvirt network filter on every NIC as the gate, so an adopter that is
 root on its box with Docker still cannot reach this host. `pt run
 --preflight` does everything but the adopter (no token needed). A database
 the adopter keeps outside `/work` (a Docker volume) is copied, WAL
 included, to `<run>/vm/found/`, and the instance check reads it when the
-workspace has none (ADR 0011 amendment 1). The first run's copy predates
-that fix and is empty, so its instance stages are unreached.
+workspace has none (ADR 0011 amendment 1).
 
-**Third target: code-pantry (2026-12-19, ADR 0012; built, preflighted).**
-An offline readiness inventory, staged from a checkout at a commit (it has
-no releases), run on the vm backend with no lab and three drives on the
+**Third target: code-pantry (2026-12-19, ADR 0012).**
+An offline readiness inventory, staged from a checkout at a commit,
+run on the vm backend with no lab and three drives on the
 VM's USB bus (`vm.media`: formatted as shops sell them, mounted under
 `/media/admin/`). No product is started afterwards: the checker
 (`targets/code-pantry/stages.py`) reads the pantry the runner collected
 from the PC and what it copied off each drive (`<run>/vm/media/<id>/`).
-Company `tallowbrook-surveys`, persona `office-it-3h`. code-pantry is
-private, so its run records are gitignored here and kept in the vault.
+Company `tallowbrook-surveys`, persona `office-it-3h`. A drive can be pulled
+mid-run (`unplug_when`, amendment 2).
 
 ## Read in this order
 
 1. `DESIGN.md` — the loop, personas, companies, the run record, the issue
-   policy, triage, the rubric, the first findings, what is still open.
+   policy, triage, the rubric, what is still open.
 2. `docs/adr/` — the kickoff's decisions; relitigate there, not in code.
 3. `docs/research.md` — what setup benchmarks, simulated-user studies and
    the agent-documentation study say, and what this repo did about each.
 4. `templates/` — the adopter prompt, the fieldtest issue template
    (canonical; installed in blast-radius as
    `.github/ISSUE_TEMPLATE/fieldtest.md`) and the run-record schema.
-5. `runs/` — read a record and its `adopter/` before changing anything.
+5. Past runs — a record and its `adopter/`, in the maintainer's notes
+   (item 7), before changing anything.
 6. Siblings: [blast-radius](https://github.com/gostega/blast-radius) is the
    product under test (`docs/TRIAGE.md` there is the other half of the
    loop); [supaverse](https://github.com/gostega/supaverse) supplies
    companies (worlds and, when it exists, `artifacts/`).
-7. Working-out that is not needed to write the next commit (briefs, session
-   reports, probe notes, the gotcha register) is in James's vault under
+7. Working-out that is not needed to write the next commit (run records,
+   briefs, session reports, probe notes, the gotcha register) is in James's vault under
    `APPDEV/PressureTreatment/`, not here.
 
 ## Rules that should not drift
@@ -115,8 +98,9 @@ private, so its run records are gitignored here and kept in the vault.
   Enforced by what `pt stage` copies, which refuses answer-key-shaped
   paths; a target redacts its own copies of the answer key
   (blast-radius: its vendored bundle).
-- **Every run leaves a run record** in `runs/`, written by `pt record`, not
-  the adopter. Stages are verified from artefacts; the adopter's claim is
+- **Every run leaves a run record**, written by `pt record`, not the
+  adopter. It is written to `runs/<id>/`, which is gitignored, and saved to
+  the maintainer's notes; none is committed here (ADR 0013). Stages are verified from artefacts; the adopter's claim is
   kept beside them.
 - **The adopter drafts issues; the runner files them**, after the audit and
   the leak check, under the policy: one per distinct failure, search first,
@@ -145,7 +129,8 @@ instance/      the product started on a (sanitised) copy of the adopter's databa
 transcript/    stream-json parser; audit (source reads, escapes, shell commands)
 leak/          answer-key token check          verify/    stages from artefacts
 record/        run record + schema validation  score/     the target's scorer over the adopter's work
-targets/ personas/ companies/ templates/ runs/ docs/
+targets/ personas/ companies/ templates/ docs/
+runs/          gitignored: this machine's runs   testdata/      fixtures
 ```
 
 ## Commands
@@ -175,7 +160,7 @@ make record RUN=runs/<id>                  # audit, leak check, stages, score, r
   `superfly/sprites-go`.
 - Scoped commit subjects: `personas: …`, `companies: …`, `runner: …`,
   `runs: …`, `templates: …`, `docs: …`, `ci: …`.
-- Commit locally; never push unasked. Stage explicit paths. `runs/*/workspace`,
-  transcripts and the sprite's home are gitignored.
+- Commit locally; never push unasked. Stage explicit paths. `runs/` is
+  gitignored whole.
 - A decision worth relitigating gets an ADR; a paper or product worth
   learning from gets a paragraph in `docs/research.md`.

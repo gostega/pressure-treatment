@@ -52,9 +52,13 @@ func TestWriteValidates(t *testing.T) {
 	}
 }
 
-// Every committed run record validates.
-func TestCommittedRuns(t *testing.T) {
-	files, _ := filepath.Glob("../runs/*/record.json")
+// Real records still validate: one from before targets existed and one from
+// the vm backend.
+func TestRecordFixtures(t *testing.T) {
+	files, _ := filepath.Glob("../testdata/*/record.json")
+	if len(files) != 2 {
+		t.Fatalf("fixtures: %v, want 2", files)
+	}
 	for _, f := range files {
 		b, err := os.ReadFile(f)
 		if err != nil {
