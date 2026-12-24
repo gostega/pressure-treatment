@@ -104,3 +104,43 @@ may be evidence about what its documentation leads people to expect.
   target and both modes, now asks for a friction list, and the assessor still
   looks at the pictures with that question in mind.
 - No camera, so scanning is only tested as far as a typed code goes.
+
+## Amendment 1, 2026-12-25: firms with a service desk, and what a loan means
+
+**Three more people for `ubervent-itapp`, each with a desk of their own.**
+James: *"make sure you have a persona, or two, that uses their own
+ticketing/servicedesk. One must use Spiceworks as that's very common under
+small IT shops/single admins"*, then Freshdesk, and Jira as *"the bigger
+company goto, and I'd like to be able to break into that market"*.
+
+| Persona | Company | Desk | What is different about them |
+|---|---|---|---|
+| `spiceworks-admin-week` | `hollinwick-joinery` | Spiceworks | alone, interrupted, writes no scripts |
+| `freshdesk-lead-week` | `averstoke-lettings` | Freshdesk | a team of three who must keep to it; tenants' details in the tickets |
+| `jira-service-manager-week` | `brackenmoor-freight` | Jira Service Management | cannot change Jira; must show which request approved a change; decides for six more sites |
+
+ITApp keeps no tickets, by its own scope: the desk stays where people ask, and
+the register says what is true of the thing. These runs try that where a desk
+is already in use. Every firm has the same job as `thornquay-instruments`, and
+the week's changes come from closed tickets instead of a walk. Some tickets
+change nothing in the register, one is a loan, and one brings something new.
+
+- *The desk is not there.* All three are other people's hosted services, and a
+  tester gets no account on one. It has the week's closed tickets, copied out
+  as a person would. No vendor's export is imitated: their real column names
+  could not be confirmed. So nothing here tests an import from a desk or an
+  integration with one.
+- *Whether a ticket and a thing can find each other* is asked for in the
+  requests and has no stage. The assessor judges it from the transcript and
+  the register.
+- They differ from each other and from `it-admin-week` in more than one way,
+  so a difference between two of them is not down to the desk alone.
+
+**A lent thing keeps its place in ITApp and says who has it.** James decided
+this on gostega/itapp#23. The checker used to want the thing moved to the
+borrower in both programs. An estate now lists `lent:` apart from `after:`:
+in Ubervent the thing is with the person, in ITApp it is still where it
+belongs and names the borrower in a field, a note or a link. ITApp has no
+loaned status yet; when it has, the checker should ask for it. Probes from
+before this date did not collect links, so an old run judged again can miss a
+borrower who was only linked.

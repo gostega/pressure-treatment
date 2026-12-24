@@ -1,0 +1,16 @@
+# A firm with its own service desk (Spiceworks) beside ITApp, for the
+# ubervent-itapp target (ADR 0016, amendment 1). A folder of documents, no
+# bundle (ADR 0008). The firm, its people and its hosts are invented; the
+# desk and the equipment makes are real.
+id: hollinwick-joinery
+name: Hollinwick Joinery
+artifacts: documents
+target: ubervent-itapp
+provides:
+  - request from the owner
+  - account for the register
+  - closed tickets
+brief: >
+  Thirty-eight people who make windows, doors and staircases, in an office and
+  a workshop across one yard. One IT person, whose jobs arrive in Spiceworks
+  and whose equipment register is in ITApp.

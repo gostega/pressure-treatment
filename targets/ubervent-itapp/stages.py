@@ -94,6 +94,13 @@ def matched(u, i):
     return bool(tag) and re.search(rf"\b{re.escape(tag)}\b", f"{u['name']} {u['attrs']}".upper()) is not None
 
 
+def says_who(i, borrower):
+    """Whether an ITApp item says who has it, in any field, note or link. A
+    first name is enough: people write "lent to Nadia"."""
+    text = " ".join([i["name"], i.get("fields") or "", i.get("body") or "", *i.get("linked", [])])
+    return same(text, norm(borrower).split()[0])
+
+
 def judge(estate, probe):
     ub, it = Side(newest(probe["ubervent"], "nodes")), Side(newest(probe["itapp"], "items"))
     first, second = (ub, it) if estate["first"] == "ubervent" else (it, ub)
@@ -119,18 +126,24 @@ def judge(estate, probe):
     unmatched = [t for t in things if not any(matched(u, i) for u in ub.named(t) for i in it.named(t))]
     stage("matched", len(unmatched) <= (1 - ENOUGH) * n, f"{n - len(unmatched)} of {n} things carry the other program's number" + some(unmatched))
 
+    # A lent thing is with a person in Ubervent. In ITApp it keeps its place
+    # and says who has it (James, gostega/itapp#23, 2026-12-24).
+    lent = estate.get("lent", {})
+
     # The day's changes are made where the owner works by hand: in Ubervent.
     def undone(side):
         return [f"{t} to {p}" for t, p in estate["after"].items() if not side.in_place(t, p)] + \
-               [f"{a} renamed {b}" for a, b in estate.get("renamed", {}).items() if not side.named(b)]
+               [f"{a} renamed {b}" for a, b in estate.get("renamed", {}).items() if not side.named(b)] + \
+               [f"{t} lent to {who}" for t, who in lent.items() if not
+                (side.in_place(t, who) if side is ub else any(says_who(i, who) for i in it.in_place(t, things[t])))]
     left_u, left_i = undone(ub), undone(it)
     stage("changes_recorded", not left_u, "every change is in Ubervent" if not left_u else "not in Ubervent" + some(left_u))
     stage("changes_in_both", not left_u and not left_i, "and in ITApp" if not left_i else "not in ITApp" + some(left_i))
 
     apart = []
-    for t, p in things.items():
+    for t, home in things.items():
         for side, label in ((ub, "Ubervent"), (it, "ITApp")):
-            got = side.named(t)
+            got, p = side.named(t), lent.get(t, home) if side is ub else home
             if len(got) != 1:
                 apart.append(f"{t}: {len(got)} in {label}")
             elif not side.in_place(t, p):

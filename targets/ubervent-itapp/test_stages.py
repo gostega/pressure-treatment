@@ -22,6 +22,14 @@ def side(estate, which, after=True):
         by = {r["name"]: r for r in rows}
         for t, p in estate["after"].items():
             by[t]["in"] = by[p]["id"]
+        for n, (t, who) in enumerate(estate.get("lent", {}).items()):
+            if which == "itapp":  # it keeps its place and says who has it
+                by[t]["linked"] = [who]
+                continue
+            if who not in by:
+                by[who] = dict(rows[0], id=9000 + n, name=who, kind="person", codes=[], **{"in": None})
+                rows.append(by[who])
+            by[t]["in"] = by[who]["id"]
     if which == "ubervent":
         for r in rows:
             r["id"], r["in"] = f"01NODE{r['id']}", r["in"] and f"01NODE{r['in']}"
@@ -37,7 +45,7 @@ def probe(estate, u_after=True, i_after=True):
 class Stages(unittest.TestCase):
     def setUp(self):
         self.estates = [json.loads(p.read_text()) for p in sorted(ESTATES.glob("*.json"))]
-        self.assertEqual(len(self.estates), 2)
+        self.assertEqual(len(self.estates), 5)
 
     def reached(self, estate, p):
         return [k for k, v in stages.judge(estate, p).items() if v["reached"]]
@@ -60,6 +68,22 @@ class Stages(unittest.TestCase):
             self.assertIn("changes_recorded", got)
             self.assertNotIn("changes_in_both", got)
             self.assertNotIn("agree", got)
+
+    def test_a_loan_keeps_its_place_in_itapp(self):
+        for e in self.estates:
+            for t, who in e.get("lent", {}).items():
+                # Nothing in ITApp says who has it.
+                p = probe(e)
+                item = next(r for r in p["itapp"][0]["items"] if r["name"] == t)
+                item["linked"] = []
+                self.assertNotIn("changes_in_both", self.reached(e, p))
+                self.assertIn("agree", self.reached(e, p))
+                # A note will do instead of a link.
+                item["body"] = f"Lent to {who.split()[0]} until January."
+                self.assertIn("changes_in_both", self.reached(e, p))
+                # Moved in ITApp as well: it no longer says where it belongs.
+                item["in"] = next(r["id"] for r in p["itapp"][0]["items"] if r["in"] is None)
+                self.assertNotIn("agree", self.reached(e, p))
 
     def test_things_without_places(self):
         for e in self.estates:

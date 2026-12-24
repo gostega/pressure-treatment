@@ -555,8 +555,10 @@
  },
  "after": {
   "Sewing machine": "Study",
-  "Cordless drill": "Nadia next door",
   "Camera": "Desk drawers",
   "Printer": "Hall cupboard"
+ },
+ "lent": {
+  "Cordless drill": "Nadia next door"
  }
 }
