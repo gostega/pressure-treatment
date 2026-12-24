@@ -97,4 +97,10 @@ may be evidence about what its documentation leads people to expect.
   is the runner's fault, not the product's.
 - Two sides that agree prove little when one person typed both. The checker
   compares each with the documents, not only with the other.
+- A model is not troubled by what troubles a person. In the first two runs
+  neither adopter remarked on a confirmation that named its things only by
+  code; the assessor saw it in a screenshot. James: *"make sure the testers
+  report things that a human would find troublesome."* The prompt, for every
+  target and both modes, now asks for a friction list, and the assessor still
+  looks at the pictures with that question in mind.
 - No camera, so scanning is only tested as far as a typed code goes.

@@ -13,7 +13,8 @@ import (
 
 // The target-driven template renders the fixture run's prompt byte for
 // byte: moving blast-radius into a target file changed nothing the adopter
-// sees, so the next run against it changes only the commit.
+// sees, so a later run against it changes only the commit and what has been
+// added to the template since, which is taken out here by name.
 func TestRenderMatchesFixtureRun(t *testing.T) {
 	run := "../testdata/blast-radius-run"
 	m, err := stage.ReadManifest(run)
@@ -40,6 +41,13 @@ func TestRenderMatchesFixtureRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The fixture's run was before testers were asked for friction.
+	before, rest, ok := strings.Cut(got, "Things that work and would still trouble a person count too.")
+	_, after, ok2 := strings.Cut(rest, "\n\n")
+	if !ok || !ok2 || !strings.Contains(rest, "/out/friction.md`") {
+		t.Fatalf("the prompt does not ask for friction:\n%s", got)
+	}
+	got = before + after
 	if got != string(want) {
 		t.Errorf("prompt differs from the fixture's:\n--- got\n%s\n--- want\n%s", got, want)
 	}
