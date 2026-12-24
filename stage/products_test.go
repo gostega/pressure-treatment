@@ -69,6 +69,30 @@ func TestStageAlso(t *testing.T) {
 	}
 }
 
+// `make stage COMMIT=x` must not decide what a product's own Makefile calls
+// its commit.
+func TestBuildIgnoresTheOuterMake(t *testing.T) {
+	repo := t.TempDir()
+	os.WriteFile(filepath.Join(repo, "Makefile"), []byte("COMMIT := its-own\nprog:\n\techo $(COMMIT) > prog\n"), 0o644)
+	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x"}} {
+		if out, err := exec.Command("git", append([]string{"-C", repo}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	sha, err := exec.Command("git", "-C", repo, "rev-parse", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MAKEFLAGS", " -- COMMIT=the-other-products")
+	down := t.TempDir()
+	if err := buildProgram(repo, strings.TrimSpace(string(sha)), &target.Build{Run: []string{"make", "prog"}, Binary: "prog", As: "prog"}, down); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(down, "prog")); string(b) != "its-own\n" {
+		t.Errorf("built with %q", b)
+	}
+}
+
 func TestKeepOnlyRefusesAMissingPath(t *testing.T) {
 	repo := productRepo(t, "x")
 	if err := keepOnly(repo, []string{"README.md", "docs/moved.md"}); err == nil {

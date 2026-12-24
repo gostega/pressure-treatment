@@ -5,6 +5,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/gostega/pressure-treatment/target"
 )
@@ -84,6 +86,7 @@ func buildProgram(repo, sha string, b *target.Build, downloads string) error {
 	defer exec.Command("git", "-C", repo, "worktree", "remove", "--force", tree).Run()
 	cmd := exec.Command(b.Run[0], b.Run[1:]...)
 	cmd.Dir = tree
+	cmd.Env = withoutMake(os.Environ())
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("build %s: %w\n%s", b.As, err, tail(out, 2000))
 	}
@@ -95,6 +98,16 @@ func buildProgram(repo, sha string, b *target.Build, downloads string) error {
 		return err
 	}
 	return os.WriteFile(filepath.Join(downloads, b.As), bin, 0o755)
+}
+
+// withoutMake drops what `make stage COMMIT=...` hands to any make below it.
+// There, a variable given on the command line overrides the product's own:
+// Ubervent's program carried ITApp's commit (2026-12-24).
+func withoutMake(env []string) []string {
+	return slices.DeleteFunc(env, func(kv string) bool {
+		name, _, _ := strings.Cut(kv, "=")
+		return name == "MAKEFLAGS" || name == "MFLAGS" || name == "MAKEOVERRIDES" || name == "MAKELEVEL"
+	})
 }
 
 func tail(b []byte, n int) []byte {
