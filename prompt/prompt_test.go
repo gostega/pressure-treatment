@@ -67,3 +67,43 @@ func TestRenderRootSource(t *testing.T) {
 		t.Errorf("source line wrong:\n%s", got)
 	}
 }
+
+// Two products given as documentation only (ADR 0016): both are named with
+// their own commit and program, and nothing speaks of source that is not
+// there.
+func TestRenderDocsOnly(t *testing.T) {
+	tg, err := target.Load("../targets/ubervent-itapp/target.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for who, where := range map[string]string{"home-keeper-weekend": "pellbrook-house", "it-admin-week": "thornquay-instruments"} {
+		p, err := persona.Load("../personas/" + who + ".yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := company.Load("../companies/" + where + "/company.yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := stage.Manifest{RunID: "r", TargetCommit: strings.Repeat("a", 40), Access: p.Access,
+			Also: []stage.AlsoStaged{{ID: "ubervent", Commit: strings.Repeat("b", 40)}}}
+		got, err := Render("../templates/adopter-prompt.md", p, c, tg, m, "/work")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{
+			"the documentation of ITApp at `/work/itapp` (commit `" + m.TargetCommit + "`)",
+			"the documentation of Ubervent at `/work/ubervent` (commit `" + m.Also[0].Commit + "`)",
+			"`/work/downloads`: `" + tg.Build.As + "`, `" + tg.Also[0].Build.As + "`",
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("%s: no %q in:\n%s", who, want, got)
+			}
+		}
+		for _, not := range []string{"Do not read", "a checkout of", "invariant", "estate", "register you will be judged"} {
+			if strings.Contains(got, not) {
+				t.Errorf("%s: says %q", who, not)
+			}
+		}
+	}
+}
