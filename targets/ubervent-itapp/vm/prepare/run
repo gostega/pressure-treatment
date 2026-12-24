@@ -123,5 +123,7 @@ def itapp(estate):
 
 if __name__ == "__main__":
     estate = json.loads((HERE / "estates" / f"{sys.argv[1]}.json").read_text())
+    if not estate["first"]:
+        sys.exit(print("prepared: nothing, this company has neither yet"))
     {"ubervent": ubervent, "itapp": itapp}[estate["first"]](estate)
     print(f"prepared: {estate['first']} with {len(estate['nodes'])} entries")

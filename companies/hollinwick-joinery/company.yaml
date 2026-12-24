@@ -1,5 +1,8 @@
-# A firm with its own service desk (Spiceworks) beside ITApp, for the
-# ubervent-itapp target (ADR 0016, amendment 1). A folder of documents, no
+# A firm with its own service desk (Spiceworks) and its equipment list in
+# AssetTiger, thinking of moving that list to ITApp and Ubervent, for the
+# ubervent-itapp target (ADR 0016, amendment 1). Both start empty.
+# AssetTiger's price and what it does are from its own site, 2026-12-25; the
+# export's column names are a likely set and could not be confirmed. A folder of documents, no
 # bundle (ADR 0008). The firm, its people and its hosts are invented; the
 # desk and the equipment makes are real.
 id: hollinwick-joinery
@@ -8,9 +11,9 @@ artifacts: documents
 target: ubervent-itapp
 provides:
   - request from the owner
-  - account for the register
+  - equipment list from AssetTiger
   - closed tickets
 brief: >
   Thirty-eight people who make windows, doors and staircases, in an office and
   a workshop across one yard. One IT person, whose jobs arrive in Spiceworks
-  and whose equipment register is in ITApp.
+  and whose equipment list is in AssetTiger.

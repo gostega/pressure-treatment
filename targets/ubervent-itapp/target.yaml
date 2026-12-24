@@ -1,7 +1,8 @@
 # Two products and the join between them: Ubervent, which knows where things
 # are, and ITApp, which knows what they are (ADR 0016). One is already in use
 # and full; the adopter brings in the other and lives with both for a while.
-# Which is first is the company's: vm/prepare/estates/<company>.json.
+# Which is first is the company's: vm/prepare/estates/<company>.json. With no
+# first, the list comes from somewhere else and both start empty.
 #
 # Neither has a release of the version under test, so pt builds both from the
 # commits it is given:

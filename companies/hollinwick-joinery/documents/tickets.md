@@ -1,4 +1,4 @@
-# Closed this week (copied out of Spiceworks)
+# Closed since the export (copied out of Spiceworks)
 
 **#1187 Plotter printing with lines through it.** From Carys, drawing office.
 Cleaned the heads, fine again. *Third time since October: #1121 and #1154 were

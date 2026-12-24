@@ -115,16 +115,25 @@ company goto, and I'd like to be able to break into that market"*.
 
 | Persona | Company | Desk | What is different about them |
 |---|---|---|---|
-| `spiceworks-admin-week` | `hollinwick-joinery` | Spiceworks | alone, interrupted, writes no scripts |
+| `spiceworks-admin-week` | `hollinwick-joinery` | Spiceworks | alone, interrupted, writes no scripts; its list is in AssetTiger and both programs start empty |
 | `freshdesk-lead-week` | `averstoke-lettings` | Freshdesk | a team of three who must keep to it; tenants' details in the tickets |
 | `jira-service-manager-week` | `brackenmoor-freight` | Jira Service Management | cannot change Jira; must show which request approved a change; decides for six more sites |
 
 ITApp keeps no tickets, by its own scope: the desk stays where people ask, and
 the register says what is true of the thing. These runs try that where a desk
-is already in use. Every firm has the same job as `thornquay-instruments`, and
-the week's changes come from closed tickets instead of a walk. Some tickets
+is already in use. The Freshdesk and Jira firms have the same job as
+`thornquay-instruments`, and the week's changes come from closed tickets instead
+of a walk. Some tickets
 change nothing in the register, one is a loan, and one brings something new.
 
+- *The Spiceworks firm is deciding whether to move.* James asked
+  for this one to be weighing up a move off its asset tracker. So nothing is
+  prepared on its machine (`first: null` in the estate): it has an
+  export, the stickers' old numbers and a list of what the old tool did for it,
+  and must recommend moving or staying. The checker wants places and things in
+  both programs, and says how many of the old numbers each still holds.
+  AssetTiger's price and features are from its own site on 2026-12-25; the
+  export's column names are a likely set, not a confirmed one.
 - *The desk is not there.* All three are other people's hosted services, and a
   tester gets no account on one. It has the week's closed tickets, copied out
   as a person would. No vendor's export is imitated: their real column names

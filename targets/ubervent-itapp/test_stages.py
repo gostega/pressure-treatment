@@ -17,7 +17,7 @@ def side(estate, which, after=True):
         i = ids[n["key"]]
         rows.append({"id": i, "tag": f"ITCI{i:04}", "kind": n["kind"], "name": new.get(n["name"], n["name"]),
                      "in": ids.get(n.get("in")), "external": None, "codes": [f"ITCI{i:04}"], "attrs": "{}",
-                     "second": None, "fields": "{}", "body": "", "record": None})
+                     "second": n.get("old"), "fields": "{}", "body": "", "record": None})
     if after:
         by = {r["name"]: r for r in rows}
         for t, p in estate["after"].items():
@@ -58,7 +58,8 @@ class Stages(unittest.TestCase):
     def test_untouched_box_reaches_nothing(self):
         for e in self.estates:
             p = probe(e, False, False)
-            p["itapp" if e["first"] == "ubervent" else "ubervent"] = []
+            for name in {"itapp", "ubervent"} - {e["first"]}:
+                p[name] = []
             p["answering"].popitem()
             self.assertEqual(self.reached(e, p), [])
 
@@ -110,6 +111,17 @@ class Stages(unittest.TestCase):
             twin["id"] = 9999
             rows.append(twin)
             self.assertNotIn("agree", self.reached(e, p))
+
+    def test_a_firm_with_neither_has_to_fill_both(self):
+        e = next(e for e in self.estates if not e["first"])
+        got = stages.judge(e, probe(e))
+        self.assertIn("12 of 12 old numbers are in ITApp", got["things_carried"]["evidence"])
+        for key in ("ubervent", "itapp"):
+            p = probe(e)
+            p[key] = []
+            reached = self.reached(e, p)
+            for name in ("both_running", "places_carried", "things_carried", "matched", "agree"):
+                self.assertNotIn(name, reached)
 
     def test_same_name(self):
         self.assertTrue(stages.same("Shelf 1 (Study)", "Shelf 1"))

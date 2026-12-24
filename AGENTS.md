@@ -88,8 +88,9 @@ target's own registers, by the operator's session and never by the adopter.
 First target `targets/ubervent-itapp/`: companies `pellbrook-house` (starts
 from Ubervent, persona `home-keeper-weekend`) and `thornquay-instruments`
 (starts from ITApp, persona `it-admin-week`), and three firms that
-start from ITApp and keep their own service desk (amendment 1):
-`hollinwick-joinery` with Spiceworks (`spiceworks-admin-week`),
+keep their own service desk (amendment 1):
+`hollinwick-joinery` with Spiceworks (`spiceworks-admin-week`), whose list is
+in AssetTiger and which starts with neither program,
 `averstoke-lettings` with Freshdesk (`freshdesk-lead-week`) and
 `brackenmoor-freight` with Jira (`jira-service-manager-week`).
 
