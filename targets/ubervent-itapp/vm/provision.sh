@@ -33,6 +33,16 @@ J
 cat > /usr/local/bin/browser <<'B'
 #!/bin/sh
 # The owner's web browser, driven from the shell. `browser --help` lists it all.
+# `open <address>` again goes there in the browser that is already open, as a
+# person's would. playwright-cli would start a fresh one, signed out of
+# everything, which two testers reported as the products' fault (2026-12-24).
+if [ "${1:-}" = open ] && [ $# -eq 2 ] && [ "${2#-}" = "$2" ]; then
+  out=$(playwright-cli goto "$2" 2>&1); code=$?
+  case "$out" in
+  *"is not open"*) ;;
+  *) printf '%s\n' "$out"; exit $code ;;
+  esac
+fi
 case "${1:-}" in
 open) shift; exec playwright-cli open --config=/home/admin/.playwright/cli.config.json "$@" ;;
 *) exec playwright-cli "$@" ;;
