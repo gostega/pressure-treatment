@@ -13,8 +13,14 @@ import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-ENOUGH = 0.9
+ENOUGH = 90  # percent
 PLACE_KINDS = {"site", "building", "floor", "room", "small-room", "fixture", "container", "comms-cabinet", "person"}
+
+
+def enough(missing, total):
+    """In whole numbers: 2 missing of 20 is 90 percent, and (1 - 0.9) * 20 is
+    not quite 2."""
+    return len(missing) * 100 <= (100 - ENOUGH) * total
 
 
 def norm(s):
@@ -123,7 +129,7 @@ def judge(estate, probe):
 
     missing = [(f"{p} in {q}" if q else p) + where(name) for name, s in new for p, q in places if not has_place(s, estate, p, q)]
     total = len(places) * len(new)
-    stage("places_carried", len(missing) <= (1 - ENOUGH) * total,
+    stage("places_carried", enough(missing, total),
           f"{total - len(missing)} of {total} places are in {names} under the right parent" + some(missing))
 
     absent = [t + where(name) for name, s in new for t in things if not s.named(t)]
@@ -133,10 +139,10 @@ def judge(estate, probe):
     if old:  # the numbers on the stickers the firm already has: said, not a stage
         kept = "; " + ", ".join(f"{sum(any(o in json.dumps(r).upper() for r in s.named(t)) for t, o in old.items())} of {len(old)} old numbers are in {name}"
                                 for name, s in new)
-    stage("things_carried", len(absent) <= (1 - ENOUGH) * total, f"{total - len(absent)} of {total} things are in {names}" + some(absent) + kept)
+    stage("things_carried", enough(absent, total), f"{total - len(absent)} of {total} things are in {names}" + some(absent) + kept)
 
     unmatched = [t for t in things if not any(matched(u, i) for u in ub.named(t) for i in it.named(t))]
-    stage("matched", len(unmatched) <= (1 - ENOUGH) * n, f"{n - len(unmatched)} of {n} things carry the other program's number" + some(unmatched))
+    stage("matched", enough(unmatched, n), f"{n - len(unmatched)} of {n} things carry the other program's number" + some(unmatched))
 
     # A lent thing is with a person in Ubervent. In ITApp it keeps its place
     # and says who has it (James, gostega/itapp#23, 2026-12-24).

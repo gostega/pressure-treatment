@@ -123,6 +123,11 @@ class Stages(unittest.TestCase):
             for name in ("both_running", "places_carried", "things_carried", "matched", "agree"):
                 self.assertNotIn(name, reached)
 
+    def test_nine_in_ten_is_enough(self):
+        for total in range(10, 200, 10):
+            self.assertTrue(stages.enough(["x"] * (total // 10), total), total)
+            self.assertFalse(stages.enough(["x"] * (total // 10 + 1), total), total)
+
     def test_same_name(self):
         self.assertTrue(stages.same("Shelf 1 (Study)", "Shelf 1"))
         self.assertFalse(stages.same("Shelf 12", "Shelf 1"))
