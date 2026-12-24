@@ -15,7 +15,7 @@ checkout: itapp
 source:
   dir: .
   ext: .go
-keep: [README.md, CHANGELOG.md, spec.md, docs/install.md, docs/packs.md, docs/design.md, docs/adr]
+keep: [README.md, CHANGELOG.md, spec.md, docs/install.md, docs/connect-a-scanner.md, docs/packs.md, docs/design.md, docs/adr]
 build:
   run: [make, build]
   binary: itapp
