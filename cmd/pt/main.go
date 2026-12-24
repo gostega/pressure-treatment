@@ -76,7 +76,7 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `usage: pt <stage|run|check|score|record> [flags]
 
-  stage   --persona F --company DIR --target ID --repo REPO --commit C --supaverse REPO --run DIR [--backend local|sprite|container|vm]
+  stage   --persona F --company DIR --target ID --repo REPO --commit C --supaverse REPO --run DIR [--also ID=REPO@C]... [--backend local|sprite|container|vm]
           (--blast-radius REPO is --target blast-radius --repo REPO)
   run     --run DIR [--backend local|sprite|container|vm] [--budget-usd N] [--model M] [--keep] [--preflight]
   check   --run DIR --supaverse REPO
@@ -108,6 +108,16 @@ func cmdStage(args []string) error {
 	sv := fs.String("supaverse", "", "supaverse checkout")
 	runDir := fs.String("run", "", "run directory to create")
 	backend := fs.String("backend", "local", "backend the prompt's paths are rendered for")
+	also := map[string]stage.Source{}
+	fs.Func("also", "another product of the target's, id=repo@commit; repeatable", func(s string) error {
+		id, from, ok := strings.Cut(s, "=")
+		at := strings.LastIndex(from, "@")
+		if !ok || id == "" || at < 1 || at == len(from)-1 {
+			return fmt.Errorf("want id=repo@commit")
+		}
+		also[id] = stage.Source{Repo: from[:at], Commit: from[at+1:]}
+		return nil
+	})
 	fs.Parse(args)
 	if *br != "" {
 		if *targetID != "" && *targetID != "blast-radius" || *repo != "" {
@@ -139,7 +149,7 @@ func cmdStage(args []string) error {
 	}
 	m, err := stage.Stage(stage.Options{
 		RunID: filepath.Base(abs), Persona: p, Company: c,
-		Target: tg, Repo: *repo, Commit: *commit, Supaverse: *sv, RunDir: abs,
+		Target: tg, Repo: *repo, Commit: *commit, Supaverse: *sv, RunDir: abs, Also: also,
 	})
 	if err != nil {
 		return err
@@ -204,7 +214,7 @@ func cmdRun(args []string) error {
 		if tg.VM == nil {
 			return fmt.Errorf("target %s declares no vm", tg.ID)
 		}
-		v := runner.VM{Spec: *tg.VM, TargetID: tg.ID, TargetDir: tg.Dir, Collect: tg.VM.Collect}
+		v := runner.VM{Spec: *tg.VM, TargetID: tg.ID, TargetDir: tg.Dir, CompanyID: m.Company, Collect: tg.VM.Collect}
 		if tg.Instance != nil && tg.Instance.Database != "" {
 			v.Collect = append(v.Collect, tg.Instance.Database)
 		}
@@ -307,6 +317,9 @@ func check(run staged, supaverse string) (*transcript.Transcript, transcript.Aud
 			repo = filepath.Join(filepath.Dir(root()), tg.Checkout)
 		}
 		forbidden := []string{root(), filepath.Clean(supaverse), repo}
+		for _, p := range m.Also {
+			forbidden = append(forbidden, p.Repo)
+		}
 		// The transcript names paths as the adopter saw them: on the
 		// container and vm backends the workspace is /work, on the sprite
 		// its remote copy. Audit against that tree, source included.
@@ -647,6 +660,12 @@ func recordTarget(m stage.Manifest) *record.Target {
 	t := &record.Target{ID: m.Target, Commit: m.TargetCommit}
 	if r := m.Release; r != nil {
 		t.Release = &record.Release{Repo: r.Repo, Tag: r.Tag, Assets: r.Assets}
+	}
+	for _, p := range m.Also {
+		if t.Also == nil {
+			t.Also = map[string]string{}
+		}
+		t.Also[p.ID] = p.Commit
 	}
 	return t
 }

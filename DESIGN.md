@@ -36,6 +36,15 @@ check, the scorer command, and where issues go (ADR 0007). The rest of this
 document describes the loop with blast-radius as the example; read
 "blast-radius" as "the target" wherever the loop is concerned.
 
+## Two modes
+
+*Setup*: can a stranger get this running from its README? An empty machine, a
+short stay, stages. *Depth* (ADR 0016): does it hold up in use? A machine with
+a past, products together, a longer stay; then the operator's session, never
+the adopter, goes through the target's own registers (personas, scenarios,
+invariants, features, gotchas, design intent) against what happened, and
+marks each entry held, broken or not exercised.
+
 ## Vocabulary
 
 | Term | Meaning |

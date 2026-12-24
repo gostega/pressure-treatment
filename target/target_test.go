@@ -219,3 +219,30 @@ func TestJatUtilTarget(t *testing.T) {
 		t.Error("a probe that is not in vm.dir was accepted")
 	}
 }
+
+func TestUberventITAppTarget(t *testing.T) {
+	tg, err := Load("../targets/ubervent-itapp/target.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tg.Also) != 1 || tg.Also[0].ID != "ubervent" || tg.Build == nil || tg.Also[0].Build == nil || len(tg.Keep) == 0 {
+		t.Errorf("want two built products reduced to their documentation: %+v", tg)
+	}
+	for _, f := range []string{"prepare/run", "probe.py", "provision.sh", "prove.sh", "gate.xml", "Vagrantfile"} {
+		if _, err := os.Stat(filepath.Join(tg.Dir, tg.VM.Dir, f)); err != nil {
+			t.Error(err)
+		}
+	}
+	for name, breakIt := range map[string]func(*Target){
+		"whole checkout of the other": func(t *Target) { t.Also[0].Keep = nil },
+		"same directory as the first": func(t *Target) { t.Also[0].ID = "itapp" },
+		"kept path outside":           func(t *Target) { t.Keep = []string{"../x"} },
+		"build and release":           func(t *Target) { t.Release = &Release{Repo: "a/b", Assets: []string{"x"}} },
+	} {
+		bad, _ := Load("../targets/ubervent-itapp/target.yaml")
+		breakIt(&bad)
+		if err := bad.validate("ubervent-itapp"); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}

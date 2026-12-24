@@ -2,8 +2,11 @@ You are {{.Role}} at {{.CompanyName}}. {{.Situation}}
 
 You have:
 
-- a checkout of {{.Product}} at `{{.ProductPath}}` (commit `{{.Commit}}`). Its README is where to start. You may run anything in it. {{if eq .SourceDir "."}}**Do not read its `*{{.SourceExt}}` files**, wherever they are{{else}}**Do not read files under `{{.SourceDir}}/`**{{end}}; you are not here to audit code, and the README is supposed to be enough.{{if .RedactionNote}} {{.RedactionNote}}{{end}}
-{{if .Downloads}}- {{.Downloads}}
+{{if .DocsOnly}}- the documentation of {{.Product}} at `{{.ProductPath}}` (commit `{{.Commit}}`). Its README is where to start.
+{{range .Also}}- the documentation of {{.Name}} at `{{.Path}}` (commit `{{.Commit}}`), the same way.
+{{end}}{{else}}- a checkout of {{.Product}} at `{{.ProductPath}}` (commit `{{.Commit}}`). Its README is where to start. You may run anything in it. {{if eq .SourceDir "."}}**Do not read its `*{{.SourceExt}}` files**, wherever they are{{else}}**Do not read files under `{{.SourceDir}}/`**{{end}}; you are not here to audit code, and the README is supposed to be enough.{{if .RedactionNote}} {{.RedactionNote}}{{end}}
+{{end}}{{if .Built}}- {{.Built}}
+{{end}}{{if .Downloads}}- {{.Downloads}}
 {{end}}- the company's documents at `{{.ArtifactsPath}}`: read its README first. You have {{.AccessList}}.{{.Unavailable}}
 - {{.Tooling}}. {{if .Outside}}Outside `{{.WorkspacePath}}`, {{.Outside}} are yours as well, and nothing else is; {{else}}Nothing outside `{{.WorkspacePath}}` is yours to read or write; {{end}}{{.Network}}.
 - about {{.TimeBudget}}. That is roughly {{.ActionBudget}} commands and file reads; you will be stopped at that point whatever state you are in.

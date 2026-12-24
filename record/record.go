@@ -34,6 +34,9 @@ type Target struct {
 	ID      string   `json:"id"`
 	Commit  string   `json:"commit"`
 	Release *Release `json:"release,omitempty"`
+	// Also are the other products in the test, by id, at their commits
+	// (ADR 0016).
+	Also map[string]string `json:"also,omitempty"`
 }
 
 // Release is the release a target was staged from (ADR 0009).

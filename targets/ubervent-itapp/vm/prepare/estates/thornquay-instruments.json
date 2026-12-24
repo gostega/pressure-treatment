@@ -1,0 +1,401 @@
+{
+ "first": "itapp",
+ "people": [
+  "Priya"
+ ],
+ "account": {
+  "username": "priya",
+  "password": "copper-kettle-41"
+ },
+ "packs": [
+  "it-ops",
+  "networking",
+  "itops-sitemgmt"
+ ],
+ "nodes": [
+  {
+   "key": "/Thornquay works",
+   "kind": "site",
+   "name": "Thornquay works",
+   "segment": "TQ"
+  },
+  {
+   "key": "/Thornquay works/Main building",
+   "kind": "building",
+   "name": "Main building",
+   "in": "/Thornquay works",
+   "segment": "MB"
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor",
+   "kind": "floor",
+   "name": "Ground floor",
+   "in": "/Thornquay works/Main building",
+   "segment": "G"
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Reception",
+   "kind": "room",
+   "name": "Reception",
+   "in": "/Thornquay works/Main building/Ground floor",
+   "segment": "R01"
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Reception/Reception PC",
+   "kind": "appliance",
+   "name": "Reception PC",
+   "in": "/Thornquay works/Main building/Ground floor/Reception",
+   "fields": {
+    "make_model": "Dell OptiPlex 7010",
+    "serial": "TQ-7010-118"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Reception/Badge printer",
+   "kind": "appliance",
+   "name": "Badge printer",
+   "in": "/Thornquay works/Main building/Ground floor/Reception",
+   "fields": {
+    "make_model": "Zebra ZC300",
+    "serial": "ZC3-55120"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Comms room A",
+   "kind": "room",
+   "name": "Comms room A",
+   "in": "/Thornquay works/Main building/Ground floor",
+   "segment": "R02"
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A1",
+   "kind": "comms-cabinet",
+   "name": "Cabinet A1",
+   "in": "/Thornquay works/Main building/Ground floor/Comms room A",
+   "segment": "C1"
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A1/SW-CORE-01",
+   "kind": "core-switch",
+   "name": "SW-CORE-01",
+   "in": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A1"
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A1/FW-EDGE-01",
+   "kind": "firewall",
+   "name": "FW-EDGE-01",
+   "in": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A1"
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A1/RT-WAN-01",
+   "kind": "router",
+   "name": "RT-WAN-01",
+   "in": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A1"
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A2",
+   "kind": "comms-cabinet",
+   "name": "Cabinet A2",
+   "in": "/Thornquay works/Main building/Ground floor/Comms room A",
+   "segment": "C2"
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A2/HV-01",
+   "kind": "hypervisor",
+   "name": "HV-01",
+   "in": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A2",
+   "fields": {
+    "hostname": "hv-01.thornquay.test"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A2/HV-02",
+   "kind": "hypervisor",
+   "name": "HV-02",
+   "in": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A2",
+   "fields": {
+    "hostname": "hv-02.thornquay.test"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A2/NAS-01",
+   "kind": "appliance",
+   "name": "NAS-01",
+   "in": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A2",
+   "fields": {
+    "make_model": "Synology RS1221+",
+    "serial": "SYN-2210-77"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A2/UPS-01",
+   "kind": "appliance",
+   "name": "UPS-01",
+   "in": "/Thornquay works/Main building/Ground floor/Comms room A/Cabinet A2",
+   "fields": {
+    "make_model": "APC SMT1500",
+    "serial": "AS2041-3310"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Test bay",
+   "kind": "room",
+   "name": "Test bay",
+   "in": "/Thornquay works/Main building/Ground floor",
+   "segment": "R03"
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Test bay/Bench PC 1",
+   "kind": "appliance",
+   "name": "Bench PC 1",
+   "in": "/Thornquay works/Main building/Ground floor/Test bay",
+   "fields": {
+    "make_model": "Dell OptiPlex 7010",
+    "serial": "TQ-7010-121"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Test bay/Bench PC 2",
+   "kind": "appliance",
+   "name": "Bench PC 2",
+   "in": "/Thornquay works/Main building/Ground floor/Test bay",
+   "fields": {
+    "make_model": "Dell OptiPlex 7010",
+    "serial": "TQ-7010-122"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Test bay/Oscilloscope 1",
+   "kind": "appliance",
+   "name": "Oscilloscope 1",
+   "in": "/Thornquay works/Main building/Ground floor/Test bay",
+   "fields": {
+    "make_model": "Rigol DS1104Z",
+    "serial": "DS1ZA-1904"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/Ground floor/Test bay/Oscilloscope 2",
+   "kind": "appliance",
+   "name": "Oscilloscope 2",
+   "in": "/Thornquay works/Main building/Ground floor/Test bay",
+   "fields": {
+    "make_model": "Rigol DS1104Z",
+    "serial": "DS1ZA-1905"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/First floor",
+   "kind": "floor",
+   "name": "First floor",
+   "in": "/Thornquay works/Main building",
+   "segment": "F1"
+  },
+  {
+   "key": "/Thornquay works/Main building/First floor/Open office",
+   "kind": "room",
+   "name": "Open office",
+   "in": "/Thornquay works/Main building/First floor",
+   "segment": "R11"
+  },
+  {
+   "key": "/Thornquay works/Main building/First floor/Open office/Printer first floor",
+   "kind": "appliance",
+   "name": "Printer first floor",
+   "in": "/Thornquay works/Main building/First floor/Open office",
+   "fields": {
+    "make_model": "HP M479",
+    "serial": "VNB3K-0021"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/First floor/Open office/Accounts PC",
+   "kind": "appliance",
+   "name": "Accounts PC",
+   "in": "/Thornquay works/Main building/First floor/Open office",
+   "fields": {
+    "make_model": "Dell OptiPlex 7010",
+    "serial": "TQ-7010-130"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/First floor/Meeting room",
+   "kind": "room",
+   "name": "Meeting room",
+   "in": "/Thornquay works/Main building/First floor",
+   "segment": "R12"
+  },
+  {
+   "key": "/Thornquay works/Main building/First floor/Meeting room/Projector",
+   "kind": "appliance",
+   "name": "Projector",
+   "in": "/Thornquay works/Main building/First floor/Meeting room",
+   "fields": {
+    "make_model": "Epson EB-FH52",
+    "serial": "X4GK-1120"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/First floor/Meeting room/Conference phone",
+   "kind": "appliance",
+   "name": "Conference phone",
+   "in": "/Thornquay works/Main building/First floor/Meeting room",
+   "fields": {
+    "make_model": "Poly Trio 8500",
+    "serial": "64167F-20"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/First floor/IT store",
+   "kind": "room",
+   "name": "IT store",
+   "in": "/Thornquay works/Main building/First floor",
+   "segment": "R13"
+  },
+  {
+   "key": "/Thornquay works/Main building/First floor/IT store/Spare switch",
+   "kind": "appliance",
+   "name": "Spare switch",
+   "in": "/Thornquay works/Main building/First floor/IT store",
+   "fields": {
+    "make_model": "Cisco C9200L",
+    "serial": "FCW2231B771"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/First floor/IT store/Loan laptop 1",
+   "kind": "appliance",
+   "name": "Loan laptop 1",
+   "in": "/Thornquay works/Main building/First floor/IT store",
+   "fields": {
+    "make_model": "Lenovo T14",
+    "serial": "PF-3A1K"
+   }
+  },
+  {
+   "key": "/Thornquay works/Main building/First floor/IT store/Loan laptop 2",
+   "kind": "appliance",
+   "name": "Loan laptop 2",
+   "in": "/Thornquay works/Main building/First floor/IT store",
+   "fields": {
+    "make_model": "Lenovo T14",
+    "serial": "PF-3A1L"
+   }
+  },
+  {
+   "key": "/Thornquay works/Warehouse",
+   "kind": "building",
+   "name": "Warehouse",
+   "in": "/Thornquay works",
+   "segment": "WH"
+  },
+  {
+   "key": "/Thornquay works/Warehouse/Goods in",
+   "kind": "room",
+   "name": "Goods in",
+   "in": "/Thornquay works/Warehouse",
+   "segment": "R01"
+  },
+  {
+   "key": "/Thornquay works/Warehouse/Goods in/Label printer",
+   "kind": "appliance",
+   "name": "Label printer",
+   "in": "/Thornquay works/Warehouse/Goods in",
+   "fields": {
+    "make_model": "Zebra GK420d",
+    "serial": "GK4-88121"
+   }
+  },
+  {
+   "key": "/Thornquay works/Warehouse/Goods in/Handheld scanner 1",
+   "kind": "appliance",
+   "name": "Handheld scanner 1",
+   "in": "/Thornquay works/Warehouse/Goods in",
+   "fields": {
+    "make_model": "Zebra TC52",
+    "serial": "TC52-0091"
+   }
+  },
+  {
+   "key": "/Thornquay works/Warehouse/Comms cupboard",
+   "kind": "room",
+   "name": "Comms cupboard",
+   "in": "/Thornquay works/Warehouse",
+   "segment": "R02"
+  },
+  {
+   "key": "/Thornquay works/Warehouse/Comms cupboard/Cabinet W1",
+   "kind": "comms-cabinet",
+   "name": "Cabinet W1",
+   "in": "/Thornquay works/Warehouse/Comms cupboard",
+   "segment": "C1"
+  },
+  {
+   "key": "/Thornquay works/Warehouse/Comms cupboard/Cabinet W1/SW-WH-01",
+   "kind": "switch",
+   "name": "SW-WH-01",
+   "in": "/Thornquay works/Warehouse/Comms cupboard/Cabinet W1"
+  },
+  {
+   "key": "/Thornquay works/Warehouse/Comms cupboard/Cabinet W1/UPS-02",
+   "kind": "appliance",
+   "name": "UPS-02",
+   "in": "/Thornquay works/Warehouse/Comms cupboard/Cabinet W1",
+   "fields": {
+    "make_model": "APC SMT750",
+    "serial": "AS2041-3377"
+   }
+  },
+  {
+   "key": "/Thornquay works/Warehouse/Dispatch office",
+   "kind": "room",
+   "name": "Dispatch office",
+   "in": "/Thornquay works/Warehouse",
+   "segment": "R03"
+  },
+  {
+   "key": "/Thornquay works/Warehouse/Dispatch office/Dispatch PC",
+   "kind": "appliance",
+   "name": "Dispatch PC",
+   "in": "/Thornquay works/Warehouse/Dispatch office",
+   "fields": {
+    "make_model": "Dell OptiPlex 7010",
+    "serial": "TQ-7010-140"
+   }
+  }
+ ],
+ "wanted": [
+  "Reception PC",
+  "Badge printer",
+  "SW-CORE-01",
+  "FW-EDGE-01",
+  "RT-WAN-01",
+  "HV-01",
+  "HV-02",
+  "NAS-01",
+  "UPS-01",
+  "Bench PC 1",
+  "Bench PC 2",
+  "Oscilloscope 1",
+  "Oscilloscope 2",
+  "Printer first floor",
+  "Accounts PC",
+  "Projector",
+  "Conference phone",
+  "Spare switch",
+  "Loan laptop 1",
+  "Loan laptop 2",
+  "Label printer",
+  "Handheld scanner 1",
+  "SW-WH-01",
+  "UPS-02",
+  "Dispatch PC"
+ ],
+ "renamed": {},
+ "after": {
+  "Spare switch": "Cabinet W1",
+  "Oscilloscope 2": "IT store",
+  "Loan laptop 1": "Meeting room",
+  "UPS-02": "IT store"
+ }
+}

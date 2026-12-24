@@ -53,6 +53,20 @@ type Target struct {
 	// tagged release, staged beside the checkout (ADR 0009).
 	Release *Release `yaml:"release"`
 
+	// Keep, when set, is all of the checkout the adopter gets: what a reader
+	// of the product's documentation has. For a product tested through its
+	// own screens, whose source is in more languages than one Source rule
+	// can name (ADR 0016).
+	Keep []string `yaml:"keep"`
+
+	// Build makes the program an adopter would download, for a version that
+	// has no release yet (ADR 0016). Instead of Release, never with it.
+	Build *Build `yaml:"build"`
+
+	// Also are the other products in the test, when what is tested is
+	// several working together (ADR 0016).
+	Also []Product `yaml:"also"`
+
 	// Prompt is the target's own wording for the three prompt lines that
 	// differ between products: the network, where the adopter's work goes,
 	// and when to stop.
@@ -75,6 +89,47 @@ type Target struct {
 
 	// Dir is the directory the file was loaded from ({target} in Scorer).
 	Dir string `yaml:"-"`
+}
+
+// Product is a further product under test beside the target's own: its
+// checkout, reduced to Keep, and its program.
+type Product struct {
+	ID       string   `yaml:"id"` // names it on the command line and in the workspace
+	Name     string   `yaml:"name"`
+	Keep     []string `yaml:"keep"`
+	Build    *Build   `yaml:"build"`
+	IssuesTo string   `yaml:"issues_to"` // the repository its findings belong to
+}
+
+// Build is a command run in a clean worktree at the staged commit, on this
+// host, and the program it leaves, copied to the workspace's downloads/.
+type Build struct {
+	Run    []string `yaml:"run"`
+	Binary string   `yaml:"binary"` // relative to the worktree
+	As     string   `yaml:"as"`     // its name in downloads/
+}
+
+func (b *Build) validate(where string) error {
+	if b == nil {
+		return nil
+	}
+	if len(b.Run) == 0 || !inside(b.Binary) || b.As == "" || strings.ContainsAny(b.As, `/\\`) {
+		return fmt.Errorf("%s: run, a binary inside the checkout and a plain file name in as", where)
+	}
+	return nil
+}
+
+func inside(p string) bool {
+	return p != "" && !filepath.IsAbs(p) && !strings.Contains(p, "..")
+}
+
+func validateKeep(where string, keep []string) error {
+	for _, k := range keep {
+		if !inside(k) {
+			return fmt.Errorf("%s: %q is not a path inside the checkout", where, k)
+		}
+	}
+	return nil
 }
 
 // Source is a directory of the checkout the adopter must not read, and the
@@ -236,6 +291,12 @@ type VM struct {
 	// MediaKeep are file names copied back from every medium after the run,
 	// with their paths on it; every medium's full listing is kept as well.
 	MediaKeep []string `yaml:"media_keep"`
+	// Prepare is a directory in Dir copied to the box after the workspace
+	// and before the adopter. Its executable `run` is run as root with the
+	// company's id, and then the directory is removed: what was on the
+	// machine before the adopter sat down, such as a product already in use
+	// (ADR 0016).
+	Prepare string `yaml:"prepare"`
 	// Probe is an executable in Dir that the runner runs as root on the box
 	// after the adopter has finished, keeping what it prints in
 	// <run>/vm/probe.json for the instance check (ADR 0014).
@@ -337,6 +398,33 @@ func (t Target) validate(dir string) error {
 	}
 	if len(t.Redact) > 0 && strings.TrimSpace(t.RedactionNote) == "" {
 		return fmt.Errorf("redaction_note: say what the adopter's checkout omits")
+	}
+	if err := validateKeep("keep", t.Keep); err != nil {
+		return err
+	}
+	if err := t.Build.validate("build"); err != nil {
+		return err
+	}
+	if t.Build != nil && t.Release != nil {
+		return fmt.Errorf("build and release: one or the other")
+	}
+	names := map[string]bool{t.Checkout: true, "company": true, "out": true, "downloads": true}
+	for _, a := range t.Also {
+		if !idRe.MatchString(a.ID) || names[a.ID] {
+			return fmt.Errorf("also: id %q must be unique lower-case letters, digits and hyphens, and not another directory of the workspace", a.ID)
+		}
+		names[a.ID] = true
+		// Whole checkouts are refused here: the source rule is the target's
+		// own, so nothing would watch this one.
+		if a.Name == "" || len(a.Keep) == 0 {
+			return fmt.Errorf("also %s: needs a name and keep", a.ID)
+		}
+		if err := validateKeep("also "+a.ID+": keep", a.Keep); err != nil {
+			return err
+		}
+		if err := a.Build.validate("also " + a.ID + ": build"); err != nil {
+			return err
+		}
 	}
 	if strings.TrimSpace(t.StageTable) == "" {
 		return fmt.Errorf("missing stage_table")

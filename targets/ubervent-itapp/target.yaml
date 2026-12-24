@@ -1,0 +1,69 @@
+# Two products and the join between them: Ubervent, which knows where things
+# are, and ITApp, which knows what they are (ADR 0016). One is already in use
+# and full; the adopter brings in the other and lives with both for a while.
+# Which is first is the company's: vm/prepare/estates/<company>.json.
+#
+# Neither has a release of the version under test, so pt builds both from the
+# commits it is given:
+#   --repo ../itapp --commit <c> --also ubervent=../ubervent@<c>
+id: ubervent-itapp
+name: ITApp
+checkout: itapp
+
+# The documentation only: both are used through their screens, and their
+# source is in more languages than one rule can name.
+source:
+  dir: .
+  ext: .go
+keep: [README.md, CHANGELOG.md, spec.md, docs/install.md, docs/packs.md, docs/design.md, docs/adr]
+build:
+  run: [make, build]
+  binary: itapp
+  as: itapp-linux-amd64
+also:
+  - id: ubervent
+    name: Ubervent
+    keep: [README.md, CHANGELOG.md, spec.md, docs/design.md, docs/adr]
+    build:
+      run: [make, build]
+      binary: ubervent
+      as: ubervent-linux-amd64
+    issues_to: TwinVigil/ubervent
+
+prompt:
+  network: "you are on your own computer, with the internet beyond it"
+  outside: "your home directory, what is already running on this computer, and whatever needs installing on it"
+  outside_roots: ["/"]
+  work: >-
+    Do the job in the two programs themselves; that is the work, not files in
+    this folder. Leave both running. Say in each problem you write up which of
+    the two it belongs to, or that it falls between them. Keep a screenshot in
+    `{out}/screens/` of anything that confused you.
+  stop: >-
+    the job your documents describe is done as far as the two programs allow,
+    and you can say what they would not do
+
+stage_table: "this list: 0 both_running (both programs are up and the new one is set up), 1 places_carried (the places are in both), 2 things_carried (the things you were asked for are in both), 3 matched (either program can tell which of its things is which of the other's), 4 changes_recorded (the day's changes are in the program they were made in), 5 changes_in_both (and in the other), 6 agree (every shared thing is in the same place in both, once)"
+
+stages:
+  - {name: both_running, instance: true}
+  - {name: places_carried, instance: true}
+  - {name: things_carried, instance: true}
+  - {name: matched, instance: true}
+  - {name: changes_recorded, instance: true}
+  - {name: changes_in_both, instance: true}
+  - {name: agree, instance: true}
+
+vm:
+  dir: vm
+  prepare: prepare
+  probe: probe.py
+
+# No product is started: the checker reads both databases as the probe
+# found them.
+instance:
+  check: [python3, -I, "{target}/stages.py", "{workspace}", "{found}"]
+
+issues:
+  repo: gostega/itapp
+  label: fieldtest

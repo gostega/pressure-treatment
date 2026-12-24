@@ -1,0 +1,14 @@
+# A household whose whole house is in Ubervent, for the ubervent-itapp target
+# (ADR 0016). A folder of documents, no bundle (ADR 0008). Invented.
+id: pellbrook-house
+name: the Pellbrook house
+artifacts: documents
+target: ubervent-itapp
+provides:
+  - note on the fridge
+  - papers folder
+  - Saturday list
+brief: >
+  Two adults, a baby due in March, a house and a garage. Tomas spent a
+  weekend in September putting every room, shelf and box into Ubervent, and
+  the house uses it.
