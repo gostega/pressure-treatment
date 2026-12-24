@@ -91,4 +91,10 @@ may be evidence about what its documentation leads people to expect.
   difference between them cannot be put down to one or the other; the crossed
   pair (a firm that starts from Ubervent, a home that starts from ITApp) would
   say.
+- The assessor's first job is to disbelieve the adopter. An adopter drives the
+  browser from a shell and may filter what it prints, so "nothing happened"
+  needs a screenshot behind it. A thing the machine was given in an odd state
+  is the runner's fault, not the product's.
+- Two sides that agree prove little when one person typed both. The checker
+  compares each with the documents, not only with the other.
 - No camera, so scanning is only tested as far as a typed code goes.

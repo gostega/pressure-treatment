@@ -116,6 +116,9 @@ def itapp(estate):
             body["links"] = [{"to": tags[n["in"]], "kind": "located-in"}]
         item = call(base, "POST", "/api/internal/items", body)
         tags[n["key"]] = (item.get("item") or item)["tag"]
+    # A register in use has been through setup. Without this its owner is met
+    # by "What are you keeping track of?" on signing in.
+    call(base, "PUT", "/api/internal/settings/firstrun.done", {"value": "true"})
 
 
 if __name__ == "__main__":
