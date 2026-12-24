@@ -47,10 +47,21 @@ type Options struct {
 	Persona   persona.Persona
 	Company   company.Company
 	Target    target.Target
-	Repo      string // path to the target's git checkout
-	Commit    string // commit-ish to stage; resolved to a full sha
-	Supaverse string // path to a supaverse checkout (for the bundle)
-	RunDir    string // created; must not exist or be empty
+	Repo      string            // path to the target's git checkout
+	Commit    string            // commit-ish to stage; resolved to a full sha
+	Supaverse string            // path to a supaverse checkout (for the bundle)
+	RunDir    string            // created; must not exist or be empty
+	Also      map[string]Source // the target's other products, by id
+}
+
+// Source is where a product is staged from.
+type Source struct{ Repo, Commit string }
+
+// AlsoStaged is one of the target's other products as it was staged.
+type AlsoStaged struct {
+	ID     string `json:"id"`
+	Commit string `json:"commit"`
+	Repo   string `json:"repo"` // the operator's checkout it was staged from
 }
 
 // Manifest is written to <run>/stage.json. It carries no answer-key content.
@@ -80,6 +91,9 @@ type Manifest struct {
 
 	// Release is set for a target staged from a release (ADR 0009).
 	Release *Release `json:"release,omitempty"`
+
+	// Also are the other products in the test (ADR 0016).
+	Also []AlsoStaged `json:"also,omitempty"`
 }
 
 // issueTemplate is what the adopter writes its drafts from: it names the
@@ -123,6 +137,17 @@ func Stage(o Options) (Manifest, error) {
 		if err := os.RemoveAll(filepath.Join(brDir, r.Path)); err != nil {
 			return m, err
 		}
+	}
+	if err := keepOnly(brDir, o.Target.Keep); err != nil {
+		return m, err
+	}
+	downloads := filepath.Join(ws, "downloads")
+	if err := buildProgram(o.Repo, sha, o.Target.Build, downloads); err != nil {
+		return m, err
+	}
+	also, err := stageAlso(o, ws, downloads)
+	if err != nil {
+		return m, err
 	}
 	var rel *Release
 	if r := o.Target.Release; r != nil {
@@ -177,7 +202,7 @@ func Stage(o Options) (Manifest, error) {
 		Artifacts: o.Company.Artifacts, Target: o.Target.ID, TargetCommit: sha, TargetRepo: absPath(o.Repo),
 		Redactions:           o.Target.Redact,
 		ArtifactDegradations: degradations, Access: access, Unavailable: unavailable,
-		Workspace: ws, StagedAt: time.Now().UTC(), Files: files, Release: rel,
+		Workspace: ws, StagedAt: time.Now().UTC(), Files: files, Release: rel, Also: also,
 	}
 	b, _ := json.MarshalIndent(m, "", "  ")
 	return m, os.WriteFile(filepath.Join(o.RunDir, "stage.json"), append(b, '\n'), 0o644)

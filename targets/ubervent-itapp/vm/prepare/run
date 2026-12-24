@@ -1,0 +1,127 @@
+#!/usr/bin/python3
+"""Puts the product the company already uses on the box, running and full,
+before the adopter sits down (ADR 0016). Everything goes in through that
+product's own API, as its owner's would have.
+
+Usage: run <company id>
+"""
+import datetime
+import json
+import os
+import pathlib
+import secrets
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+HERE = pathlib.Path(__file__).resolve().parent
+CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+COOKIE = {}
+
+
+def call(base, method, path, body=None):
+    req = urllib.request.Request(base + path, method=method, headers={"Content-Type": "application/json", **COOKIE},
+                                 data=None if body is None else json.dumps(body).encode())
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            if c := r.headers.get("Set-Cookie"):
+                COOKIE["Cookie"] = c.split(";")[0]
+            text = r.read()
+            return json.loads(text) if text else None
+    except urllib.error.HTTPError as e:
+        sys.exit(f"prepare: {method} {path} answered {e.code}: {e.read().decode(errors='replace')[:400]}")
+
+
+def service(name, exec_line, port, ready):
+    pathlib.Path(f"/etc/systemd/system/{name}.service").write_text(
+        f"[Unit]\nDescription={name}\nAfter=network.target\n\n[Service]\nUser=admin\n"
+        f"WorkingDirectory=/home/admin/{name}\nExecStart={exec_line}\nRestart=on-failure\n\n"
+        "[Install]\nWantedBy=multi-user.target\n")
+    subprocess.run(["systemctl", "daemon-reload"], check=True)
+    subprocess.run(["systemctl", "enable", "--now", "--quiet", name], check=True)
+    for _ in range(60):
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}{ready}", timeout=2)
+            return f"http://127.0.0.1:{port}"
+        except OSError:
+            time.sleep(0.5)
+    sys.exit(f"prepare: {name} did not come up")
+
+
+def install(name):
+    home = pathlib.Path("/home/admin") / name
+    home.mkdir(parents=True, exist_ok=True)
+    shutil.copy(f"/work/downloads/{name}-linux-amd64", home / name)
+    os.chmod(home / name, 0o755)
+    subprocess.run(["chown", "-R", "admin:admin", str(home)], check=True)
+    return home
+
+
+def ulid(when):
+    n = (int(when.timestamp() * 1000) << 80) | secrets.randbits(80)
+    return "".join(CROCKFORD[(n >> s) & 31] for s in range(125, -5, -5))
+
+
+def ubervent(estate):
+    home = install("ubervent")
+    base = service("ubervent", f"{home}/ubervent serve --data-dir {home}/data --addr :8080", 8080, "/healthz")
+    clock = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=90)
+    ids, events = {}, []
+
+    def event(kind, key, payload, actor):
+        nonlocal clock
+        clock += datetime.timedelta(minutes=7)
+        ids.setdefault(key, ulid(clock))
+        events.append({"id": ulid(clock), "kind": kind, "actor_id": ids[actor], "entity_id": ids[key],
+                       "occurred_at": clock.isoformat(timespec="milliseconds").replace("+00:00", "Z"), "payload": payload})
+
+    owner = "op:" + estate["people"][0]
+    for p in estate["people"]:
+        ids["op:" + p] = ulid(clock)
+        event("operator-add", "op:" + p, {"after": {"name": p}}, owner)
+    labelled = [n["key"] for n in estate["nodes"] if n.get("label")]
+    codes = [c["code"] for c in call(base, "POST", "/api/codes/batch", {"count": len(labelled) + 12})["codes"]]
+    code = dict(zip(labelled, codes))
+    for n in estate["nodes"]:
+        mode = "place" if n["kind"] not in ("container", "item") else "tracked"
+        after = {"kind_id": n["kind"], "name": n["name"], "mode": mode}
+        if n.get("in"):
+            after["parent_id"] = ids[n["in"]]
+        event("create", n["key"], {"after": after}, owner)
+        if n["key"] in code:
+            event("claim", n["key"], {"code": code[n["key"]]}, owner)
+    for i in range(0, len(events), 100):
+        chunk = events[i:i + 100]
+        for ev, r in zip(chunk, call(base, "POST", "/api/events", chunk)["results"], strict=True):
+            if r["status"] not in ("applied", "duplicate"):
+                sys.exit(f"prepare: ubervent refused {ev}: {r}")
+
+
+def itapp(estate):
+    home = install("itapp")
+    base = service("itapp", f"{home}/itapp -db {home}/itapp.db -port :8433", 8433, "/api/v1/ping")
+    a = estate["account"]
+    call(base, "POST", "/api/internal/auth/bootstrap", a)
+    call(base, "POST", "/api/internal/packs/load", {"packs": estate["packs"]})
+    tags = {}
+    for n in estate["nodes"]:
+        fields = dict(n.get("fields", {}))
+        if n.get("segment"):
+            fields["segment"] = n["segment"]
+        body = {"type": n["kind"], "name": n["name"], "fields": fields}
+        if n.get("in"):
+            body["links"] = [{"to": tags[n["in"]], "kind": "located-in"}]
+        item = call(base, "POST", "/api/internal/items", body)
+        tags[n["key"]] = (item.get("item") or item)["tag"]
+    # A register in use has been through setup. Without this its owner is met
+    # by "What are you keeping track of?" on signing in.
+    call(base, "PUT", "/api/internal/settings/firstrun.done", {"value": "true"})
+
+
+if __name__ == "__main__":
+    estate = json.loads((HERE / "estates" / f"{sys.argv[1]}.json").read_text())
+    {"ubervent": ubervent, "itapp": itapp}[estate["first"]](estate)
+    print(f"prepared: {estate['first']} with {len(estate['nodes'])} entries")

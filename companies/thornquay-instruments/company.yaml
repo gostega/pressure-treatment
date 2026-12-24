@@ -1,0 +1,15 @@
+# A small firm whose equipment register is in ITApp, for the ubervent-itapp
+# target (ADR 0016). A folder of documents, no bundle (ADR 0008). The firm,
+# its people and its hosts are invented; the equipment makes are real.
+id: thornquay-instruments
+name: Thornquay Instruments
+artifacts: documents
+target: ubervent-itapp
+provides:
+  - request from the operations manager
+  - account for the register
+  - stocktake sheet
+brief: >
+  Forty people who build and calibrate test instruments, in a main building
+  and a warehouse. One IT administrator, who built the equipment register in
+  ITApp over the past year and trusts it.

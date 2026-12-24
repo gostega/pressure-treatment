@@ -36,6 +36,15 @@ check, the scorer command, and where issues go (ADR 0007). The rest of this
 document describes the loop with blast-radius as the example; read
 "blast-radius" as "the target" wherever the loop is concerned.
 
+## Two modes
+
+*Setup*: can a stranger get this running from its README? An empty machine, a
+short stay, stages. *Depth* (ADR 0016): does it hold up in use? A machine with
+a past, products together, a longer stay; then the operator's session, never
+the adopter, goes through the target's own registers (personas, scenarios,
+invariants, features, gotchas, design intent) against what happened, and
+marks each entry held, broken or not exercised.
+
 ## Vocabulary
 
 | Term | Meaning |
@@ -131,7 +140,7 @@ team's exports and writes a post-incident review per incident from
 One `record.json` per run under `runs/<run-id>/`, validated against
 `templates/run-record.schema.json`, written by `pt record` from the
 transcript and the workspace, never by the adopter. Beside it: the adopter's
-`report.md`, `log.md`, issue drafts and register files under `adopter/`.
+`report.md`, `log.md`, `friction.md`, issue drafts and register files under `adopter/`.
 `runs/` is gitignored: the record is kept in the maintainer's notes, and the
 workspace and transcript stay on the machine that ran it (ADR 0013).
 
@@ -183,6 +192,10 @@ The adopter drafts; the runner files (ADR 0003). Issues go to
   The runner files the draft verbatim. `pt record` names any draft whose
   Kind is neither bug nor feature request (`drafts_garbled`): its text has
   moved between headings, and what the adopter meant is in the transcript.
+- **Friction counts.** The adopter also keeps `friction.md`: what worked and would still trouble a
+  person, in the exact words it was shown. A model reads codes and long output
+  without effort and does not notice, so it is asked to judge as the persona
+  would. The runner groups those entries, checks them, and files what holds.
 
 ## Triage
 

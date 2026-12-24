@@ -39,6 +39,10 @@
             "tag": { "type": "string", "minLength": 1 },
             "assets": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" } }
           }
+        },
+        "also": {
+          "type": "object", "minProperties": 1, "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+          "description": "The other products in the test, by id, each at the commit it was staged from (ADR 0016)."
         }
       }
     },

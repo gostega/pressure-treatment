@@ -81,6 +81,14 @@ has the adopter cut a release with `jat release`, against a bare repository,
 a hook and a stand-in `gh` on the VM. Company `larkmoor-touchwall`, persona
 `release-dev-2h`; staged with `TARGET=jat-util-release REPO=../jat-util`.
 
+**The depth mode (2026-12-24, ADR 0016).** Beside "can a stranger set it up":
+a machine that already has a past, a longer stay, products used together and
+through their screens, and afterwards an informed assessment against the
+target's own registers, by the operator's session and never by the adopter.
+First target `targets/ubervent-itapp/`: companies `pellbrook-house` (starts
+from Ubervent, persona `home-keeper-weekend`) and `thornquay-instruments`
+(starts from ITApp, persona `it-admin-week`).
+
 ## Read in this order
 
 1. `DESIGN.md` — the loop, personas, companies, the run record, the issue
@@ -165,6 +173,8 @@ make stage TARGET=surfactor-board REPO=../surfactor COMMIT=v0.15.0 PERSONA=perso
 # jat-util: a release tag, and check it is still the latest release, which is what the README downloads
 make stage TARGET=jat-util COMMIT=v0.9.1 PERSONA=personas/laptop-owner-3h.yaml COMPANY=companies/larkmoor-exhibits BACKEND=vm RUN=runs/<id>
 make run RUN=runs/<id> BACKEND=vm
+# ubervent-itapp: two products, each built from the commit given (needs Go and Node 20+ on this host's PATH)
+make stage TARGET=ubervent-itapp REPO=../itapp COMMIT=<c> ALSO=ubervent=../ubervent@<c> PERSONA=personas/home-keeper-weekend.yaml COMPANY=companies/pellbrook-house BACKEND=vm RUN=runs/<id>
 make check RUN=runs/<id>                   # audit + leak check only
 make record RUN=runs/<id>                  # audit, leak check, stages, score, record.json, adopter/
 ```

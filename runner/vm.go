@@ -30,6 +30,7 @@ type VM struct {
 	Spec      target.VM
 	TargetID  string
 	TargetDir string
+	CompanyID string   // passed to the target's prepare step
 	Collect   []string // file names copied back from outside /work afterwards (an instance's database, a ledger)
 }
 
@@ -62,6 +63,9 @@ func (v VM) Run(ctx context.Context, o Options) (Result, error) {
 	}
 	if err := box.push(o.Workspace); err != nil {
 		return Result{Backend: v.Name()}, fmt.Errorf("copy the workspace in: %w", err)
+	}
+	if err := box.prepare(v.Spec.Prepare, v.CompanyID); err != nil {
+		return Result{Backend: v.Name()}, err
 	}
 	if o.Preflight {
 		// Everything a run does but the adopter: the box, the gate and its
@@ -461,6 +465,37 @@ func (b *box) collect(names []string) {
 	if n > 0 {
 		os.WriteFile(filepath.Join(b.dir, "found.txt"), []byte(index.String()), 0o644)
 	}
+}
+
+// prepareDir is where a target's prepare step lives on the box while it runs.
+const prepareDir = "/root/pt-prepare"
+
+// prepare runs the target's prepare step as root, before the adopter (ADR
+// 0016), and removes it: what is left is the machine as its owner had it.
+func (b *box) prepare(dir, company string) error {
+	if dir == "" {
+		return nil
+	}
+	fmt.Fprintf(b.log, "pt: prepare %s for %s\n", dir, company)
+	tar := exec.Command("tar", "-C", filepath.Join(b.vmDir, dir), "--exclude=__pycache__", "-cf", "-", ".")
+	pr, err := tar.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	tar.Stderr = b.log
+	if err := tar.Start(); err != nil {
+		return err
+	}
+	if err := b.ssh("vagrant", pr, nil, "sudo install -d -m 0700 "+prepareDir+" && sudo tar -C "+prepareDir+" -xf -"); err != nil {
+		return fmt.Errorf("copy the prepare step in: %w", err)
+	}
+	if err := tar.Wait(); err != nil {
+		return fmt.Errorf("copy the prepare step in: %w", err)
+	}
+	if err := b.ssh("vagrant", nil, nil, "sudo "+prepareDir+"/run "+shellQuote(company)+"; r=$?; sudo rm -rf "+prepareDir+"; exit $r"); err != nil {
+		return fmt.Errorf("prepare: %w (see %s)", err, b.log.Name())
+	}
+	return nil
 }
 
 // ProbeFile is what a target's probe printed after the run, beside FoundDir.

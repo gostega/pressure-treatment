@@ -1,0 +1,106 @@
+# ADR 0016 — The depth mode, and products that work together
+
+Status: accepted, 2026-12-24. James: *"this is sort of a new mode … Not
+strictly 'can a new user get up and running' but more than that, going into
+detail of using it, and checking the app against all the personas, scenarios,
+gotchas, features, design intent, historical notes, etc and integration
+realworld fieldtesting as well."* The shape below is the session's call and
+provisional until he has read the first two runs.
+
+## Context
+
+Every run so far asks one question: can a stranger set this up from its
+README? The adopter starts with nothing and stops when it works. That says
+little about a product whose value comes after a month of use, and nothing
+about two products that are meant to work together, where the hard part is the
+day the second one arrives and the first is already full.
+
+It also leaves most of what is known about a product unused. Its own registers
+say who it is for, what must stay true, which moments of change matter and
+what it refuses to be. Nothing compares a run with them.
+
+## Decision
+
+**Two roles, kept apart.**
+
+1. *The adopter stays blind.* Same rules as before: documentation only, no
+   source, no registers. It gets a full machine instead of an empty one, more
+   to do, and a longer budget. What it does is the evidence.
+2. *The assessor is informed.* After the run, the operator's session reads the
+   target's registers and goes through them entry by entry against that
+   evidence: **held**, **broken**, or **not exercised**. An entry nobody
+   exercised is said to be so; it is not a pass. A finding must point at the
+   transcript, a screenshot or the probe, and is checked against the source
+   before it is filed.
+
+The adopter must not become the assessor. Someone who has read the invariants
+looks for them, and stops behaving like Wren.
+
+The registers are the maintainer's notes, so the assessment is written there
+and not here (ADR 0013). One row per entry: register, entry, verdict,
+evidence, and the finding's id if there is one.
+
+**A machine with a past.** A target's `vm:` block may name `prepare: <dir>`.
+Its `run` goes to the box after the workspace, runs as root with the company's
+id, and is removed before the adopter starts. For `ubervent-itapp` it installs
+whichever product the company already uses and fills it through that product's
+own API, from `vm/prepare/estates/<company>.json`.
+
+**Several products in one test.** `also:` lists the others. Each is given on
+the command line as `--also id=repo@commit` and its commit is in the record.
+`keep:` reduces a checkout to its documentation, and `also:` requires it: the
+source rule names one directory or extension and would not watch a second
+product. `build:` makes the program at the staged commit in a clean worktree,
+for a version that has no release.
+
+**A browser.** Products used through a screen are tested through it. The box
+has Debian's Chromium and Playwright's command-line client, and the persona
+says how to drive them. The home persona may not write programs or call an
+API; if that is the only way, the product cannot do it.
+
+**The first target** is Ubervent and ITApp, joined both ways: a household
+whose house is in Ubervent and wants ITApp (`pellbrook-house`), and a firm
+whose register is in ITApp and wants Ubervent (`thornquay-instruments`). One
+checker serves both. It compares the two databases with the estate and does
+not care how the join was made; the transcript says that.
+
+## Known before the first run
+
+There is no join to test on Ubervent's side. ITApp issues a pairing QR and
+accepts a scan journal; at these commits nothing in Ubervent redeems the one
+or sends the other, and its spec records connected mode as "v2, recorded
+intent only". So the first runs are a baseline: what each person tries, what
+they fall back to, and what the join would have to do for them. They are not
+evidence against either product for lacking a feature its spec defers. They
+may be evidence about what its documentation leads people to expect.
+
+## Rejected
+
+- *One informed tester.* Cheaper, and it would find what it was told to look
+  for. The setup mode's findings came from people who did not know.
+- *Scoring the assessment.* Registers differ in size and most entries are not
+  exercised by any one run. A percentage would reward short registers.
+- *Waiting until the join is built.* Watching people try without it is the
+  cheapest design input it will get.
+
+## Consequences
+
+- Personas differ from the setup mode's in more than one way, so a depth run
+  is not comparable with a setup run of the same product.
+- Persona and direction change together between the first two runs. A
+  difference between them cannot be put down to one or the other; the crossed
+  pair (a firm that starts from Ubervent, a home that starts from ITApp) would
+  say.
+- The assessor's first job is to disbelieve the adopter. An adopter drives the
+  browser from a shell and may filter what it prints, so "nothing happened"
+  needs a screenshot behind it. A thing the machine was given in an odd state
+  is the runner's fault, not the product's.
+- Two sides that agree prove little when one person typed both. The checker
+  compares each with the documents, not only with the other.
+- A model is not troubled by what troubles a person. In the first two runs
+  neither adopter remarked on a confirmation that named its things only by
+  code; the assessor saw it in a screenshot. James: *"make sure the testers
+  report things that a human would find troublesome."* The prompt, for every
+  target and both modes, now asks for a friction list, and the assessor still
+  looks at the pictures with that question in mind.
+- No camera, so scanning is only tested as far as a typed code goes.

@@ -18,12 +18,13 @@ test:
 	python3 -m unittest discover -s targets/code-pantry -p 'test_*.py'
 	python3 -m unittest discover -s targets/jat-util -p 'test_*.py'
 	python3 -m unittest discover -s targets/jat-util-release -p 'test_*.py'
+	python3 -m unittest discover -s targets/ubervent-itapp -p 'test_*.py'
 
 build:
 	go build -o pt ./cmd/pt
 
 stage: build
-	./pt stage --persona $(PERSONA) --company $(COMPANY) --target $(TARGET) --repo $(REPO) --commit $(COMMIT) --supaverse $(SUPAVERSE) --run $(RUN) --backend $(BACKEND)
+	./pt stage --persona $(PERSONA) --company $(COMPANY) --target $(TARGET) --repo $(REPO) --commit $(COMMIT) --supaverse $(SUPAVERSE) --run $(RUN) --backend $(BACKEND) $(if $(ALSO),--also $(ALSO))
 
 run: build
 	./pt run --run $(RUN) --backend $(BACKEND)

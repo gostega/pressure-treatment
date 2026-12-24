@@ -27,8 +27,14 @@ type Fields struct {
 	Commit, ArtifactsPath, OutPath, WorkspacePath                         string
 	CompanyID, World, SupaverseVersion                                    string
 	Network, Work, Stop, Downloads, Outside                               string
+	Also                                                                  []Also
+	Built                                                                 string
 	Seed                                                                  int64
+	DocsOnly                                                              bool
 }
+
+// Also is another product in the test, as the adopter is told of it.
+type Also struct{ Name, Path, Commit string }
 
 // Render fills the template for a staged run. Paths are the ones the adopter
 // will see, which for a sprite differ from the local run directory.
@@ -61,6 +67,25 @@ func Render(templatePath string, p persona.Persona, c company.Company, tg target
 			f.Downloads += " " + oneLine(r.Note)
 		}
 	}
+	var built []string
+	if tg.Build != nil {
+		built = append(built, "`"+tg.Build.As+"`")
+	}
+	for _, a := range m.Also {
+		for _, p := range tg.Also {
+			if p.ID != a.ID {
+				continue
+			}
+			f.Also = append(f.Also, Also{Name: p.Name, Path: filepath.Join(workspace, p.ID), Commit: a.Commit})
+			if p.Build != nil {
+				built = append(built, "`"+p.Build.As+"`")
+			}
+		}
+	}
+	if len(built) > 0 {
+		f.Built = fmt.Sprintf("the programs, ready to run, at `%s`: %s.", filepath.Join(workspace, "downloads"), strings.Join(built, ", "))
+	}
+	f.DocsOnly = len(tg.Keep) > 0
 	var buf bytes.Buffer
 	if err := t.Execute(&buf, f); err != nil {
 		return "", err

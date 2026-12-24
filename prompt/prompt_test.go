@@ -13,7 +13,8 @@ import (
 
 // The target-driven template renders the fixture run's prompt byte for
 // byte: moving blast-radius into a target file changed nothing the adopter
-// sees, so the next run against it changes only the commit.
+// sees, so a later run against it changes only the commit and what has been
+// added to the template since, which is taken out here by name.
 func TestRenderMatchesFixtureRun(t *testing.T) {
 	run := "../testdata/blast-radius-run"
 	m, err := stage.ReadManifest(run)
@@ -40,6 +41,13 @@ func TestRenderMatchesFixtureRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The fixture's run was before testers were asked for friction.
+	before, rest, ok := strings.Cut(got, "Things that work and would still trouble a person count too.")
+	_, after, ok2 := strings.Cut(rest, "\n\n")
+	if !ok || !ok2 || !strings.Contains(rest, "/out/friction.md`") {
+		t.Fatalf("the prompt does not ask for friction:\n%s", got)
+	}
+	got = before + after
 	if got != string(want) {
 		t.Errorf("prompt differs from the fixture's:\n--- got\n%s\n--- want\n%s", got, want)
 	}
@@ -65,5 +73,45 @@ func TestRenderRootSource(t *testing.T) {
 	}
 	if !strings.Contains(got, "**Do not read its `*.go` files**, wherever they are;") || strings.Contains(got, "under `./`") {
 		t.Errorf("source line wrong:\n%s", got)
+	}
+}
+
+// Two products given as documentation only (ADR 0016): both are named with
+// their own commit and program, and nothing speaks of source that is not
+// there.
+func TestRenderDocsOnly(t *testing.T) {
+	tg, err := target.Load("../targets/ubervent-itapp/target.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for who, where := range map[string]string{"home-keeper-weekend": "pellbrook-house", "it-admin-week": "thornquay-instruments"} {
+		p, err := persona.Load("../personas/" + who + ".yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := company.Load("../companies/" + where + "/company.yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := stage.Manifest{RunID: "r", TargetCommit: strings.Repeat("a", 40), Access: p.Access,
+			Also: []stage.AlsoStaged{{ID: "ubervent", Commit: strings.Repeat("b", 40)}}}
+		got, err := Render("../templates/adopter-prompt.md", p, c, tg, m, "/work")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{
+			"the documentation of ITApp at `/work/itapp` (commit `" + m.TargetCommit + "`)",
+			"the documentation of Ubervent at `/work/ubervent` (commit `" + m.Also[0].Commit + "`)",
+			"`/work/downloads`: `" + tg.Build.As + "`, `" + tg.Also[0].Build.As + "`",
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("%s: no %q in:\n%s", who, want, got)
+			}
+		}
+		for _, not := range []string{"Do not read", "a checkout of", "invariant", "estate", "register you will be judged"} {
+			if strings.Contains(got, not) {
+				t.Errorf("%s: says %q", who, not)
+			}
+		}
 	}
 }
