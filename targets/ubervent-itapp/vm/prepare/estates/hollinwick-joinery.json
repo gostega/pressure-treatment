@@ -1,0 +1,232 @@
+{
+ "first": null,
+ "people": [
+  "Bryn"
+ ],
+ "nodes": [
+  {
+   "key": "/Hollinwick yard",
+   "kind": "site",
+   "name": "Hollinwick yard",
+   "segment": "HY"
+  },
+  {
+   "key": "/Hollinwick yard/Office",
+   "kind": "building",
+   "name": "Office",
+   "in": "/Hollinwick yard",
+   "segment": "OF"
+  },
+  {
+   "key": "/Hollinwick yard/Office/Front office",
+   "kind": "room",
+   "name": "Front office",
+   "in": "/Hollinwick yard/Office",
+   "segment": "R01"
+  },
+  {
+   "key": "/Hollinwick yard/Office/Front office/Reception PC",
+   "kind": "appliance",
+   "name": "Reception PC",
+   "in": "/Hollinwick yard/Office/Front office",
+   "fields": {
+    "make_model": "Dell OptiPlex 7010",
+    "serial": "HJ-7010-04"
+   },
+   "old": "HJ-0001"
+  },
+  {
+   "key": "/Hollinwick yard/Office/Front office/Printer",
+   "kind": "appliance",
+   "name": "Printer",
+   "in": "/Hollinwick yard/Office/Front office",
+   "fields": {
+    "make_model": "Brother MFC-L8900",
+    "serial": "E78-1190"
+   },
+   "old": "HJ-0002"
+  },
+  {
+   "key": "/Hollinwick yard/Office/Drawing office",
+   "kind": "room",
+   "name": "Drawing office",
+   "in": "/Hollinwick yard/Office",
+   "segment": "R02"
+  },
+  {
+   "key": "/Hollinwick yard/Office/Drawing office/Drawing PC 1",
+   "kind": "appliance",
+   "name": "Drawing PC 1",
+   "in": "/Hollinwick yard/Office/Drawing office",
+   "fields": {
+    "make_model": "Dell Precision 3660",
+    "serial": "HJ-3660-11"
+   },
+   "old": "HJ-0003"
+  },
+  {
+   "key": "/Hollinwick yard/Office/Drawing office/Drawing PC 2",
+   "kind": "appliance",
+   "name": "Drawing PC 2",
+   "in": "/Hollinwick yard/Office/Drawing office",
+   "fields": {
+    "make_model": "Dell Precision 3650",
+    "serial": "HJ-3650-07"
+   },
+   "old": "HJ-0004"
+  },
+  {
+   "key": "/Hollinwick yard/Office/Drawing office/Plotter",
+   "kind": "appliance",
+   "name": "Plotter",
+   "in": "/Hollinwick yard/Office/Drawing office",
+   "fields": {
+    "make_model": "HP DesignJet T650",
+    "serial": "CN2-7741"
+   },
+   "old": "HJ-0005"
+  },
+  {
+   "key": "/Hollinwick yard/Office/Cupboard",
+   "kind": "room",
+   "name": "Cupboard",
+   "in": "/Hollinwick yard/Office",
+   "segment": "R03"
+  },
+  {
+   "key": "/Hollinwick yard/Office/Cupboard/Wall cabinet",
+   "kind": "comms-cabinet",
+   "name": "Wall cabinet",
+   "in": "/Hollinwick yard/Office/Cupboard",
+   "segment": "C1"
+  },
+  {
+   "key": "/Hollinwick yard/Office/Cupboard/Wall cabinet/FW-01",
+   "kind": "firewall",
+   "name": "FW-01",
+   "in": "/Hollinwick yard/Office/Cupboard/Wall cabinet",
+   "old": "HJ-0006",
+   "fields": {
+    "make_model": "Fortinet FortiGate 40F",
+    "serial": "FGT40F-6621"
+   }
+  },
+  {
+   "key": "/Hollinwick yard/Office/Cupboard/Wall cabinet/SW-01",
+   "kind": "switch",
+   "name": "SW-01",
+   "in": "/Hollinwick yard/Office/Cupboard/Wall cabinet",
+   "old": "HJ-0007",
+   "fields": {
+    "make_model": "Netgear GS728TP",
+    "serial": "5JK-2208"
+   }
+  },
+  {
+   "key": "/Hollinwick yard/Office/Cupboard/Wall cabinet/NAS-01",
+   "kind": "appliance",
+   "name": "NAS-01",
+   "in": "/Hollinwick yard/Office/Cupboard/Wall cabinet",
+   "fields": {
+    "make_model": "Synology DS923+",
+    "serial": "SYN-0923-14"
+   },
+   "old": "HJ-0008"
+  },
+  {
+   "key": "/Hollinwick yard/Office/Cupboard/Wall cabinet/UPS-01",
+   "kind": "appliance",
+   "name": "UPS-01",
+   "in": "/Hollinwick yard/Office/Cupboard/Wall cabinet",
+   "fields": {
+    "make_model": "APC SMT750",
+    "serial": "AS1938-2204"
+   },
+   "old": "HJ-0009"
+  },
+  {
+   "key": "/Hollinwick yard/Workshop",
+   "kind": "building",
+   "name": "Workshop",
+   "in": "/Hollinwick yard",
+   "segment": "WS"
+  },
+  {
+   "key": "/Hollinwick yard/Workshop/Machine shop",
+   "kind": "room",
+   "name": "Machine shop",
+   "in": "/Hollinwick yard/Workshop",
+   "segment": "R01"
+  },
+  {
+   "key": "/Hollinwick yard/Workshop/Machine shop/Saw terminal",
+   "kind": "appliance",
+   "name": "Saw terminal",
+   "in": "/Hollinwick yard/Workshop/Machine shop",
+   "fields": {
+    "make_model": "Dell OptiPlex 3080",
+    "serial": "HJ-3080-02"
+   },
+   "old": "HJ-0010"
+  },
+  {
+   "key": "/Hollinwick yard/Workshop/Spray shop",
+   "kind": "room",
+   "name": "Spray shop",
+   "in": "/Hollinwick yard/Workshop",
+   "segment": "R02"
+  },
+  {
+   "key": "/Hollinwick yard/Workshop/Stores",
+   "kind": "room",
+   "name": "Stores",
+   "in": "/Hollinwick yard/Workshop",
+   "segment": "R03"
+  },
+  {
+   "key": "/Hollinwick yard/Workshop/Stores/Spare monitor",
+   "kind": "appliance",
+   "name": "Spare monitor",
+   "in": "/Hollinwick yard/Workshop/Stores",
+   "fields": {
+    "make_model": "Dell P2423D",
+    "serial": "P24-5510"
+   },
+   "old": "HJ-0011"
+  },
+  {
+   "key": "/Hollinwick yard/Workshop/Stores/Loan laptop",
+   "kind": "appliance",
+   "name": "Loan laptop",
+   "in": "/Hollinwick yard/Workshop/Stores",
+   "fields": {
+    "make_model": "Lenovo L14",
+    "serial": "PF-9C2D"
+   },
+   "old": "HJ-0012"
+  }
+ ],
+ "wanted": [
+  "Reception PC",
+  "Printer",
+  "Drawing PC 1",
+  "Drawing PC 2",
+  "Plotter",
+  "FW-01",
+  "SW-01",
+  "NAS-01",
+  "UPS-01",
+  "Saw terminal",
+  "Spare monitor",
+  "Loan laptop"
+ ],
+ "renamed": {},
+ "after": {
+  "Drawing PC 2": "Machine shop",
+  "Spare monitor": "Front office",
+  "UPS-01": "Stores"
+ },
+ "lent": {
+  "Loan laptop": "Gareth Pym"
+ }
+}

@@ -84,7 +84,11 @@ func TestRenderDocsOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for who, where := range map[string]string{"home-keeper-weekend": "pellbrook-house", "it-admin-week": "thornquay-instruments"} {
+	for who, where := range map[string]string{
+		"home-keeper-weekend": "pellbrook-house", "it-admin-week": "thornquay-instruments",
+		"spiceworks-admin-week": "hollinwick-joinery", "freshdesk-lead-week": "averstoke-lettings",
+		"jira-service-manager-week": "brackenmoor-freight",
+	} {
 		p, err := persona.Load("../personas/" + who + ".yaml")
 		if err != nil {
 			t.Fatal(err)

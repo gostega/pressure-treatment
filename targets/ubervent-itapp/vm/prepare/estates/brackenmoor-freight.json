@@ -1,0 +1,336 @@
+{
+ "first": "itapp",
+ "people": [
+  "Ines"
+ ],
+ "account": {
+  "username": "ines",
+  "password": "ferry-gantry-56"
+ },
+ "packs": [
+  "it-ops",
+  "networking",
+  "itops-sitemgmt"
+ ],
+ "nodes": [
+  {
+   "key": "/Fellgate depot",
+   "kind": "site",
+   "name": "Fellgate depot",
+   "segment": "FG"
+  },
+  {
+   "key": "/Fellgate depot/Office block",
+   "kind": "building",
+   "name": "Office block",
+   "in": "/Fellgate depot",
+   "segment": "OB"
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor",
+   "kind": "floor",
+   "name": "Ground floor",
+   "in": "/Fellgate depot/Office block",
+   "segment": "G"
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor/Comms room",
+   "kind": "room",
+   "name": "Comms room",
+   "in": "/Fellgate depot/Office block/Ground floor",
+   "segment": "R01"
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F1",
+   "kind": "comms-cabinet",
+   "name": "Cabinet F1",
+   "in": "/Fellgate depot/Office block/Ground floor/Comms room",
+   "segment": "C1"
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F1/SW-FG-01",
+   "kind": "core-switch",
+   "name": "SW-FG-01",
+   "in": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F1"
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F1/FW-FG-01",
+   "kind": "firewall",
+   "name": "FW-FG-01",
+   "in": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F1"
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F1/RT-FG-01",
+   "kind": "router",
+   "name": "RT-FG-01",
+   "in": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F1"
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F2",
+   "kind": "comms-cabinet",
+   "name": "Cabinet F2",
+   "in": "/Fellgate depot/Office block/Ground floor/Comms room",
+   "segment": "C2"
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F2/HV-FG-01",
+   "kind": "hypervisor",
+   "name": "HV-FG-01",
+   "in": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F2",
+   "fields": {
+    "hostname": "hv-fg-01.brackenmoor.test"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F2/NAS-FG-01",
+   "kind": "appliance",
+   "name": "NAS-FG-01",
+   "in": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F2",
+   "fields": {
+    "make_model": "Synology RS1221+",
+    "serial": "SYN-1221-40"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F2/UPS-FG-01",
+   "kind": "appliance",
+   "name": "UPS-FG-01",
+   "in": "/Fellgate depot/Office block/Ground floor/Comms room/Cabinet F2",
+   "fields": {
+    "make_model": "APC SMT2200",
+    "serial": "AS2107-0915"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor/IT cage",
+   "kind": "room",
+   "name": "IT cage",
+   "in": "/Fellgate depot/Office block/Ground floor",
+   "segment": "R02"
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor/IT cage/SW-FG-02",
+   "kind": "core-switch",
+   "name": "SW-FG-02",
+   "in": "/Fellgate depot/Office block/Ground floor/IT cage"
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor/IT cage/Pool laptop 1",
+   "kind": "appliance",
+   "name": "Pool laptop 1",
+   "in": "/Fellgate depot/Office block/Ground floor/IT cage",
+   "fields": {
+    "make_model": "Dell Latitude 5440",
+    "serial": "BM-5440-01"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Office block/Ground floor/IT cage/Pool laptop 2",
+   "kind": "appliance",
+   "name": "Pool laptop 2",
+   "in": "/Fellgate depot/Office block/Ground floor/IT cage",
+   "fields": {
+    "make_model": "Dell Latitude 5440",
+    "serial": "BM-5440-02"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Office block/First floor",
+   "kind": "floor",
+   "name": "First floor",
+   "in": "/Fellgate depot/Office block",
+   "segment": "F1"
+  },
+  {
+   "key": "/Fellgate depot/Office block/First floor/Planning office",
+   "kind": "room",
+   "name": "Planning office",
+   "in": "/Fellgate depot/Office block/First floor",
+   "segment": "R11"
+  },
+  {
+   "key": "/Fellgate depot/Office block/First floor/Planning office/Planning PC 1",
+   "kind": "appliance",
+   "name": "Planning PC 1",
+   "in": "/Fellgate depot/Office block/First floor/Planning office",
+   "fields": {
+    "make_model": "HP EliteDesk 800",
+    "serial": "BM-800-11"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Office block/First floor/Planning office/Planning PC 2",
+   "kind": "appliance",
+   "name": "Planning PC 2",
+   "in": "/Fellgate depot/Office block/First floor/Planning office",
+   "fields": {
+    "make_model": "HP EliteDesk 800",
+    "serial": "BM-800-12"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Office block/First floor/Planning office/Planning PC 3",
+   "kind": "appliance",
+   "name": "Planning PC 3",
+   "in": "/Fellgate depot/Office block/First floor/Planning office",
+   "fields": {
+    "make_model": "HP EliteDesk 800",
+    "serial": "BM-800-13"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Office block/First floor/Planning office/Planning printer",
+   "kind": "appliance",
+   "name": "Planning printer",
+   "in": "/Fellgate depot/Office block/First floor/Planning office",
+   "fields": {
+    "make_model": "HP M528",
+    "serial": "VNB-9920"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Office block/First floor/Training room",
+   "kind": "room",
+   "name": "Training room",
+   "in": "/Fellgate depot/Office block/First floor",
+   "segment": "R12"
+  },
+  {
+   "key": "/Fellgate depot/Office block/First floor/Training room/Training screen",
+   "kind": "appliance",
+   "name": "Training screen",
+   "in": "/Fellgate depot/Office block/First floor/Training room",
+   "fields": {
+    "make_model": "LG 65UL3J",
+    "serial": "LG65-1182"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Cross-dock",
+   "kind": "building",
+   "name": "Cross-dock",
+   "in": "/Fellgate depot",
+   "segment": "XD"
+  },
+  {
+   "key": "/Fellgate depot/Cross-dock/Dock 1",
+   "kind": "room",
+   "name": "Dock 1",
+   "in": "/Fellgate depot/Cross-dock",
+   "segment": "R01"
+  },
+  {
+   "key": "/Fellgate depot/Cross-dock/Dock 1/Label printer 1",
+   "kind": "appliance",
+   "name": "Label printer 1",
+   "in": "/Fellgate depot/Cross-dock/Dock 1",
+   "fields": {
+    "make_model": "Zebra ZT411",
+    "serial": "ZT4-6101"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Cross-dock/Dock 1/Handheld 1",
+   "kind": "appliance",
+   "name": "Handheld 1",
+   "in": "/Fellgate depot/Cross-dock/Dock 1",
+   "fields": {
+    "make_model": "Zebra TC52",
+    "serial": "TC52-1101"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Cross-dock/Dock 2",
+   "kind": "room",
+   "name": "Dock 2",
+   "in": "/Fellgate depot/Cross-dock",
+   "segment": "R02"
+  },
+  {
+   "key": "/Fellgate depot/Cross-dock/Dock 2/Label printer 2",
+   "kind": "appliance",
+   "name": "Label printer 2",
+   "in": "/Fellgate depot/Cross-dock/Dock 2",
+   "fields": {
+    "make_model": "Zebra ZT411",
+    "serial": "ZT4-6102"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Cross-dock/Dock 2/Handheld 2",
+   "kind": "appliance",
+   "name": "Handheld 2",
+   "in": "/Fellgate depot/Cross-dock/Dock 2",
+   "fields": {
+    "make_model": "Zebra TC52",
+    "serial": "TC52-1102"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Gatehouse",
+   "kind": "building",
+   "name": "Gatehouse",
+   "in": "/Fellgate depot",
+   "segment": "GH"
+  },
+  {
+   "key": "/Fellgate depot/Gatehouse/Gate desk",
+   "kind": "room",
+   "name": "Gate desk",
+   "in": "/Fellgate depot/Gatehouse",
+   "segment": "R01"
+  },
+  {
+   "key": "/Fellgate depot/Gatehouse/Gate desk/Weighbridge terminal",
+   "kind": "appliance",
+   "name": "Weighbridge terminal",
+   "in": "/Fellgate depot/Gatehouse/Gate desk",
+   "fields": {
+    "make_model": "Dell OptiPlex 3080",
+    "serial": "BM-3080-31"
+   }
+  },
+  {
+   "key": "/Fellgate depot/Gatehouse/Gate desk/Barrier intercom",
+   "kind": "appliance",
+   "name": "Barrier intercom",
+   "in": "/Fellgate depot/Gatehouse/Gate desk",
+   "fields": {
+    "make_model": "2N IP Style",
+    "serial": "2N-7720"
+   }
+  }
+ ],
+ "wanted": [
+  "SW-FG-01",
+  "FW-FG-01",
+  "RT-FG-01",
+  "HV-FG-01",
+  "NAS-FG-01",
+  "UPS-FG-01",
+  "SW-FG-02",
+  "Pool laptop 1",
+  "Pool laptop 2",
+  "Planning PC 1",
+  "Planning PC 2",
+  "Planning PC 3",
+  "Planning printer",
+  "Training screen",
+  "Label printer 1",
+  "Handheld 1",
+  "Label printer 2",
+  "Handheld 2",
+  "Weighbridge terminal",
+  "Barrier intercom"
+ ],
+ "renamed": {},
+ "after": {
+  "SW-FG-01": "IT cage",
+  "SW-FG-02": "Cabinet F1",
+  "Planning PC 3": "Gate desk",
+  "Label printer 2": "IT cage"
+ },
+ "lent": {
+  "Pool laptop 2": "Tobias Renn"
+ }
+}

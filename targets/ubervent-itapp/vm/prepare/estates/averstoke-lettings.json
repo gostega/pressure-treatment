@@ -1,0 +1,243 @@
+{
+ "first": "itapp",
+ "people": [
+  "Dele"
+ ],
+ "account": {
+  "username": "dele",
+  "password": "harbour-lintel-28"
+ },
+ "packs": [
+  "it-ops",
+  "networking",
+  "itops-sitemgmt"
+ ],
+ "nodes": [
+  {
+   "key": "/Averstoke town",
+   "kind": "site",
+   "name": "Averstoke town",
+   "segment": "AT"
+  },
+  {
+   "key": "/Averstoke town/Head office",
+   "kind": "building",
+   "name": "Head office",
+   "in": "/Averstoke town",
+   "segment": "HO"
+  },
+  {
+   "key": "/Averstoke town/Head office/Lettings floor",
+   "kind": "room",
+   "name": "Lettings floor",
+   "in": "/Averstoke town/Head office",
+   "segment": "R01"
+  },
+  {
+   "key": "/Averstoke town/Head office/Lettings floor/Laptop 07",
+   "kind": "appliance",
+   "name": "Laptop 07",
+   "in": "/Averstoke town/Head office/Lettings floor",
+   "fields": {
+    "make_model": "Lenovo T14",
+    "serial": "PF-4H07"
+   }
+  },
+  {
+   "key": "/Averstoke town/Head office/Lettings floor/Laptop 08",
+   "kind": "appliance",
+   "name": "Laptop 08",
+   "in": "/Averstoke town/Head office/Lettings floor",
+   "fields": {
+    "make_model": "Lenovo T14",
+    "serial": "PF-4H08"
+   }
+  },
+  {
+   "key": "/Averstoke town/Head office/Lettings floor/Lettings printer",
+   "kind": "appliance",
+   "name": "Lettings printer",
+   "in": "/Averstoke town/Head office/Lettings floor",
+   "fields": {
+    "make_model": "HP M480",
+    "serial": "VNC-3312"
+   }
+  },
+  {
+   "key": "/Averstoke town/Head office/Boardroom",
+   "kind": "room",
+   "name": "Boardroom",
+   "in": "/Averstoke town/Head office",
+   "segment": "R02"
+  },
+  {
+   "key": "/Averstoke town/Head office/Boardroom/Boardroom screen",
+   "kind": "appliance",
+   "name": "Boardroom screen",
+   "in": "/Averstoke town/Head office/Boardroom",
+   "fields": {
+    "make_model": "Samsung QM55",
+    "serial": "QM55-0818"
+   }
+  },
+  {
+   "key": "/Averstoke town/Head office/IT room",
+   "kind": "room",
+   "name": "IT room",
+   "in": "/Averstoke town/Head office",
+   "segment": "R03"
+  },
+  {
+   "key": "/Averstoke town/Head office/IT room/Cabinet H1",
+   "kind": "comms-cabinet",
+   "name": "Cabinet H1",
+   "in": "/Averstoke town/Head office/IT room",
+   "segment": "C1"
+  },
+  {
+   "key": "/Averstoke town/Head office/IT room/Cabinet H1/FW-HO-01",
+   "kind": "firewall",
+   "name": "FW-HO-01",
+   "in": "/Averstoke town/Head office/IT room/Cabinet H1"
+  },
+  {
+   "key": "/Averstoke town/Head office/IT room/Cabinet H1/SW-HO-01",
+   "kind": "switch",
+   "name": "SW-HO-01",
+   "in": "/Averstoke town/Head office/IT room/Cabinet H1"
+  },
+  {
+   "key": "/Averstoke town/Head office/IT room/Cabinet H1/DOCS-01",
+   "kind": "service",
+   "name": "DOCS-01",
+   "in": "/Averstoke town/Head office/IT room/Cabinet H1",
+   "fields": {
+    "hostname": "docs-01.averstoke.test",
+    "cert_expiry": "2027-01-04"
+   }
+  },
+  {
+   "key": "/Averstoke town/Head office/IT room/Laptop 11",
+   "kind": "appliance",
+   "name": "Laptop 11",
+   "in": "/Averstoke town/Head office/IT room",
+   "fields": {
+    "make_model": "Lenovo T14",
+    "serial": "PF-4H11"
+   }
+  },
+  {
+   "key": "/Averstoke town/Head office/IT room/Laptop 14",
+   "kind": "appliance",
+   "name": "Laptop 14",
+   "in": "/Averstoke town/Head office/IT room",
+   "fields": {
+    "make_model": "Lenovo T14",
+    "serial": "PF-4H14"
+   }
+  },
+  {
+   "key": "/Averstoke town/Head office/IT room/Card reader 2",
+   "kind": "appliance",
+   "name": "Card reader 2",
+   "in": "/Averstoke town/Head office/IT room",
+   "fields": {
+    "make_model": "Ingenico Move 3500",
+    "serial": "IM35-2291"
+   }
+  },
+  {
+   "key": "/Averstoke town/Quay Street branch",
+   "kind": "building",
+   "name": "Quay Street branch",
+   "in": "/Averstoke town",
+   "segment": "QS"
+  },
+  {
+   "key": "/Averstoke town/Quay Street branch/Counter",
+   "kind": "room",
+   "name": "Counter",
+   "in": "/Averstoke town/Quay Street branch",
+   "segment": "R01"
+  },
+  {
+   "key": "/Averstoke town/Quay Street branch/Counter/Counter PC",
+   "kind": "appliance",
+   "name": "Counter PC",
+   "in": "/Averstoke town/Quay Street branch/Counter",
+   "fields": {
+    "make_model": "Dell OptiPlex 7010",
+    "serial": "AV-7010-21"
+   }
+  },
+  {
+   "key": "/Averstoke town/Quay Street branch/Counter/Card reader 1",
+   "kind": "appliance",
+   "name": "Card reader 1",
+   "in": "/Averstoke town/Quay Street branch/Counter",
+   "fields": {
+    "make_model": "Ingenico Move 3500",
+    "serial": "IM35-2290"
+   }
+  },
+  {
+   "key": "/Averstoke town/Quay Street branch/Back office",
+   "kind": "room",
+   "name": "Back office",
+   "in": "/Averstoke town/Quay Street branch",
+   "segment": "R02"
+  },
+  {
+   "key": "/Averstoke town/Quay Street branch/Back office/Laptop 03",
+   "kind": "appliance",
+   "name": "Laptop 03",
+   "in": "/Averstoke town/Quay Street branch/Back office",
+   "fields": {
+    "make_model": "Lenovo T14",
+    "serial": "PF-4H03"
+   }
+  },
+  {
+   "key": "/Averstoke town/Quay Street branch/Back office/AP-QS-01",
+   "kind": "appliance",
+   "name": "AP-QS-01",
+   "in": "/Averstoke town/Quay Street branch/Back office",
+   "fields": {
+    "make_model": "Ubiquiti U6 Lite",
+    "serial": "U6L-0077"
+   }
+  },
+  {
+   "key": "/Averstoke town/Quay Street branch/Back office/RT-QS-01",
+   "kind": "router",
+   "name": "RT-QS-01",
+   "in": "/Averstoke town/Quay Street branch/Back office"
+  }
+ ],
+ "wanted": [
+  "Laptop 07",
+  "Laptop 08",
+  "Lettings printer",
+  "Boardroom screen",
+  "FW-HO-01",
+  "SW-HO-01",
+  "DOCS-01",
+  "Laptop 11",
+  "Laptop 14",
+  "Card reader 2",
+  "Counter PC",
+  "Card reader 1",
+  "Laptop 03",
+  "AP-QS-01",
+  "RT-QS-01"
+ ],
+ "renamed": {},
+ "after": {
+  "Card reader 2": "Counter",
+  "Card reader 1": "IT room",
+  "Laptop 14": "Lettings floor"
+ },
+ "lent": {
+  "Laptop 11": "Hana Whitlock"
+ }
+}

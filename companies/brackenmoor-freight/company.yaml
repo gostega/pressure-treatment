@@ -1,0 +1,16 @@
+# A firm with its own service desk (Jira Service Management) beside ITApp, for the
+# ubervent-itapp target (ADR 0016, amendment 1). A folder of documents, no
+# bundle (ADR 0008). The firm, its people and its hosts are invented; the
+# desk and the equipment makes are real.
+id: brackenmoor-freight
+name: Brackenmoor Freight
+artifacts: documents
+target: ubervent-itapp
+provides:
+  - request from the head of IT
+  - account for the register
+  - closed tickets
+brief: >
+  Nine hundred people who move freight through seven depots. Fourteen in IT,
+  who work from Jira Service Management. One depot keeps its equipment in
+  ITApp, as a trial.

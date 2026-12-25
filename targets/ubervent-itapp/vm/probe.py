@@ -29,7 +29,15 @@ def ubervent(c):
 
 
 def itapp(c):
-    return [{"id": i, "tag": t, "kind": k, "name": n, "in": p, "second": s, "fields": f, "body": b, "rank": r, "record": rr}
+    # Everything an item is joined to other than its place, which is how it
+    # can say who has it.
+    linked = {}
+    for a, b, an, bn in c.execute("""select l.from_item, l.to_item, x.name, y.name from links l
+            join items x on x.id = l.from_item join items y on y.id = l.to_item where l.kind != 'located-in'"""):
+        linked.setdefault(a, []).append(bn)
+        linked.setdefault(b, []).append(an)
+    return [{"id": i, "tag": t, "kind": k, "name": n, "in": p, "second": s, "fields": f, "body": b, "rank": r, "record": rr,
+             "linked": linked.get(i, [])}
             for i, t, k, n, p, s, f, b, r, rr in c.execute(
                 """select i.id, i.tag, t.name, i.name,
                      (select to_item from links where from_item = i.id and kind = 'located-in'),

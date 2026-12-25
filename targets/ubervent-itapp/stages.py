@@ -13,8 +13,14 @@ import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-ENOUGH = 0.9
+ENOUGH = 90  # percent
 PLACE_KINDS = {"site", "building", "floor", "room", "small-room", "fixture", "container", "comms-cabinet", "person"}
+
+
+def enough(missing, total):
+    """In whole numbers: 2 missing of 20 is 90 percent, and (1 - 0.9) * 20 is
+    not quite 2."""
+    return len(missing) * 100 <= (100 - ENOUGH) * total
 
 
 def norm(s):
@@ -94,10 +100,22 @@ def matched(u, i):
     return bool(tag) and re.search(rf"\b{re.escape(tag)}\b", f"{u['name']} {u['attrs']}".upper()) is not None
 
 
+def says_who(i, borrower):
+    """Whether an ITApp item says who has it, in any field, note or link. A
+    first name is enough: people write "lent to Nadia"."""
+    text = " ".join([i["name"], i.get("fields") or "", i.get("body") or "", *i.get("linked", [])])
+    return same(text, norm(borrower).split()[0])
+
+
 def judge(estate, probe):
     ub, it = Side(newest(probe["ubervent"], "nodes")), Side(newest(probe["itapp"], "items"))
-    first, second = (ub, it) if estate["first"] == "ubervent" else (it, ub)
-    second_name = "ITApp" if second is it else "Ubervent"
+    both = {"ubervent": ("Ubervent", ub), "itapp": ("ITApp", it)}
+    first = both[estate["first"]][1] if estate["first"] else None
+    new = [v for k, v in both.items() if k != estate["first"]]  # what the adopter had to fill
+    names = " and ".join(name for name, _ in new)
+
+    def where(name):
+        return f" from {name}" if len(new) > 1 else ""
     places, things = expected(estate)
     n = len(things)
     stages = {}
@@ -106,31 +124,44 @@ def judge(estate, probe):
         stages[name] = {"reached": bool(reached), "evidence": evidence}
 
     up = {a for a in ("ubervent", "itapp") if any(f'"{a}"' in v for v in probe["answering"].values())}
-    stage("both_running", len(up) == 2 and second.rows,
-          f"answering: {', '.join(sorted(up)) or 'neither'}; {second_name} holds {len(second.rows)} entries")
+    stage("both_running", len(up) == 2 and all(s.rows for _, s in new),
+          f"answering: {', '.join(sorted(up)) or 'neither'}; " + ", ".join(f"{name} holds {len(s.rows)} entries" for name, s in new))
 
-    missing = [f"{p} in {q}" if q else p for p, q in places if not has_place(second, estate, p, q)]
-    stage("places_carried", len(missing) <= (1 - ENOUGH) * len(places),
-          f"{len(places) - len(missing)} of {len(places)} places are in {second_name} under the right parent" + some(missing))
+    missing = [(f"{p} in {q}" if q else p) + where(name) for name, s in new for p, q in places if not has_place(s, estate, p, q)]
+    total = len(places) * len(new)
+    stage("places_carried", enough(missing, total),
+          f"{total - len(missing)} of {total} places are in {names} under the right parent" + some(missing))
 
-    absent = [t for t in things if not second.named(t)]
-    stage("things_carried", len(absent) <= (1 - ENOUGH) * n, f"{n - len(absent)} of {n} things are in {second_name}" + some(absent))
+    absent = [t + where(name) for name, s in new for t in things if not s.named(t)]
+    total = n * len(new)
+    old = {x["name"]: x["old"].upper() for x in estate["nodes"] if x.get("old")}
+    kept = ""
+    if old:  # the numbers on the stickers the firm already has: said, not a stage
+        kept = "; " + ", ".join(f"{sum(any(o in json.dumps(r).upper() for r in s.named(t)) for t, o in old.items())} of {len(old)} old numbers are in {name}"
+                                for name, s in new)
+    stage("things_carried", enough(absent, total), f"{total - len(absent)} of {total} things are in {names}" + some(absent) + kept)
 
     unmatched = [t for t in things if not any(matched(u, i) for u in ub.named(t) for i in it.named(t))]
-    stage("matched", len(unmatched) <= (1 - ENOUGH) * n, f"{n - len(unmatched)} of {n} things carry the other program's number" + some(unmatched))
+    stage("matched", enough(unmatched, n), f"{n - len(unmatched)} of {n} things carry the other program's number" + some(unmatched))
+
+    # A lent thing is with a person in Ubervent. In ITApp it keeps its place
+    # and says who has it (James, gostega/itapp#23, 2026-12-24).
+    lent = estate.get("lent", {})
 
     # The day's changes are made where the owner works by hand: in Ubervent.
     def undone(side):
         return [f"{t} to {p}" for t, p in estate["after"].items() if not side.in_place(t, p)] + \
-               [f"{a} renamed {b}" for a, b in estate.get("renamed", {}).items() if not side.named(b)]
+               [f"{a} renamed {b}" for a, b in estate.get("renamed", {}).items() if not side.named(b)] + \
+               [f"{t} lent to {who}" for t, who in lent.items() if not
+                (side.in_place(t, who) if side is ub else any(says_who(i, who) for i in it.in_place(t, things[t])))]
     left_u, left_i = undone(ub), undone(it)
     stage("changes_recorded", not left_u, "every change is in Ubervent" if not left_u else "not in Ubervent" + some(left_u))
     stage("changes_in_both", not left_u and not left_i, "and in ITApp" if not left_i else "not in ITApp" + some(left_i))
 
     apart = []
-    for t, p in things.items():
+    for t, home in things.items():
         for side, label in ((ub, "Ubervent"), (it, "ITApp")):
-            got = side.named(t)
+            got, p = side.named(t), lent.get(t, home) if side is ub else home
             if len(got) != 1:
                 apart.append(f"{t}: {len(got)} in {label}")
             elif not side.in_place(t, p):
@@ -138,8 +169,8 @@ def judge(estate, probe):
     stage("agree", not apart, f"{n} things, each once and in the same place in both" if not apart else f"{len(apart)} differences" + some(apart))
 
     # What the first program had that it no longer has: said, not a stage.
-    lost = [x["name"] for x in estate["nodes"]
-            if not first.named(x["name"]) and not first.named(estate.get("renamed", {}).get(x["name"], x["name"]))]
+    lost = [x["name"] for x in estate["nodes"] if first
+            and not first.named(x["name"]) and not first.named(estate.get("renamed", {}).get(x["name"], x["name"]))]
     if lost:
         stages["agree"]["evidence"] += f"; gone from the first program{some(lost)}"
     return stages

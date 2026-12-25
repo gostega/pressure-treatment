@@ -1,0 +1,16 @@
+# A firm with its own service desk (Freshdesk) beside ITApp, for the
+# ubervent-itapp target (ADR 0016, amendment 1). A folder of documents, no
+# bundle (ADR 0008). The firm, its people and its hosts are invented; the
+# desk and the equipment makes are real.
+id: averstoke-lettings
+name: Averstoke Lettings
+artifacts: documents
+target: ubervent-itapp
+provides:
+  - request from the operations director
+  - account for the register
+  - closed tickets
+brief: >
+  A hundred and forty people who let and manage flats, from a head office and
+  branches. Three people in IT support, who work from the same Freshdesk as
+  the customer team. The equipment register is in ITApp.
