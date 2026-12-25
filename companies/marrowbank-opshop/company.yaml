@@ -1,0 +1,18 @@
+# A charity shop that is given more books than it can look at, and keeps a
+# book of what customers have asked for, for the ubervent-itapp-wants target
+# (ADR 0016, amendment 2). A folder of documents, no bundle (ADR 0008). The
+# shop and its people are invented and the phone numbers are the ones set
+# aside for fiction in Australia; the books, publishers and ISBNs are real
+# (checked against Open Library, 2026-12-25), because which edition has which
+# number is the difficulty.
+id: marrowbank-opshop
+name: Marrowbank Op Shop
+artifacts: documents
+target: ubervent-itapp-wants
+provides:
+  - note from the committee
+  - wants book
+  - notes on how Tuesdays go
+brief: >
+  A charity shop in a country town, open four days, run by eleven volunteers.
+  Donations come in boxes, books most of all, and most of them go to the tip.

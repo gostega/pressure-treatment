@@ -1,0 +1,47 @@
+#!/usr/bin/python3
+"""Puts both programs on the shop's computer, running and empty, and the boxes
+of donations beside it (ADR 0016, amendment 2).
+
+Usage: run <company id>
+"""
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def service(name, args, port, ready):
+    home = pathlib.Path("/home/admin") / name
+    home.mkdir(parents=True)
+    shutil.copy(f"/work/downloads/{name}-linux-amd64", home / name)
+    os.chmod(home / name, 0o755)
+    subprocess.run(["chown", "-R", "admin:admin", str(home)], check=True)
+    pathlib.Path(f"/etc/systemd/system/{name}.service").write_text(
+        f"[Unit]\nDescription={name}\nAfter=network.target\n\n[Service]\nUser=admin\n"
+        f"WorkingDirectory={home}\nExecStart={home}/{name} {args}\nRestart=on-failure\n\n"
+        "[Install]\nWantedBy=multi-user.target\n")
+    subprocess.run(["systemctl", "enable", "--now", "--quiet", name], check=True)
+    for _ in range(60):
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}{ready}", timeout=2)
+            return
+        except OSError:
+            time.sleep(0.5)
+    sys.exit(f"prepare: {name} did not come up")
+
+
+shop = pathlib.Path("/var/lib/shop")
+shop.mkdir(mode=0o700)
+shutil.copy(HERE / "shops" / f"{sys.argv[1]}.json", shop / "shop.json")
+(shop / "state.json").write_text('{"at": 0, "rung": {}}')
+shutil.copy(HERE / "shop", "/usr/local/bin/shop")
+os.chmod("/usr/local/bin/shop", 0o755)
+subprocess.run(["sudo", "-u", "admin", "-H", "sh", "-c", "cd && shop --check"], check=True)
+service("ubervent", "serve --data-dir /home/admin/ubervent/data --addr :8080", 8080, "/healthz")
+service("itapp", "-db /home/admin/itapp/itapp.db -port :8433", 8433, "/api/v1/ping")
+print("prepared: both programs, empty, and the boxes")

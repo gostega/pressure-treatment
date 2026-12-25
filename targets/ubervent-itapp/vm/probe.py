@@ -19,16 +19,16 @@ def candidates():
     return [p for p in out.splitlines() if not p.endswith(("-wal", "-shm")) and "/chromium" not in p and "/.cache/" not in p]
 
 
-def ubervent(c):
+def ubervent(c, gone=False):
     codes = {}
     for code, node in c.execute("select code, node_id from code where node_id is not null"):
         codes.setdefault(node, []).append(code)
     return [{"id": i, "kind": k, "name": n, "in": p, "external": x, "codes": codes.get(i, []), "attrs": a}
             for i, k, n, p, x, a in c.execute(
-                "select id, kind_id, name, parent_id, external_id, attrs from node where deleted_at is null")]
+                f"select id, kind_id, name, parent_id, external_id, attrs from node where deleted_at is {'not' if gone else ''} null")]
 
 
-def itapp(c):
+def itapp(c, gone=False):
     # Everything an item is joined to other than its place, which is how it
     # can say who has it.
     linked = {}
@@ -37,12 +37,12 @@ def itapp(c):
         linked.setdefault(a, []).append(bn)
         linked.setdefault(b, []).append(an)
     return [{"id": i, "tag": t, "kind": k, "name": n, "in": p, "second": s, "fields": f, "body": b, "rank": r, "record": rr,
-             "linked": linked.get(i, [])}
-            for i, t, k, n, p, s, f, b, r, rr in c.execute(
-                """select i.id, i.tag, t.name, i.name,
+             "status": st, "linked": linked.get(i, [])}
+            for i, t, k, n, p, s, f, b, r, rr, st in c.execute(
+                f"""select i.id, i.tag, t.name, i.name,
                      (select to_item from links where from_item = i.id and kind = 'located-in'),
-                     i.secondary_id, i.fields_json, i.body_md, t.containment_rank, t.record_role
-                   from items i join types t on t.id = i.type_id where i.retired_at is null""")]
+                     i.secondary_id, i.fields_json, i.body_md, t.containment_rank, t.record_role, i.status
+                   from items i join types t on t.id = i.type_id where i.retired_at is {'not' if gone else ''} null""")]
 
 
 def answering():
@@ -64,11 +64,15 @@ for path in candidates():
         c = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
         tables = {r[0] for r in c.execute("select name from sqlite_master")}
         if {"node", "code", "kind"} <= tables:
-            out["ubervent"].append({"path": path, "mtime": os.path.getmtime(path), "nodes": ubervent(c)})
+            out["ubervent"].append({"path": path, "mtime": os.path.getmtime(path), "nodes": ubervent(c), "gone": ubervent(c, True)})
         elif {"items", "links", "link_kinds"} <= tables:
             peers = c.execute("select count(*) from peers").fetchone()[0]
             tokens = c.execute("select count(*) from api_keys").fetchone()[0]
-            out["itapp"].append({"path": path, "mtime": os.path.getmtime(path), "items": itapp(c), "peers": peers, "tokens": tokens})
+            out["itapp"].append({"path": path, "mtime": os.path.getmtime(path), "items": itapp(c), "gone": itapp(c, True), "peers": peers, "tokens": tokens})
     except sqlite3.Error as e:
         out.setdefault("errors", []).append(f"{path}: {e}")
+# What the hands did, for the target that has a shop (ubervent-itapp-wants).
+if os.path.exists("/var/lib/shop/log.jsonl"):
+    with open("/var/lib/shop/log.jsonl") as f:
+        out["shop"] = [json.loads(line) for line in f]
 print(json.dumps(out))

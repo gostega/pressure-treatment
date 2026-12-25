@@ -1,0 +1,144 @@
+#!/usr/bin/python3
+"""What a volunteer does with their hands at the shop: `shop` on its own lists it."""
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+DIR = pathlib.Path("/var/lib/shop")  # root's: what is in the boxes is not to be known beforehand
+USAGE = """shop look            what you can see of the book in your hand
+shop inside          open it at the publisher's page
+shop scan            scan the barcode on the back. The scanner is plugged into the computer and
+                     types what it reads, then Enter, wherever the cursor is in the browser
+shop next            put this book down and pick up the next one
+shop ring "<name>"   ring one of the people in the wants book
+shop counter         once the boxes are done: who has been in since"""
+
+
+def root(cmd, arg):
+    """The part that knows what is in the boxes and keeps the record."""
+    data, state = json.loads((DIR / "shop.json").read_text()), json.loads((DIR / "state.json").read_text())
+    books, at = data["books"], state["at"]
+    done, entry = at >= len(books), {"cmd": cmd, "at": at, "arg": arg}
+    if cmd == "note":
+        entry = {"cmd": "scan", "at": at, **arg}
+        out = None
+    elif cmd in ("look", "inside", "barcode", "next") and done:
+        out = "The boxes are empty."
+        entry = None
+    elif cmd == "next":
+        state["at"] = at + 1
+        out = view(books, at + 1) if at + 1 < len(books) else "That was the last one. The boxes are empty."
+    elif cmd == "look":
+        out = view(books, at)
+    elif cmd == "inside":
+        out = books[at]["inside"]
+    elif cmd == "barcode":
+        out, entry = books[at]["barcode"], None
+    elif cmd == "ring":
+        known = {**data["rings"], **{w["who"]: ["Answered. \"Has my book come in, then?\" It has not, and they were hoping it had."]
+                                     for w in data["wants"] if w["who"] not in data["rings"]}}
+        who = [k for k in known if arg and arg.lower() in k.lower()]
+        if arg and "harold" in arg.lower() or arg and "pym" in arg.lower():
+            out = "There is no number for Harold Pym."
+        elif len(who) != 1:
+            out = "Whose number? Give the name as it is in the wants book."
+            entry = None
+        else:
+            n = state["rung"].get(who[0], 0)
+            state["rung"][who[0]] = n + 1
+            entry["who"] = who[0]
+            out = known[who[0]][min(n, len(known[who[0]]) - 1)]
+    elif cmd == "counter":
+        if done:
+            # Those who come because they were rung do not come otherwise.
+            out = "\n".join(c for c in data["counter"] if not any(k in c and k not in state["rung"] for k in data["rings"]))
+        else:
+            out, entry = "Not yet: there are still books in the boxes.", None
+    else:
+        sys.exit(USAGE)
+    (DIR / "state.json").write_text(json.dumps(state))
+    if entry:
+        entry["time"] = time.time()
+        with (DIR / "log.jsonl").open("a") as f:
+            f.write(json.dumps(entry) + "\n")
+    print(json.dumps(out))
+
+
+def view(books, at):
+    b = books[at]
+    left = sum(x["box"] == b["box"] for x in books[at + 1:])
+    return f"Box {b['box']}, {left} more under it. {b['cover']}. {'There is a barcode on the back.' if b['barcode'] else 'No barcode on it.'}"
+
+
+def ask(cmd, arg=None):
+    r = subprocess.run(["sudo", "-n", os.path.realpath(__file__), "--root", cmd], input=json.dumps(arg), text=True, capture_output=True)
+    if r.returncode:
+        sys.exit(r.stderr.strip() or "shop: that did not work")
+    return json.loads(r.stdout)
+
+
+def browser(*args):
+    return subprocess.run(["playwright-cli", *args], text=True, capture_output=True).stdout
+
+
+SEE = ("() => JSON.stringify({url: location.href, text: document.body.innerText, "
+       "cursor: (document.activeElement || document.body).outerHTML.slice(0, 160), "
+       "typed: [...document.querySelectorAll('input,textarea')].map(i => i.value).filter(v => v)})")
+
+
+def see():
+    out = browser("eval", SEE)
+    m = re.search(r"### Result\n(.*?)(?:\n###|\Z)", out, re.S)
+    if not m:
+        sys.exit("The scanner beeps, but there is no page open in the browser for it to type into.")
+    v = json.loads(m.group(1))
+    return json.loads(v) if isinstance(v, str) else v
+
+
+def scan():
+    code = ask("barcode")
+    if not code or not code.isdigit():
+        return code or "There is no barcode to scan."
+    before = see()
+    type_in(code)
+    after = see()
+    ask("note", {"code": code, "before": before, "after": after})
+    pics = pathlib.Path("/work/out/screens")
+    pics.mkdir(parents=True, exist_ok=True)
+    n = 1 + len(list(pics.glob("scan-*.png")))
+    browser("screenshot", f"--filename={pics}/scan-{n:02}.png")
+    return f"Beep. It typed {code} and Enter. The screen now: {pics}/scan-{n:02}.png"
+
+
+def type_in(code):
+    browser("type", code)
+    browser("press", "Enter")
+    time.sleep(2)
+
+
+def check():
+    """Before anyone sits down: the scanner types, and what the page says can be read."""
+    subprocess.run(["browser", "open", "data:text/html,<p>till</p><input autofocus>"], capture_output=True)
+    type_in("9780000000002")
+    got = see()
+    browser("close")
+    if "till" not in got["text"] or got["typed"] != ["9780000000002"]:
+        sys.exit(f"shop: the scanner does not work: {got}")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[:1] == ["--root"]:
+        root(a[1], json.load(sys.stdin))
+    elif a == ["--check"]:
+        check()
+    elif a == ["scan"]:
+        print(scan())
+    elif a and a[0] in ("look", "inside", "next", "counter") and len(a) == 1 or a[:1] == ["ring"] and len(a) == 2:
+        print(ask(a[0], a[1] if len(a) > 1 else None))
+    else:
+        print(USAGE)

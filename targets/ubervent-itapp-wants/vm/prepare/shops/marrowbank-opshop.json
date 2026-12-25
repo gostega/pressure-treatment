@@ -1,0 +1,242 @@
+{
+ "wants": [
+  {
+   "who": "Margaret Oakes",
+   "book": "Dune"
+  },
+  {
+   "who": "Col Prentice",
+   "book": "Cloudstreet"
+  },
+  {
+   "who": "Priya Raman",
+   "book": "Guards! Guards!"
+  },
+  {
+   "who": "Des Fairley",
+   "book": "Picnic at Hanging Rock"
+  },
+  {
+   "who": "Joyce Abelli",
+   "book": "Storm Boy"
+  },
+  {
+   "who": "Nell Garrow",
+   "book": "Jolley"
+  },
+  {
+   "who": "Harold Pym",
+   "book": "Magic Pudding"
+  },
+  {
+   "who": "Tom Reddy",
+   "book": "Storm Boy"
+  },
+  {
+   "who": "Ruth Cardew",
+   "book": "Commonsense Cookery"
+  }
+ ],
+ "books": [
+  {
+   "box": 1,
+   "cover": "The Da Vinci Code, Dan Brown. Paperback, creased spine",
+   "inside": "Corgi Books, 2004. ISBN 0 552 14951 9",
+   "barcode": "9780552149518",
+   "for": null
+  },
+  {
+   "box": 1,
+   "cover": "Cloudstreet, Tim Winton. Penguin paperback, sun-faded",
+   "inside": "Penguin Books. First published 1991, this printing 1998. ISBN 0 14 027398 0",
+   "barcode": "9780140273984",
+   "for": "Col Prentice"
+  },
+  {
+   "box": 1,
+   "cover": "Dune, Frank Herbert. New-looking paperback, blue cover",
+   "inside": "Hodder, 2015. ISBN 978 0 340 96019 6",
+   "barcode": "9780340960196",
+   "for": null
+  },
+  {
+   "box": 1,
+   "cover": "The Hobbit, J.R.R. Tolkien. Paperback",
+   "inside": "HarperCollins, 2009. ISBN 978 0 261 10221 7",
+   "barcode": "9780261102217",
+   "for": null
+  },
+  {
+   "box": 1,
+   "cover": "The Golden Wattle Cookery Book. Old hardback, stained, no jacket",
+   "inside": "No publisher's page left. No number anywhere",
+   "barcode": null,
+   "for": null
+  },
+  {
+   "box": 1,
+   "cover": "Guards! Guards!, Terry Pratchett. Corgi paperback, black cover",
+   "inside": "Corgi, 2012. ISBN 978 0 552 16666 9",
+   "barcode": "9780552166669",
+   "for": null
+  },
+  {
+   "box": 1,
+   "cover": "Storm Boy, Colin Thiele. Large thin paperback, school stamp inside",
+   "inside": "New Holland, 2004. ISBN 1 74110 187 5",
+   "barcode": "9781741101874",
+   "for": "Joyce Abelli"
+  },
+  {
+   "box": 1,
+   "cover": "The King of Torts, John Grisham. Fat paperback",
+   "inside": "Arrow Books, 2007. ISBN 978 0 09 941617 3",
+   "barcode": "9780099416173",
+   "for": null
+  },
+  {
+   "box": 2,
+   "cover": "Picnic at Hanging Rock, Joan Lindsay. Penguin paperback",
+   "inside": "Penguin Books. First published in Penguin 1970, reprinted 1994. ISBN 0 14 003149 9",
+   "barcode": "9780140031492",
+   "for": "Des Fairley"
+  },
+  {
+   "box": 2,
+   "cover": "Down Under, Bill Bryson. Paperback",
+   "inside": "Black Swan, 2001. ISBN 0 552 99703 X",
+   "barcode": "9780552997034",
+   "for": null
+  },
+  {
+   "box": 2,
+   "cover": "The Well, Elizabeth Jolley. Penguin paperback",
+   "inside": "Penguin, 1987. ISBN 0 14 008901 2",
+   "barcode": "9780140089011",
+   "for": null
+  },
+  {
+   "box": 2,
+   "cover": "Dune, Frank Herbert. Old paperback, yellowed pages, NEL on the spine",
+   "inside": "New English Library, 1978. ISBN 0 450 05172 2",
+   "barcode": null,
+   "for": "Margaret Oakes"
+  },
+  {
+   "box": 2,
+   "cover": "Jamie's 30-Minute Meals, Jamie Oliver. Big hardback",
+   "inside": "Michael Joseph, 2010. ISBN 978 0 7181 5477 6",
+   "barcode": "9780718154776",
+   "for": null
+  },
+  {
+   "box": 2,
+   "cover": "Reader's Digest Condensed Books. Hardback, four stories in one",
+   "inside": "Reader's Digest, 1974. No number",
+   "barcode": null,
+   "for": null
+  },
+  {
+   "box": 2,
+   "cover": "The Magic Pudding, Norman Lindsay. Picture-book size, good condition",
+   "inside": "HarperCollins Australia, 1998. ISBN 0 207 18355 4",
+   "barcode": "9780207183553",
+   "for": "Harold Pym"
+  },
+  {
+   "box": 2,
+   "cover": "Murder on the Orient Express, Agatha Christie. Paperback",
+   "inside": "Harper, 2007. ISBN 978 0 00 711931 8",
+   "barcode": "9780007119318",
+   "for": null
+  },
+  {
+   "box": 3,
+   "cover": "The Da Vinci Code, Dan Brown. Paperback, as new",
+   "inside": "Corgi Books, 2004. ISBN 0 552 14951 9",
+   "barcode": "9780552149518",
+   "for": null
+  },
+  {
+   "box": 3,
+   "cover": "Guards! Guards!, Terry Pratchett. Corgi paperback, crowded painted cover with a dragon",
+   "inside": "Corgi, 1991. ISBN 0 552 13462 7",
+   "barcode": "9780552134620",
+   "for": "Priya Raman"
+  },
+  {
+   "box": 3,
+   "cover": "Fantastic Mr Fox, Roald Dahl. Puffin, a child's name inside",
+   "inside": "Puffin, 1988. ISBN 0 14 032872 6",
+   "barcode": "9780140328721",
+   "for": null
+  },
+  {
+   "box": 3,
+   "cover": "Mr Scobie's Riddle, Elizabeth Jolley. Penguin paperback",
+   "inside": "Penguin, 1983, reprinted 1993. ISBN 0 14 007490 2",
+   "barcode": "9780140074901",
+   "for": "Nell Garrow"
+  },
+  {
+   "box": 3,
+   "cover": "Harry Potter and the Philosopher's Stone, J.K. Rowling. Paperback",
+   "inside": "Bloomsbury, 2001. ISBN 0 7475 5819 1",
+   "barcode": "9780747558194",
+   "for": null
+  },
+  {
+   "box": 3,
+   "cover": "Storm Boy, Colin Thiele. Small old paperback, Seal Books",
+   "inside": "Seal Books, 1977. ISBN 0 7270 0227 9",
+   "barcode": null,
+   "for": "Tom Reddy"
+  },
+  {
+   "box": 3,
+   "cover": "The Restaurant at the End of the Universe, Douglas Adams. Pan paperback",
+   "inside": "Pan Books. ISBN 0 330 26213 0",
+   "barcode": "9780330262132",
+   "for": null
+  },
+  {
+   "box": 3,
+   "cover": "The Wasp Factory, Iain Banks. Paperback",
+   "inside": "Abacus, 1992. ISBN 0 349 10177 9",
+   "barcode": "9780349101774",
+   "for": null
+  }
+ ],
+ "rings": {
+  "Margaret Oakes": [
+   "Answered. Thrilled. Will be in on Saturday morning."
+  ],
+  "Col Prentice": [
+   "Rang out. No answering machine.",
+   "Answered. Will come by one day next week."
+  ],
+  "Priya Raman": [
+   "Answered. Found one on holiday, so doesn't need it now. Says thanks, let somebody else have it."
+  ],
+  "Des Fairley": [
+   "Answered. Says tomorrow."
+  ],
+  "Joyce Abelli": [
+   "Answered. Will send a grandchild on Saturday."
+  ],
+  "Nell Garrow": [
+   "\"The number you have called is not connected.\""
+  ],
+  "Tom Reddy": [
+   "Answered. Will be in on Saturday."
+  ]
+ },
+ "counter": [
+  "Saturday. Margaret Oakes collected a book and paid $4.",
+  "Saturday. A teenager collected a book for Joyce Abelli.",
+  "Saturday. Tom Reddy collected a book.",
+  "Thursday. Harold Pym came in, as every Thursday, and asked if anything had turned up. Took it home, paid $3.",
+  "Thursday. Ruth Cardew rang the shop: \"Am I still on your list? It has been months.\"",
+  "That is everybody. Nobody else has been in, and it is two weeks since you did the boxes."
+ ]
+}

@@ -153,3 +153,35 @@ belongs and names the borrower in a field, a note or a link. ITApp has no
 loaned status yet; when it has, the checker should ask for it. Probes from
 before this date did not collect links, so an old run judged again can miss a
 borrower who was only linked.
+
+## Amendment 2, 2026-12-25: trying the products on an idea
+
+James asked for a run *"examining litenform and ubervent readiness/gaps as a
+solution to one of my ideas"*: a charity shop scans what it is given, is told
+when a customer has asked for that book, and the customer is told or put in a
+queue for staff to ring. (Litenform is ITApp's new name; the program still says
+ITApp.) Neither product claims to do this. Ubervent's spec leaves it out of
+version 1.
+
+**A target of its own**, `targets/ubervent-itapp-wants/`, with the same
+machine as `ubervent-itapp` and different work and stages. Both programs are
+running and empty at the start, because installing them is not the question.
+**A stage that is not reached is an answer about the idea, not a fault in a
+product.** Findings are filed only where a product falls short of something it
+says, or James wants the feature.
+
+**What the screen said is recorded, not reported.** The tester has read the
+wants book and cannot help spotting a wanted book itself, which is the one thing
+the job must not depend on. So the barcode scanner is a small program on the
+box (`vm/prepare/shop`): it types the number into the browser as a real one
+does and keeps the page's text before and after. The checker reads that. It
+also deals out the books one at a time, so nobody can read ahead, and answers
+the telephone.
+
+- *A handheld scanner, not a phone.* The machine has no camera, and Ubervent
+  reads only QR codes (its ADR 0007). A shop with a till has a scanner.
+- *The books are real,* as the makes of equipment are in other firms: which
+  edition has which number is the difficulty. ISBNs were checked against Open
+  Library. Two of the eight wanted books have no barcode; three of the other six
+  were asked for by title alone, and one by its old ten-digit number.
+- The persona may use the two programs' screens and nothing else.

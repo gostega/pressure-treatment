@@ -93,6 +93,11 @@ keep their own service desk (amendment 1):
 in AssetTiger and which starts with neither program,
 `averstoke-lettings` with Freshdesk (`freshdesk-lead-week`) and
 `brackenmoor-freight` with Jira (`jira-service-manager-week`).
+A second scenario, `targets/ubervent-itapp-wants/` (amendment 2), tries both on
+an idea neither claims to serve: a charity shop scanning donated books against
+its customers' wants. A stage not reached there is an answer, not a fault.
+Company `marrowbank-opshop`, persona `op-shop-coordinator-week`; staged with
+`TARGET=ubervent-itapp-wants REPO=../itapp`.
 
 ## Read in this order
 
