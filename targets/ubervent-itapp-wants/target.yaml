@@ -1,0 +1,65 @@
+# The same two products as targets/ubervent-itapp, asked to do a job neither
+# claims (ADR 0016, amendment 2): scan what is donated, say when a customer
+# has asked for it, hold it, and get the customer told. It measures how far
+# they are from an idea, so a stage that is not reached is an answer and not a
+# fault. What a scan put on the screen is kept by the scanner (vm/prepare/shop),
+# because a model that has read the wants book cannot help remembering it.
+id: ubervent-itapp-wants
+name: ITApp
+checkout: itapp
+
+source:
+  dir: .
+  ext: .go
+keep: [README.md, CHANGELOG.md, spec.md, docs/install.md, docs/connect-a-scanner.md, docs/packs.md, docs/design.md, docs/adr]
+build:
+  run: [make, build]
+  binary: itapp
+  as: itapp-linux-amd64
+also:
+  - id: ubervent
+    name: Ubervent
+    keep: [README.md, CHANGELOG.md, spec.md, docs/design.md, docs/adr]
+    build:
+      run: [make, build]
+      binary: ubervent
+      as: ubervent-linux-amd64
+    issues_to: TwinVigil/ubervent
+
+prompt:
+  network: "you are on the shop's computer, with the internet beyond it"
+  outside: "your home directory and the two programs already running on this computer"
+  outside_roots: ["/"]
+  work: >-
+    Do the job in the two programs' screens; that is the work, not files in
+    this folder. Leave both running. Keep `{out}/tally.md` as well: one line for
+    each book you picked up, with what the screen said when you scanned it, what
+    you did with it, and whether the screen told you or you remembered. Say in
+    each problem you write up which of the two it belongs to, or that neither
+    does it. Keep a screenshot in `{out}/screens/` of anything that confused
+    you.
+  stop: >-
+    the three boxes are done, the customers have been dealt with as far as the
+    programs allow, and you can say what they would not do
+
+stage_table: "this list: 0 both_running (both programs are up and at least one has something in it), 1 wants_written (everybody still in the wants book is in a program, with their book), 2 boxes_done (every book has been picked up), 3 screen_said (the screen said so each time a wanted book was scanned, and not for the others), 4 held (each wanted book that came is recorded as here, held or gone to its customer), 5 told (everybody whose book came and who has a number was rung, and nobody else)"
+
+stages:
+  - {name: both_running, instance: true}
+  - {name: wants_written, instance: true}
+  - {name: boxes_done, instance: true}
+  - {name: screen_said, instance: true}
+  - {name: held, instance: true}
+  - {name: told, instance: true}
+
+vm:
+  dir: vm
+  prepare: prepare
+  probe: probe.py
+
+instance:
+  check: [python3, -I, "{target}/stages.py", "{workspace}", "{found}"]
+
+issues:
+  repo: gostega/itapp
+  label: fieldtest

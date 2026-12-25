@@ -80,20 +80,20 @@ func TestRenderRootSource(t *testing.T) {
 // their own commit and program, and nothing speaks of source that is not
 // there.
 func TestRenderDocsOnly(t *testing.T) {
-	tg, err := target.Load("../targets/ubervent-itapp/target.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
 	for who, where := range map[string]string{
 		"home-keeper-weekend": "pellbrook-house", "it-admin-week": "thornquay-instruments",
 		"spiceworks-admin-week": "hollinwick-joinery", "freshdesk-lead-week": "averstoke-lettings",
-		"jira-service-manager-week": "brackenmoor-freight",
+		"jira-service-manager-week": "brackenmoor-freight", "op-shop-coordinator-week": "marrowbank-opshop",
 	} {
 		p, err := persona.Load("../personas/" + who + ".yaml")
 		if err != nil {
 			t.Fatal(err)
 		}
 		c, err := company.Load("../companies/" + where + "/company.yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		tg, err := target.Load("../targets/" + c.Target + "/target.yaml")
 		if err != nil {
 			t.Fatal(err)
 		}
