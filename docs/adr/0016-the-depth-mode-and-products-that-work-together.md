@@ -182,6 +182,7 @@ the telephone.
   reads only QR codes (its ADR 0007). A shop with a till has a scanner.
 - *The books are real,* as the makes of equipment are in other firms: which
   edition has which number is the difficulty. ISBNs were checked against Open
-  Library. Two of the eight wanted books have no barcode; three of the other six
-  were asked for by title alone, and one by its old ten-digit number.
+  Library. Two of the eight wanted books have no barcode; of the other six,
+  three were asked for by title or author alone and two by an old ten-digit
+  number.
 - The persona may use the two programs' screens and nothing else.
