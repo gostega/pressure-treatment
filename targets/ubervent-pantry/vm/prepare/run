@@ -1,0 +1,119 @@
+#!/usr/bin/python3
+"""Puts Ubervent on the computer, running, with the house in it, and gives the
+phone a camera (ADR 0016, amendment 3). The house goes in through the app's
+own API, as its owner's would have.
+
+Usage: run <company id>
+"""
+import datetime
+import json
+import os
+import pathlib
+import secrets
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+HERE = pathlib.Path(__file__).resolve().parent
+BASE = "http://localhost:8080"
+CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+PHONE = {"browser": {
+    "browserName": "chromium",
+    "launchOptions": {"executablePath": "/usr/bin/chromium", "headless": True, "args": [
+        "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
+        "--use-file-for-fake-video-capture=/var/lib/hands/view.y4m"]},
+    "contextOptions": {"viewport": {"width": 390, "height": 844}, "deviceScaleFactor": 2, "isMobile": True,
+                       "hasTouch": True, "permissions": ["camera"]}}}
+
+
+def call(path, body=None):
+    req = urllib.request.Request(BASE + path, headers={"Content-Type": "application/json"},
+                                 data=None if body is None else json.dumps(body).encode())
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read() or b"null")
+    except urllib.error.HTTPError as e:
+        sys.exit(f"prepare: {path} answered {e.code}: {e.read().decode(errors='replace')[:400]}")
+
+
+def ulid(when):
+    n = (int(when.timestamp() * 1000) << 80) | secrets.randbits(80)
+    return "".join(CROCKFORD[(n >> s) & 31] for s in range(125, -5, -5))
+
+
+def service():
+    home = pathlib.Path("/home/admin/ubervent")
+    home.mkdir(parents=True)
+    shutil.copy("/work/downloads/ubervent-linux-amd64", home / "ubervent")
+    os.chmod(home / "ubervent", 0o755)
+    subprocess.run(["chown", "-R", "admin:admin", str(home)], check=True)
+    pathlib.Path("/etc/systemd/system/ubervent.service").write_text(
+        f"[Unit]\nDescription=ubervent\nAfter=network.target\n\n[Service]\nUser=admin\nWorkingDirectory={home}\n"
+        f"ExecStart={home}/ubervent serve --data-dir {home}/data --addr :8080\nRestart=on-failure\n\n"
+        "[Install]\nWantedBy=multi-user.target\n")
+    subprocess.run(["systemctl", "enable", "--now", "--quiet", "ubervent"], check=True)
+    for _ in range(60):
+        try:
+            urllib.request.urlopen(BASE + "/healthz", timeout=2)
+            return
+        except OSError:
+            time.sleep(0.5)
+    sys.exit("prepare: ubervent did not come up")
+
+
+def fill(house):
+    """The house as Fergus put it in, in spring. Answers each label's code."""
+    clock = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=200)
+    ids, events = {}, []
+
+    def event(kind, key, payload):
+        nonlocal clock
+        clock += datetime.timedelta(minutes=7)
+        ids.setdefault(key, ulid(clock))
+        events.append({"id": ulid(clock), "kind": kind, "actor_id": ids["op:" + house["people"][0]], "entity_id": ids[key],
+                       "occurred_at": clock.isoformat(timespec="milliseconds").replace("+00:00", "Z"), "payload": payload})
+
+    for p in house["people"]:
+        ids["op:" + p] = ulid(clock)
+        event("operator-add", "op:" + p, {"after": {"name": p}})
+    nodes = house["places"] + house["things"]
+    labelled = [n["key"] for n in nodes if n.get("label")]
+    codes = dict(zip(labelled, [c["code"] for c in call("/api/codes/batch", {"count": len(labelled)})["codes"]], strict=True))
+    for n in nodes:
+        mode = "place" if n in house["places"] else "counted" if "count" in n else "tracked"
+        after = {"kind_id": n.get("kind", "item"), "name": n["name"], "mode": mode}
+        if n.get("in"):
+            after["parent_id"] = ids[n["in"]]
+        event("create", n["key"], {"after": after})
+        if n["key"] in codes:
+            event("claim", n["key"], {"code": codes[n["key"]]})
+        if "count" in n:
+            event("count", n["key"], {"place_id": ids[n["in"]], "qty": n["count"]})
+    for ev, r in zip(events, call("/api/events", events)["results"], strict=True):
+        if r["status"] != "applied":
+            sys.exit(f"prepare: ubervent refused {ev}: {r}")
+    return codes
+
+
+def hands(codes):
+    lib, home = pathlib.Path("/usr/local/lib/hands"), pathlib.Path("/var/lib/hands")
+    lib.mkdir()
+    home.mkdir()
+    shutil.copy(HERE / "house.json", lib)
+    (lib / "labels.json").write_text(json.dumps(codes))
+    for f in lib.iterdir():
+        f.chmod(0o644)
+    shutil.copy(HERE / "hands", "/usr/local/bin/hands")
+    os.chmod("/usr/local/bin/hands", 0o755)
+    pathlib.Path("/home/admin/.playwright/cli.config.json").write_text(json.dumps(PHONE))
+    subprocess.run(["chown", "-R", "admin:admin", str(home)], check=True)
+    subprocess.run(["sudo", "-u", "admin", "-H", "sh", "-c", f"cd && hands --blank && hands --check {BASE}"], check=True)
+
+
+if __name__ == "__main__":
+    service()
+    hands(fill(json.loads((HERE / "house.json").read_text())))
+    print("prepared: the house, the bags and the phone")

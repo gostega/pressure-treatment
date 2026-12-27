@@ -98,6 +98,11 @@ an idea neither claims to serve: a charity shop scanning donated books against
 its customers' wants. A stage not reached there is an answer, not a fault.
 Company `marrowbank-opshop`, persona `op-shop-coordinator-week`; staged with
 `TARGET=ubervent-itapp-wants REPO=../itapp`.
+A third, `targets/ubervent-pantry/` (amendment 3), is Ubervent alone with a phone
+that has a camera (`vm/prepare/hands`): a household puts its food in by barcode
+and lives with it for a fortnight. Company `dunmarrow-house`, persona
+`household-shopper-fortnight`; staged with `TARGET=ubervent-pantry
+REPO=../ubervent` and no `ALSO`.
 
 ## Read in this order
 

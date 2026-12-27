@@ -1,0 +1,16 @@
+# A household whose rooms and tools are in Ubervent and whose food is not yet,
+# for the ubervent-pantry target (ADR 0016, amendment 3). A folder of
+# documents, no bundle (ADR 0008). The people and the grocery brands are
+# invented, and the grocery barcodes start 950, which no shop's goods do. The
+# book and its ISBN are real.
+id: dunmarrow-house
+name: the Dunmarrow house
+artifacts: documents
+target: ubervent-pantry
+provides:
+  - note on the bench
+  - page of what happens in the fortnight
+  - list of what Fergus bought
+brief: >
+  Three people, one kitchen, a laundry and a garage. The house has been in
+  Ubervent since spring; nobody has ever put the food in properly.
