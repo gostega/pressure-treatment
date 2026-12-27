@@ -47,10 +47,10 @@ def font(size):
     return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size)
 
 
-def draw_barcode(d, code, cx, unit, scuffed):
+def draw_barcode(d, code, cx, unit, quiet, scuffed):
     bits, tall = ean13(code), 200
     x, y = cx - len(bits) * unit // 2, H // 2 - tall // 2
-    d.rectangle((x - 14 * unit, y - 90, x + 109 * unit, y + tall + 50), fill=245)
+    d.rectangle((x - quiet * unit, y - 90, x + (95 + quiet) * unit, y + tall + 50), fill=245)
     for i, b in enumerate(bits):
         if b == "1":
             d.rectangle((x + i * unit, y, x + (i + 1) * unit - 1, y + tall), fill=20)
@@ -71,11 +71,12 @@ def picture(things):
     im = Image.new("L", (W, H), TABLE)
     d = ImageDraw.Draw(im)
     for at, t in enumerate(things):
-        cx, unit, size = (W // 2, 4, 340) if len(things) == 1 else ((520, 860)[at], 2, 250)
+        # Bars two pixels wide are at the edge of what a decoder can tell apart.
+        cx, unit, quiet, size = (W // 2, 4, 14, 340) if len(things) == 1 else ((560, 880)[at], 3, 10, 250)
         if t.get("label"):
             draw_label(im, d, t["code"], cx, size, t["name"])
         else:
-            draw_barcode(d, t["code"], cx, unit, t.get("scuffed"))
+            draw_barcode(d, t["code"], cx, unit, quiet, t.get("scuffed"))
             d.text((cx - 47 * unit, H // 2 - 180), t["look"].split(".")[1].strip()[:28 if len(things) == 1 else 14], font=font(22), fill=20)
     return im.tobytes()
 
