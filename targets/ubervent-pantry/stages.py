@@ -44,7 +44,9 @@ def judge(house, p):
 
     stage("running", p["answering"] and len(live) >= len(house["places"]), f"{'answering' if p['answering'] else 'not answering'}; {len(live)} entries")
 
-    unknown = [what for code, what in NEEDED.items() if code not in on]
+    # Odette's book leaves with her, and its number may go with it.
+    ever = {b["code"] for b in p["barcodes"]}
+    unknown = [what for code, what in NEEDED.items() if code not in (ever if code == BOOK else on)]
     stage("barcodes_known", not unknown, f"{len(NEEDED) - len(unknown)} of {len(NEEDED)} barcodes mean something"
           + (f"; not {', '.join(unknown)}" if unknown else "")
           + f"; carton {'kept' if CARTON in on else 'not kept'}, counter cheese {'kept' if CHEESE in on else 'not kept'}")

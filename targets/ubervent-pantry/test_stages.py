@@ -67,6 +67,12 @@ class Stages(unittest.TestCase):
         p["nodes"].append(node("n10", "Storm Boy", parent="Bookcase", product="boy"))
         self.assertEqual(self.missed(p), ["one_storm_boy"])
 
+    def test_her_book_removed_with_its_number(self):
+        p = good()
+        p["products"].append({"id": "hers", "name": "Storm Boy for Odette", "deleted_at": "2026-12-28", "wanted": "", "wanted_qty": None})
+        next(b for b in p["barcodes"] if b["code"] == s.BOOK)["product_id"] = "hers"
+        self.assertEqual(self.missed(p), [])
+
     def test_house_barcodes_are_barcodes(self):
         for b in HOUSE["bags"]:
             d = [int(c) for c in b["code"]]
