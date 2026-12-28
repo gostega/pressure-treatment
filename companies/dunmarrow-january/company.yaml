@@ -1,0 +1,14 @@
+# The Dunmarrow house again, some months on (ADR 0016, amendment 4): the food is
+# in Ubervent now, one barcode was taught wrongly, and Fergus has the phone. A
+# company of its own because a run is given every document its company has. The
+# people, the brands, the books and their numbers are invented.
+id: dunmarrow-january
+name: the Dunmarrow house in January
+artifacts: documents
+target: ubervent-scanner
+provides:
+  - note from Moira
+  - page of what happens at the weekend
+brief: >
+  Three people, one kitchen, a study that has filled up with tools, and a box of
+  second-hand books. The house and its food are in Ubervent already.

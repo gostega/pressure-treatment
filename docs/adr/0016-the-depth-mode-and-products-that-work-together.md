@@ -221,3 +221,33 @@ the cheese a shop's own. The book and its ISBN are real.
 older tins of no known brand, a carton with a number of its own, two tins of
 one maker and size with different contents, and a second copy of a book that is
 only passing through.
+
+## Amendment 4, 2026-12-28: many things at once, and a bad signal
+
+Ubervent's camera learned to collect, to teach and to pick one label of several.
+The fortnight above asks for none of that. James asked for a second set of jobs.
+
+**A target of its own again**, `targets/ubervent-scanner/`, with its own house,
+documents and checker. The machine, the phone and `hands` are the pantry's, by
+link, so the first household's run can be repeated with one thing changed. What
+is new in `hands` appears only in a house that asks for it, and the pictures and
+words the first household gets are the same byte for byte.
+
+- **Up to eight things in one picture**, all inside the middle of it. A phone's
+  screen shows less than its camera sees, and an app may read only what it shows.
+  The first drawing had its outer columns off the screen.
+- **The signal** is the whole phone's. *None* takes the browser offline. *Slow*
+  delays the app's port by about a second and a half there and back. The prepare
+  step proves that slow is slow and good is not.
+
+**The house starts with a past:** food known by barcode, a list with four things
+on it, and one tin taught as the wrong thing.
+
+**Nobody is told what the camera can do now.** The documents give the jobs and
+say it does more than it did. Whether the way to do six at once is found is part
+of what is being asked.
+
+**The traps:** two cartons whose tins must not be added up in somebody's head,
+things ticked off in the shop and then unpacked by scanning, which can count
+them twice, seven labels in view of which one stays, and second copies of a book
+of which only one has a label.

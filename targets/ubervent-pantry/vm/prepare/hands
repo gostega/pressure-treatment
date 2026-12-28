@@ -26,8 +26,14 @@ hands show "<thing>"         hold it in front of the phone for a few seconds, th
                              The scanner has to be open on the phone first
 hands show "<one>" "<two>"   hold two up together, the first nearer the middle
 
-Things in the bags go by the names `hands bags` gives them. These have one of the
+%sThings in the bags go by the names `hands bags` gives them. These have one of the
 app's own labels stuck on: """
+# Only in a house that asks for them ("hands" in house.json).
+SPREAD = """hands show "<one>" "<two>" "<three>" ...
+                             point the phone at up to %d, laid out side by side
+"""
+SIGNAL = """hands signal good|slow|none  walk to where the phone has a good signal, a slow one or none
+"""
 
 L = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"]
 PARITY = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"]
@@ -47,8 +53,8 @@ def font(size):
     return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size)
 
 
-def draw_barcode(d, code, cx, unit, quiet, scuffed):
-    bits, tall = ean13(code), 200
+def draw_barcode(d, code, cx, unit, quiet, scuffed, tall=200):
+    bits = ean13(code)
     x, y = cx - len(bits) * unit // 2, H // 2 - tall // 2
     d.rectangle((x - quiet * unit, y - 90, x + (95 + quiet) * unit, y + tall + 50), fill=245)
     for i, b in enumerate(bits):
@@ -67,9 +73,30 @@ def draw_label(im, d, code, cx, size, name):
     d.text((cx - size // 2 + 16, H // 2 + size // 2 + 2), f"{name}\n{code}", font=font(20), fill=20)
 
 
+def spread(im, d, things):
+    """Three to eight things in rows, each with room around it. All of it is in
+    the middle of the picture: a phone's screen shows no more than that of what
+    its camera sees, and an app may read only what it shows."""
+    across = 4 if len(things) > 6 else 3 if all(t.get("label") for t in things) else 2
+    rows = -(-len(things) // across)
+    wide, high = 820 // across, 584 // rows
+    for i, t in enumerate(things):
+        tile = Image.new("L", (W, H), TABLE)
+        td = ImageDraw.Draw(tile)
+        if t.get("label"):
+            draw_label(tile, td, t["code"], W // 2, min(wide - 10, high - 76, 220), t["name"])
+        else:
+            draw_barcode(td, t["code"], W // 2, min(3, (wide - 10) // 115), 10, t.get("scuffed"), min(110, high - 150))
+        x, y = W // 2 - 410 + i % across * wide, 68 + i // across * high
+        im.paste(tile.crop((W // 2 - wide // 2 + 4, H // 2 - high // 2 + 15, W // 2 + wide // 2 - 4, H // 2 + high // 2 + 15)), (x + 4, y))
+
+
 def picture(things):
     im = Image.new("L", (W, H), TABLE)
     d = ImageDraw.Draw(im)
+    if len(things) > 2:
+        spread(im, d, things)
+        return im.tobytes()
     for at, t in enumerate(things):
         # Bars two pixels wide are at the edge of what a decoder can tell apart.
         cx, unit, quiet, size = (W // 2, 4, 14, 340) if len(things) == 1 else ((560, 880)[at], 3, 10, 250)
@@ -103,6 +130,25 @@ def browser(*args):
 def evaluate(js):
     m = re.search(r"### Result\n(.*?)(?:\n###|\Z)", browser("eval", js), re.S)
     return json.loads(m.group(1)) if m else None
+
+
+def extras():
+    return json.loads((LIB / "house.json").read_text()).get("hands", {})
+
+
+def signal(how):
+    """The whole phone's: the page, and whatever the app does behind it."""
+    subprocess.run("sudo tc qdisc del dev lo root", shell=True, capture_output=True)
+    if how == "slow":  # a second and a half there and back, for the app's port and nothing else
+        for c in ("qdisc add dev lo root handle 1: prio bands 4 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+                  "qdisc add dev lo parent 1:4 handle 40: netem delay 750ms 150ms limit 10000",
+                  "filter add dev lo parent 1: protocol ip u32 match ip sport 8080 0xffff flowid 1:4",
+                  "filter add dev lo parent 1: protocol ip u32 match ip dport 8080 0xffff flowid 1:4",
+                  "filter add dev lo parent 1: protocol ipv6 u32 match ip6 sport 8080 0xffff flowid 1:4",
+                  "filter add dev lo parent 1: protocol ipv6 u32 match ip6 dport 8080 0xffff flowid 1:4"):
+            subprocess.run(["sudo", "tc", *c.split()], check=True)
+    browser("network-state-set", "offline" if how == "none" else "online")
+    return {"good": "The signal is good.", "slow": "One bar. Everything takes a while.", "none": "No signal here at all."}[how]
 
 
 def things():
@@ -155,8 +201,8 @@ LIGHT = """async () => { const v = document.createElement('video'); v.muted = tr
 def check(address):
     """Before anyone sits down: the phone sees a thing held up, and its going."""
     subprocess.run(["browser", "open", address], capture_output=True)
-    known, seen = things(), [evaluate(LIGHT)]
-    for y in (picture([known["chickpeas"]]), table()):
+    seen = [evaluate(LIGHT)]
+    for y in (picture([next(t for t in things().values() if "n" in t)]), table()):
         put(y)
         time.sleep(1.5)
         seen.append(evaluate("() => window.lightAt()"))
@@ -171,14 +217,17 @@ def main(a):
     elif a[:1] == ["--check"]:
         check(a[1])
     elif a == ["bags"]:
-        print("\n".join(f"{b['n']} x {b['key']}" for b in things().values() if "n" in b))
+        print("\n".join(f"{b['n']} x {b['key']}" + (f" ({b['at']})" if "at" in b else "") for b in things().values() if "n" in b))
     elif a[:1] == ["look"] and len(a) == 2:
         print(find(things(), a[1])["look"])
-    elif a[:1] == ["show"] and len(a) in (2, 3):
+    elif a[:1] == ["show"] and 2 <= len(a) <= 1 + extras().get("up_to", 2):
         known = things()
         print(show([find(known, n) for n in a[1:]]))
+    elif a[:1] == ["signal"] and a[1:] in (["good"], ["slow"], ["none"]) and extras().get("signal"):
+        print(signal(a[1]))
     else:
-        print(USAGE + ", ".join(t["key"] for t in things().values() if t.get("label")))
+        more = (SPREAD % extras()["up_to"] if "up_to" in extras() else "") + (SIGNAL if extras().get("signal") else "")
+        print(USAGE % (more + "\n" if more else "") + ", ".join(t["key"] for t in things().values() if t.get("label")))
 
 
 if __name__ == "__main__":

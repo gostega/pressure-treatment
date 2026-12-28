@@ -477,7 +477,7 @@ func (b *box) prepare(dir, company string) error {
 		return nil
 	}
 	fmt.Fprintf(b.log, "pt: prepare %s for %s\n", dir, company)
-	tar := exec.Command("tar", "-C", filepath.Join(b.vmDir, dir), "--exclude=__pycache__", "-cf", "-", ".")
+	tar := exec.Command("tar", "-C", filepath.Join(b.vmDir, dir), "--exclude=__pycache__", "--dereference", "-cf", "-", ".")
 	pr, err := tar.StdoutPipe()
 	if err != nil {
 		return err
