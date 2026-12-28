@@ -201,8 +201,8 @@ LIGHT = """async () => { const v = document.createElement('video'); v.muted = tr
 def check(address):
     """Before anyone sits down: the phone sees a thing held up, and its going."""
     subprocess.run(["browser", "open", address], capture_output=True)
-    known, seen = things(), [evaluate(LIGHT)]
-    for y in (picture([known["chickpeas"]]), table()):
+    seen = [evaluate(LIGHT)]
+    for y in (picture([next(t for t in things().values() if "n" in t)]), table()):
         put(y)
         time.sleep(1.5)
         seen.append(evaluate("() => window.lightAt()"))
