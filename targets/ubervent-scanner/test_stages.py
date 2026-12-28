@@ -44,6 +44,11 @@ class Stages(unittest.TestCase):
     def test_untouched(self):
         self.assertEqual(len(self.missed({k: [] for k in good()} | {"answering": False})), 8)
 
+    def test_a_book_nobody_scanned_is_nowhere(self):
+        p = good()
+        p["barcodes"] = [b for b in p["barcodes"] if b["code"] != "9780000003232"]
+        self.assertEqual(s.judge(HOUSE, p)["books_shelved"], {"reached": False, "evidence": "Sheds: none"})
+
     def test_oil_never_taken_off(self):
         p = good()
         next(x for x in p["products"] if x["id"] == "olive oil")["wanted"] = "wanted"

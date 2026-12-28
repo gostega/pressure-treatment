@@ -38,7 +38,7 @@ def judge(house, p):
         """How many there are of a product in each place."""
         out = {}
         for n in live:
-            if n["product_id"] == product:
+            if product and n["product_id"] == product:
                 for place, q in (n["stock"] if n["mode"] == "counted" else {n["parent_id"]: 1}).items():
                     if q:
                         out[name.get(place, "nowhere")] = out.get(name.get(place, "nowhere"), 0) + q
