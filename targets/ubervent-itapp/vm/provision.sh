@@ -11,7 +11,7 @@ apt-get update -qq
 apt-get install -y -qq --no-install-recommends \
     curl ca-certificates python3 sudo less nano jq unzip file sqlite3 \
     netcat-openbsd iproute2 procps chromium fonts-dejavu fonts-noto-color-emoji \
-    nodejs npm >/dev/null
+    nodejs npm qrencode python3-pil >/dev/null
 npm install -g --silent "@anthropic-ai/claude-code@${PT_CLAUDE_CODE_VERSION}" "@playwright/cli@0.1.27" >/dev/null
 
 mkdir -p /etc/dhcp/dhclient-enter-hooks.d

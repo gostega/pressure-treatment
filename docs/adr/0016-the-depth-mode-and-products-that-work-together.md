@@ -186,3 +186,38 @@ the telephone.
   three were asked for by title or author alone and two by an old ten-digit
   number.
 - The persona may use the two programs' screens and nothing else.
+
+## Amendment 3, 2026-12-28: a phone with a camera, and a kitchen
+
+James asked for Ubervent's barcode work to be pressure treated while he slept.
+It is about a phone held over a tin, and no machine here had a camera.
+
+**A target of its own**, `targets/ubervent-pantry/`: Ubervent alone, with a
+house in it and no food, and a fortnight of an ordinary kitchen. It is on the
+same machine as the other two, and it is one product, so the parts of this
+record about the join do not apply.
+
+**The camera is a file the browser plays.** Chromium can take its camera's
+picture from a video file, which it reads over and over. `vm/prepare/hands`
+draws the thing being held up into that file while it plays, and takes it away
+after a few seconds. Nothing is stubbed in the product: its own scanner finds
+the bars in a moving picture. `hands` keeps the page's text before and while
+the thing was held, and a screenshot. The prepare step proves that the picture
+arrives before anybody sits down.
+
+- *Not evidence of a real phone:* no focus, glare, curve or shaking hand. A
+  scuffed barcode is drawn with a third of its bars gone, so it cannot be read
+  at any angle.
+- *Put down by itself.* A model thinks for longer than anybody holds a tin, and
+  a scanner that reads the same tin again meanwhile would be this target's
+  fault and not the product's.
+
+**The checker counts by barcode**, because the tester chooses the names. The
+groceries and their brands are invented, with numbers starting 950, which no
+shop's goods have. The jar of peanut butter has an American form of number and
+the cheese a shop's own. The book and its ISBN are real.
+
+**The traps are ordinary ones:** two brands and sizes of one thing beside nine
+older tins of no known brand, a carton with a number of its own, two tins of
+one maker and size with different contents, and a second copy of a book that is
+only passing through.

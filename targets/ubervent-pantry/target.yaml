@@ -1,0 +1,54 @@
+# Ubervent as the thing that knows what food there is (ADR 0016, amendment 3):
+# maker's barcodes, brands of one thing, using it up, and what to buy. One
+# product, a phone with a camera (vm/prepare/hands), and a fortnight of an
+# ordinary kitchen. Its house is already in it; its food is not.
+id: ubervent-pantry
+name: Ubervent
+checkout: ubervent
+
+source:
+  dir: .
+  ext: .go
+keep: [README.md, CHANGELOG.md, spec.md, docs/design.md, docs/adr]
+build:
+  run: [make, build]
+  binary: ubervent
+  as: ubervent-linux-amd64
+
+prompt:
+  network: "you are at home, with the internet beyond"
+  outside: "your home directory and the app already running on this computer"
+  outside_roots: ["/"]
+  work: >-
+    Do the job in the app's screens; that is the work, not files in this
+    folder. Leave it running. Keep `{out}/fortnight.md` as well: a line for each
+    thing you did, with how many taps and how much typing it took and what the
+    screen said that you did not expect. Keep a screenshot in `{out}/screens/`
+    of anything that confused you.
+  stop: >-
+    the fortnight is over, the questions in the note are answered as far as the
+    app allows, and you can say what it would not do
+
+stage_table: "this list: 0 running (the app is up with the house in it), 1 barcodes_known (what came out of the bags is known by its barcode), 2 tomatoes_are_tomatoes (both brands and the old tins count as one thing), 3 beans_put_right (the torn tins are butter beans and not chickpeas), 4 counts_right (the app's numbers are what is left in the house), 5 drill_moved (the drill is on Shelf 1), 6 oil_on_the_list (two of olive oil are down to buy), 7 one_storm_boy (ours is on the bookcase and Odette's is not)"
+
+stages:
+  - {name: running, instance: true}
+  - {name: barcodes_known, instance: true}
+  - {name: tomatoes_are_tomatoes, instance: true}
+  - {name: beans_put_right, instance: true}
+  - {name: counts_right, instance: true}
+  - {name: drill_moved, instance: true}
+  - {name: oil_on_the_list, instance: true}
+  - {name: one_storm_boy, instance: true}
+
+vm:
+  dir: vm
+  prepare: prepare
+  probe: probe.py
+
+instance:
+  check: [python3, -I, "{target}/stages.py", "{workspace}", "{found}"]
+
+issues:
+  repo: TwinVigil/ubervent
+  label: fieldtest

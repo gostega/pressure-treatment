@@ -1,0 +1,37 @@
+{
+ "people": ["Fergus", "Moira"],
+ "places": [
+  {"key": "house", "kind": "site", "name": "Dunmarrow house"},
+  {"key": "kitchen", "kind": "room", "name": "Kitchen", "in": "house"},
+  {"key": "pantry", "kind": "fixture", "name": "Pantry", "in": "kitchen", "label": true},
+  {"key": "laundry", "kind": "room", "name": "Laundry", "in": "house"},
+  {"key": "cupboard", "kind": "fixture", "name": "Laundry cupboard", "in": "laundry", "label": true},
+  {"key": "study", "kind": "room", "name": "Study", "in": "house"},
+  {"key": "bookcase", "kind": "fixture", "name": "Bookcase", "in": "study", "label": true},
+  {"key": "garage", "kind": "room", "name": "Garage", "in": "house"},
+  {"key": "shelf 1", "kind": "fixture", "name": "Shelf 1", "in": "garage", "label": true},
+  {"key": "shelf 2", "kind": "fixture", "name": "Shelf 2", "in": "garage", "label": true},
+  {"key": "shelf 3", "kind": "fixture", "name": "Shelf 3", "in": "garage", "label": true}
+ ],
+ "things": [
+  {"key": "drill", "name": "Cordless drill", "in": "shelf 3", "label": true},
+  {"key": "saw", "name": "Circular saw", "in": "shelf 3", "label": true},
+  {"key": "tent", "name": "Tent", "in": "shelf 2", "label": true},
+  {"key": "our storm boy", "name": "Storm Boy", "in": "bookcase", "label": true},
+  {"key": "atlas", "name": "School atlas", "in": "bookcase"},
+  {"key": "tomatoes", "name": "Diced tomatoes", "in": "pantry", "count": 9},
+  {"key": "tablets", "name": "Dishwasher tablets", "in": "cupboard", "count": 1},
+  {"key": "rice", "name": "Rice", "in": "pantry", "count": 2}
+ ],
+ "bags": [
+  {"key": "corrimal tomatoes", "n": 4, "code": "9501100400017", "look": "A red tin. CORRIMAL Diced Tomatoes, 400 g."},
+  {"key": "annisa tomatoes", "n": 2, "code": "9501200240070", "look": "A small tin with a green band. ANNISA Diced Tomatoes in juice, 240 g."},
+  {"key": "carton", "n": 1, "code": "9501100406033", "look": "A cardboard carton, shrink-wrapped. CORRIMAL Diced Tomatoes, 6 x 400 g. The carton has a barcode of its own. The tins inside are the same as the loose ones."},
+  {"key": "chickpeas", "n": 3, "code": "9501100410023", "look": "A yellow tin. CORRIMAL Chick Peas, 400 g."},
+  {"key": "torn tin", "n": 2, "code": "9501100415073", "look": "A tin with most of its label gone. What is left says CORRIMAL and 400 g, and the barcode is whole."},
+  {"key": "peanut butter", "n": 1, "code": "0081300375005", "look": "A jar. NUTFIELD Peanut Butter, crunchy, 375 g. An American one."},
+  {"key": "cheese", "n": 1, "code": "2104550063527", "look": "A wedge in paper from the counter. The shop's sticker says Cheddar, 0.254 kg, $6.35, with a barcode."},
+  {"key": "tablets box", "n": 1, "code": "9501300030090", "scuffed": true, "look": "A box. BRIGHTWAY Dishwasher Tablets, 30. The barcode has been scraped along a shelf, but the number under it can be read: 9501300030090."},
+  {"key": "new storm boy", "n": 1, "code": "9781741101874", "look": "A thin paperback. Storm Boy, Colin Thiele, New Holland. The barcode is on the back."}
+ ]
+}

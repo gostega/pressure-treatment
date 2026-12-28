@@ -1,0 +1,186 @@
+#!/usr/bin/python3
+"""What somebody does with their hands and the phone's camera: `hands` lists it.
+
+The phone's camera is a file the browser plays over and over (Chromium's fake
+capture device). Holding a thing up draws it into that file while it plays.
+"""
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+from PIL import Image, ImageDraw, ImageFont
+
+LIB = pathlib.Path("/usr/local/lib/hands")
+HOME = pathlib.Path("/var/lib/hands")
+VIEW = HOME / "view.y4m"
+W, H, FRAMES, SECONDS = 1280, 720, 6, 3.5
+HEAD = b"YUV4MPEG2 W%d H%d F15:1 Ip A1:1 C420\n" % (W, H)
+TABLE = 150
+USAGE = """hands bags                   what is in the shopping bags
+hands look "<thing>"         read what is printed on it
+hands show "<thing>"         hold it in front of the phone for a few seconds, then put it down.
+                             The scanner has to be open on the phone first
+hands show "<one>" "<two>"   hold two up together, the first nearer the middle
+
+Things in the bags go by the names `hands bags` gives them. These have one of the
+app's own labels stuck on: """
+
+L = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"]
+PARITY = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"]
+
+
+def flip(bits):
+    return bits.translate(str.maketrans("01", "10"))
+
+
+def ean13(code):
+    d = [int(c) for c in code]
+    left = "".join(L[n] if p == "L" else flip(L[n])[::-1] for p, n in zip(PARITY[d[0]], d[1:7], strict=True))
+    return "101" + left + "01010" + "".join(flip(L[n]) for n in d[7:]) + "101"
+
+
+def font(size):
+    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size)
+
+
+def draw_barcode(d, code, cx, unit, quiet, scuffed):
+    bits, tall = ean13(code), 200
+    x, y = cx - len(bits) * unit // 2, H // 2 - tall // 2
+    d.rectangle((x - quiet * unit, y - 90, x + (95 + quiet) * unit, y + tall + 50), fill=245)
+    for i, b in enumerate(bits):
+        if b == "1":
+            d.rectangle((x + i * unit, y, x + (i + 1) * unit - 1, y + tall), fill=20)
+    if scuffed:  # right through a third of the bars, from top to bottom
+        d.polygon([(x + 30 * unit, y - 5), (x + 62 * unit, y - 5), (x + 70 * unit, y + tall + 5), (x + 38 * unit, y + tall + 5)], fill=225)
+    d.text((x, y + tall + 8), code, font=font(26), fill=20)
+
+
+def draw_label(im, d, code, cx, size, name):
+    png = HOME / "label.png"
+    subprocess.run(["qrencode", "-o", str(png), "-s", "10", "-m", "3", "-l", "M", code], check=True)
+    d.rectangle((cx - size // 2, H // 2 - size // 2, cx + size // 2, H // 2 + size // 2 + 60), fill=245)
+    im.paste(Image.open(png).convert("L").resize((size, size), Image.NEAREST), (cx - size // 2, H // 2 - size // 2))
+    d.text((cx - size // 2 + 16, H // 2 + size // 2 + 2), f"{name}\n{code}", font=font(20), fill=20)
+
+
+def picture(things):
+    im = Image.new("L", (W, H), TABLE)
+    d = ImageDraw.Draw(im)
+    for at, t in enumerate(things):
+        # Bars two pixels wide are at the edge of what a decoder can tell apart.
+        cx, unit, quiet, size = (W // 2, 4, 14, 340) if len(things) == 1 else ((560, 880)[at], 3, 10, 250)
+        if t.get("label"):
+            draw_label(im, d, t["code"], cx, size, t["name"])
+        else:
+            draw_barcode(d, t["code"], cx, unit, quiet, t.get("scuffed"))
+            d.text((cx - 47 * unit, H // 2 - 180), t["look"].split(".")[1].strip()[:28 if len(things) == 1 else 14], font=font(22), fill=20)
+    return im.tobytes()
+
+
+def put(y, new=False):
+    frame = b"FRAME\n" + y + b"\x80" * (W * H // 2)
+    if new:
+        VIEW.write_bytes(HEAD + frame * FRAMES)
+        return
+    with VIEW.open("r+b", buffering=0) as f:
+        for i in range(FRAMES):
+            f.seek(len(HEAD) + i * len(frame) + 6)
+            f.write(y)
+
+
+def table():
+    return bytes([TABLE]) * (W * H)
+
+
+def browser(*args):
+    return subprocess.run(["playwright-cli", *args], text=True, capture_output=True).stdout
+
+
+def evaluate(js):
+    m = re.search(r"### Result\n(.*?)(?:\n###|\Z)", browser("eval", js), re.S)
+    return json.loads(m.group(1)) if m else None
+
+
+def things():
+    house, codes = json.loads((LIB / "house.json").read_text()), json.loads((LIB / "labels.json").read_text())
+    out = {b["key"]: b for b in house["bags"]}
+    for n in house["places"] + house["things"]:
+        if n.get("label"):
+            out[n["key"]] = {"key": n["key"], "name": n["name"], "code": codes[n["key"]], "label": True,
+                             "look": f"{n['name']}. It has one of the app's labels on it, {codes[n['key']]}."}
+    return out
+
+
+def find(known, name):
+    want = name.strip().lower()
+    hit = [t for k, t in known.items() if want == k] or [t for k, t in known.items() if want in k or want in t.get("name", "").lower()]
+    if len(hit) != 1:
+        sys.exit(f"hands: which one is \"{name}\"? " + ", ".join(t["key"] for t in hit or known.values()))
+    return hit[0]
+
+
+SEE = "() => ({url: location.href, camera: [...document.querySelectorAll('video')].some(v => v.srcObject && !v.paused), text: document.body.innerText})"
+
+
+def show(held):
+    before = evaluate(SEE)
+    if not before:
+        return "There is no page open on the phone."
+    put(picture(held))
+    time.sleep(SECONDS)
+    after = evaluate(SEE)
+    pics = pathlib.Path("/work/out/screens")
+    pics.mkdir(parents=True, exist_ok=True)
+    pic = pics / f"held-{1 + len(list(pics.glob('held-*.png'))):03}.png"
+    browser("screenshot", f"--filename={pic}")
+    put(table())
+    with (HOME / "log.jsonl").open("a") as f:
+        f.write(json.dumps({"time": time.time(), "held": [t["key"] for t in held], "before": before, "after": after, "picture": pic.name}) + "\n")
+    if not before["camera"]:
+        return f"You held it up, but the phone's camera was not on. The screen: {pic}"
+    return f"Held up, and put down again. The screen while it was held: {pic}"
+
+
+LIGHT = """async () => { const v = document.createElement('video'); v.muted = true;
+  v.srcObject = await navigator.mediaDevices.getUserMedia({video: {width: 1280, height: 720}}); await v.play();
+  const c = document.createElement('canvas'); c.width = 128; c.height = 72; const x = c.getContext('2d');
+  const at = () => { x.drawImage(v, 0, 0, 128, 72); return x.getImageData(64, 25, 1, 1).data[0] };
+  window.lightAt = at; return at() }"""
+
+
+def check(address):
+    """Before anyone sits down: the phone sees a thing held up, and its going."""
+    subprocess.run(["browser", "open", address], capture_output=True)
+    known, seen = things(), [evaluate(LIGHT)]
+    for y in (picture([known["chickpeas"]]), table()):
+        put(y)
+        time.sleep(1.5)
+        seen.append(evaluate("() => window.lightAt()"))
+    browser("close")
+    if None in seen or seen[1] - seen[0] < 40 or seen[1] - seen[2] < 40:
+        sys.exit(f"hands: the phone does not see what is held up: {seen}")
+
+
+def main(a):
+    if a == ["--blank"]:
+        put(table(), new=True)
+    elif a[:1] == ["--check"]:
+        check(a[1])
+    elif a == ["bags"]:
+        print("\n".join(f"{b['n']} x {b['key']}" for b in things().values() if "n" in b))
+    elif a[:1] == ["look"] and len(a) == 2:
+        print(find(things(), a[1])["look"])
+    elif a[:1] == ["show"] and len(a) in (2, 3):
+        known = things()
+        print(show([find(known, n) for n in a[1:]]))
+    else:
+        print(USAGE + ", ".join(t["key"] for t in things().values() if t.get("label")))
+
+
+if __name__ == "__main__":
+    os.umask(0o022)
+    main(sys.argv[1:])
