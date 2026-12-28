@@ -1,0 +1,63 @@
+{
+ "people": ["Fergus", "Moira"],
+ "hands": {"up_to": 8, "signal": true},
+ "places": [
+  {"key": "house", "kind": "site", "name": "Dunmarrow house"},
+  {"key": "kitchen", "kind": "room", "name": "Kitchen", "in": "house"},
+  {"key": "pantry", "kind": "fixture", "name": "Pantry", "in": "kitchen", "label": true},
+  {"key": "hall", "kind": "room", "name": "Hall", "in": "house"},
+  {"key": "give-away box", "kind": "fixture", "name": "Give-away box", "in": "hall", "label": true},
+  {"key": "laundry", "kind": "room", "name": "Laundry", "in": "house"},
+  {"key": "cupboard", "kind": "fixture", "name": "Laundry cupboard", "in": "laundry", "label": true},
+  {"key": "study", "kind": "room", "name": "Study", "in": "house"},
+  {"key": "bookcase", "kind": "fixture", "name": "Bookcase", "in": "study", "label": true},
+  {"key": "desk", "kind": "fixture", "name": "Desk", "in": "study", "label": true},
+  {"key": "garage", "kind": "room", "name": "Garage", "in": "house"},
+  {"key": "shelf 1", "kind": "fixture", "name": "Shelf 1", "in": "garage", "label": true},
+  {"key": "shelf 2", "kind": "fixture", "name": "Shelf 2", "in": "garage", "label": true},
+  {"key": "shelf 3", "kind": "fixture", "name": "Shelf 3", "in": "garage", "label": true}
+ ],
+ "products": [
+  {"key": "p tomatoes", "name": "Diced tomatoes", "versions": [{"key": "v corrimal", "attrs": {"brand": "Corrimal", "size": "400 g"}, "code": "9501100400017"}]},
+  {"key": "p chickpeas", "name": "Chickpeas", "versions": [{"key": "v chick", "attrs": {"brand": "Corrimal", "size": "400 g"}, "code": "9501100410023"}]},
+  {"key": "p condensed", "name": "Condensed milk", "versions": [{"key": "v drumlin", "attrs": {"brand": "Drumlin", "size": "395 g"}, "code": "9502000395106"}, {"key": "v tambree", "attrs": {"brand": "Tambree", "size": "400 ml"}, "code": "9502000400206"}]},
+  {"key": "p tablets", "name": "Dishwasher tablets", "code": "9501300030090"},
+  {"key": "p oil", "name": "Olive oil", "wanted": 2},
+  {"key": "p rice", "name": "Rice", "wanted": 1},
+  {"key": "p eggs", "name": "Eggs", "wanted": 1},
+  {"key": "p milk", "name": "Milk", "wanted": 2},
+  {"key": "p lamplighter", "kind": "book", "name": "The Lamplighter's Almanac", "attrs": {"author": "Ida Corven"}, "code": "9780000001016"}
+ ],
+ "things": [
+  {"key": "tomatoes", "name": "Diced tomatoes", "in": "pantry", "count": 3, "product": "p tomatoes", "version": "v corrimal"},
+  {"key": "chickpea tins", "name": "Chickpeas", "in": "pantry", "count": 2, "product": "p chickpeas", "version": "v chick"},
+  {"key": "drumlin tins", "name": "Condensed milk", "in": "pantry", "count": 2, "product": "p condensed", "version": "v drumlin"},
+  {"key": "tambree tins", "name": "Condensed milk", "in": "pantry", "count": 3, "product": "p condensed", "version": "v tambree"},
+  {"key": "tablets", "name": "Dishwasher tablets", "in": "cupboard", "count": 1, "product": "p tablets"},
+  {"key": "our almanac", "kind": "book", "name": "The Lamplighter's Almanac", "in": "bookcase", "label": true, "product": "p lamplighter"},
+  {"key": "drill", "name": "Cordless drill", "in": "shelf 1", "label": true},
+  {"key": "tent", "name": "Tent", "in": "shelf 2", "label": true},
+  {"key": "head torch", "name": "Head torch", "in": "desk", "label": true},
+  {"key": "tape measure", "name": "Tape measure", "in": "desk", "label": true},
+  {"key": "glue gun", "name": "Glue gun", "in": "desk", "label": true},
+  {"key": "reading lamp", "name": "Reading lamp", "in": "desk", "label": true},
+  {"key": "soldering iron", "name": "Soldering iron", "in": "desk", "label": true},
+  {"key": "stud finder", "name": "Stud finder", "in": "desk", "label": true},
+  {"key": "spirit level", "name": "Spirit level", "in": "desk", "label": true}
+ ],
+ "bags": [
+  {"key": "carton", "n": 2, "code": "9501100406040", "look": "A cardboard carton, shrink-wrapped. CORRIMAL Diced Tomatoes, 6 x 400 g. The carton has a barcode of its own. The tins inside are the same as the ones in the pantry."},
+  {"key": "annisa chickpeas", "n": 3, "code": "9502000240109", "look": "A tin with a green band. ANNISA Chick Peas in water, 400 g."},
+  {"key": "olive oil", "n": 2, "code": "9502000500302", "look": "A tall bottle. PELLANE Olive Oil, 750 ml."},
+  {"key": "rice", "n": 1, "code": "9502000600408", "look": "A bag. HOBWELL Long Grain Rice, 1 kg."},
+  {"key": "eggs", "n": 1, "code": "9502000700504", "look": "A box of a dozen. HOBWELL Eggs, large."},
+  {"key": "tablets box", "n": 1, "code": "9501300030090", "look": "A box. BRIGHTWAY Dishwasher Tablets, 30. The barcode has been scraped along a shelf, but the number under it can be read: 9501300030090.", "scuffed": true},
+  {"key": "tambree tin", "n": 1, "code": "9502000400206", "look": "A blue tin. TAMBREE Coconut Milk, 400 ml. The same as the three in the pantry."},
+  {"key": "corrimal tin", "n": 3, "code": "9501100400017", "look": "A red tin. CORRIMAL Diced Tomatoes, 400 g.", "at": "in the pantry already"},
+  {"key": "drumlin tin", "n": 2, "code": "9502000395106", "look": "A white tin. DRUMLIN Sweetened Condensed Milk, 395 g.", "at": "in the pantry already"},
+  {"key": "second almanac", "n": 1, "code": "9780000001016", "look": "A hardback, second-hand. The Lamplighter's Almanac, Ida Corven. The barcode is on the back.", "at": "in the box of books"},
+  {"key": "tide tables", "n": 2, "code": "9780000002129", "look": "A paperback, second-hand. Tide Tables for Beginners, Rufus Marl. The barcode is on the back.", "at": "in the box of books"},
+  {"key": "sheds", "n": 1, "code": "9780000003232", "look": "A paperback, second-hand. A Field Guide to Sheds, Nell Osgarth. The barcode is on the back.", "at": "in the box of books"},
+  {"key": "salt and paper", "n": 1, "code": "9780000004345", "look": "A thin paperback, second-hand. Salt and Paper, Ida Corven. The barcode is on the back.", "at": "in the box of books"}
+ ]
+}

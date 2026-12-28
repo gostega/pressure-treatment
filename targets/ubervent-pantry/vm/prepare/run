@@ -79,6 +79,14 @@ def fill(house):
     for p in house["people"]:
         ids["op:" + p] = ulid(clock)
         event("operator-add", "op:" + p, {"after": {"name": p}})
+    for p in house.get("products", []):
+        want = {"wanted": "wanted", "wanted_qty": p["wanted"]} if p.get("wanted") else {}
+        event("product-create", p["key"], {"after": {"kind_id": p.get("kind", "item"), "name": p["name"], "attrs": p.get("attrs", {}), **want}})
+        for v in p.get("versions", []):
+            event("variant-create", v["key"], {"after": {"product_id": ids[p["key"]], "attrs": v["attrs"]}})
+            event("barcode-add", p["key"], {"code": v["code"], "variant_id": ids[v["key"]]})
+        if "code" in p:
+            event("barcode-add", p["key"], {"code": p["code"]})
     nodes = house["places"] + house["things"]
     labelled = [n["key"] for n in nodes if n.get("label")]
     codes = dict(zip(labelled, [c["code"] for c in call("/api/codes/batch", {"count": len(labelled)})["codes"]], strict=True))
@@ -87,6 +95,7 @@ def fill(house):
         after = {"kind_id": n.get("kind", "item"), "name": n["name"], "mode": mode}
         if n.get("in"):
             after["parent_id"] = ids[n["in"]]
+        after |= {to: ids[n[at]] for to, at in (("product_id", "product"), ("variant_id", "version")) if at in n}
         event("create", n["key"], {"after": after})
         if n["key"] in codes:
             event("claim", n["key"], {"code": codes[n["key"]]})
@@ -111,6 +120,20 @@ def hands(codes):
     pathlib.Path("/home/admin/.playwright/cli.config.json").write_text(json.dumps(PHONE))
     subprocess.run(["chown", "-R", "admin:admin", str(home)], check=True)
     subprocess.run(["sudo", "-u", "admin", "-H", "sh", "-c", f"cd && hands --blank && hands --check {BASE}"], check=True)
+    if json.loads((HERE / "house.json").read_text()).get("hands", {}).get("signal"):
+        signals()
+
+
+def signals():
+    """A slow signal is slow and a good one is not, before anybody sits down."""
+    took = {}
+    for how in ("slow", "good"):
+        subprocess.run(["sudo", "-u", "admin", "-H", "hands", "signal", how], check=True, stdout=subprocess.DEVNULL)
+        start = time.monotonic()
+        urllib.request.urlopen(BASE + "/healthz", timeout=30).read()
+        took[how] = time.monotonic() - start
+    if took["slow"] < 1 or took["good"] > 0.5:
+        sys.exit(f"prepare: the signal does not change: {took}")
 
 
 if __name__ == "__main__":

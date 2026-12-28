@@ -1,0 +1,54 @@
+# Ubervent's camera when there is a lot to do at once (ADR 0016, amendment 4):
+# cartons, a new brand, a barcode taught wrongly, six things to one shelf, second
+# copies of books, a slow signal and none. The machine, the phone and the hands
+# are ubervent-pantry's.
+id: ubervent-scanner
+name: Ubervent
+checkout: ubervent
+
+source:
+  dir: .
+  ext: .go
+keep: [README.md, CHANGELOG.md, spec.md, docs/design.md, docs/adr]
+build:
+  run: [make, build]
+  binary: ubervent
+  as: ubervent-linux-amd64
+
+prompt:
+  network: "you are at home, with the internet beyond"
+  outside: "your home directory and the app already running on this computer"
+  outside_roots: ["/"]
+  work: >-
+    Do the job in the app's screens; that is the work, not files in this
+    folder. Leave it running, and leave the signal good. Keep `{out}/weekend.md`
+    as well: a line for each thing you did, with how many taps and how much
+    typing it took and what the screen said that you did not expect. Keep a
+    screenshot in `{out}/screens/` of anything that confused you.
+  stop: >-
+    the weekend is over, the questions in the note are answered as far as the
+    app allows, and you can say what it would not do
+
+stage_table: "this list: 0 running (the app is up with the house in it), 1 list_after_the_shop (milk and candles are still to buy, and nothing that was bought is), 2 carton_is_six (the carton's own barcode stands for six tins of tomatoes), 3 chickpeas_are_chickpeas (both brands count as one thing), 4 coconut_put_right (coconut milk is not condensed milk any more), 5 counts_right (the app's numbers are what is in the house), 6 desk_cleared (six tools are on Shelf 1 and the reading lamp is on the desk), 7 books_shelved (one of each book on the bookcase and the two spares in the give-away box)"
+
+stages:
+  - {name: running, instance: true}
+  - {name: list_after_the_shop, instance: true}
+  - {name: carton_is_six, instance: true}
+  - {name: chickpeas_are_chickpeas, instance: true}
+  - {name: coconut_put_right, instance: true}
+  - {name: counts_right, instance: true}
+  - {name: desk_cleared, instance: true}
+  - {name: books_shelved, instance: true}
+
+vm:
+  dir: vm
+  prepare: prepare
+  probe: probe.py
+
+instance:
+  check: [python3, -I, "{target}/stages.py", "{workspace}", "{found}"]
+
+issues:
+  repo: TwinVigil/ubervent
+  label: fieldtest

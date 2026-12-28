@@ -103,6 +103,10 @@ that has a camera (`vm/prepare/hands`): a household puts its food in by barcode
 and lives with it for a fortnight. Company `dunmarrow-house`, persona
 `household-shopper-fortnight`; staged with `TARGET=ubervent-pantry
 REPO=../ubervent` and no `ALSO`.
+A fourth, `targets/ubervent-scanner/` (amendment 4), is the same house months
+later, with many things to do at once, a slow signal and none. It shares the
+pantry's `vm/`. Company `dunmarrow-january`, persona `household-sorter-weekend`;
+staged with `TARGET=ubervent-scanner REPO=../ubervent`.
 
 ## Read in this order
 
