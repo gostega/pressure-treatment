@@ -36,6 +36,8 @@ cat > /usr/local/bin/browser <<'B'
 # `open <address>` again goes there in the browser that is already open, as a
 # person's would. playwright-cli would start a fresh one, signed out of
 # everything, which two testers reported as the products' fault (2026-12-24).
+# --persistent: closed and opened again it still has what sites kept in it, as a
+# phone's does. Without it a tester blamed the product (2026-12-28).
 if [ "${1:-}" = open ] && [ $# -eq 2 ] && [ "${2#-}" = "$2" ]; then
   out=$(playwright-cli goto "$2" 2>&1); code=$?
   case "$out" in
@@ -44,7 +46,7 @@ if [ "${1:-}" = open ] && [ $# -eq 2 ] && [ "${2#-}" = "$2" ]; then
   esac
 fi
 case "${1:-}" in
-open) shift; exec playwright-cli open --config=/home/admin/.playwright/cli.config.json "$@" ;;
+open) shift; exec playwright-cli open --persistent --config=/home/admin/.playwright/cli.config.json "$@" ;;
 *) exec playwright-cli "$@" ;;
 esac
 B
