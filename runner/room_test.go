@@ -162,6 +162,22 @@ func TestARunsOwnBoxIsNotWaitedFor(t *testing.T) {
 	}
 }
 
+func TestABoxThatWontGoIsNamed(t *testing.T) {
+	bin := t.TempDir()
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	if err := os.WriteFile(filepath.Join(bin, "vagrant"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	log, err := os.Create(filepath.Join(bin, "vm.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := &box{name: "pt-stuck", vmDir: bin, log: log}
+	if err := b.destroy(); err == nil || !strings.Contains(err.Error(), "destroy pt-stuck") {
+		t.Fatalf("got %v, want an error that says how to stop pt-stuck", err)
+	}
+}
+
 // A stand-in vagrant that is killed during `up`, and whose box libvirt starts
 // all the same. Nobody else may count until that box is gone, --keep or not.
 func TestACutOffStartHoldsTheRoomUntilItsBoxIsGone(t *testing.T) {
