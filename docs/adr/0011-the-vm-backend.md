@@ -161,6 +161,8 @@ filter carry its own name. What was missing was a limit, and one shared thing.
   kept with `--keep` or its runner died.
 - The lock files are in the user's cache folder, and the kernel lets go of them
   when a run dies.
+- This is for one account on the host. A second one has a cache folder of its
+  own, so its starts are not kept apart from these, though its boxes count.
 - `runs` may be a link, so that worktrees can share one folder of runs and
   never give two runs the same id. Of two stages into one folder, the second is
   refused, also when they start together.

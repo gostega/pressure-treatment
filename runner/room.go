@@ -15,7 +15,8 @@ import (
 	"time"
 )
 
-// Several operators can each have a run going on one host. Each box is 4 GB
+// One person can have several runs going on one host, all from one account:
+// the lock files are in that account's cache folder. Each box is 4 GB
 // and two cores, so there is a limit on how many are up at once, and a run
 // that finds the host full waits for one to go. What is counted is the boxes
 // libvirt has running, so one left up with --keep counts too.
