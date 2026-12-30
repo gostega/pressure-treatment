@@ -67,7 +67,8 @@ VM's USB bus (`vm.media`: formatted as shops sell them, mounted under
 `/media/admin/`). No product is started afterwards: the checker
 (`targets/code-pantry/stages.py`) reads the pantry the runner collected
 from the PC and what it copied off each drive (`<run>/vm/media/<id>/`).
-Company `tallowbrook-surveys`, persona `office-it-3h`. A drive can be pulled
+Company `tallowbrook-surveys` (or `tallowbrook-always-on`, whose ARCHIVE drive must stay
+plugged in), persona `office-it-3h`. A drive can be pulled
 mid-run (`unplug_when`, amendment 2). `targets/code-pantry-place/`
 (amendment 3) is the same firm and drives on a PC with Go, for a commit whose
 `place` copies; persona `office-it-go-3h`.
