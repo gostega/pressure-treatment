@@ -268,3 +268,7 @@ the earlier checkers read.
 bought is said in the app before the count is finished. A minimum is for two
 brands together and then one of them is carried away. There are two places called
 Shelf 2. Whoever finds the lost thing isn't whoever asked for it.
+
+**The first run** (2026-12-30, 166 calls) reached eight of the nine. It said the
+number to keep was in and the app had it on the other shelf, which is what the
+checker is for.
