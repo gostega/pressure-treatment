@@ -2,6 +2,9 @@ package runner
 
 import (
 	"context"
+	"errors"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
@@ -145,4 +148,67 @@ func TestALabsOneAddress(t *testing.T) {
 		t.Fatal(err)
 	}
 	free()
+}
+
+func TestARunsOwnBoxIsNotWaitedFor(t *testing.T) {
+	h := &host{up: []string{"pt-other"}}
+	r := room{running: h.running}
+	if err := r.unused(context.Background(), "pt-again"); err != nil {
+		t.Fatal(err)
+	}
+	h.start("pt-again")
+	if err := r.unused(context.Background(), "pt-again"); err == nil || !strings.Contains(err.Error(), "destroy pt-again") {
+		t.Fatalf("got %v, want an error that says how to stop pt-again", err)
+	}
+}
+
+// A stand-in vagrant that is killed during `up`, and whose box libvirt starts
+// all the same. Nobody else may count until that box is gone, --keep or not.
+func TestACutOffStartHoldsTheRoomUntilItsBoxIsGone(t *testing.T) {
+	bin, cache, run := t.TempDir(), t.TempDir(), t.TempDir()
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("PT_TEST", bin)
+	for name, script := range map[string]string{
+		"virsh": `cat "$PT_TEST/up" 2>/dev/null; exit 0`,
+		"vagrant": `case $1 in
+up) (sleep 0.3; echo "$PT_VM_NAME" > "$PT_TEST/up") & touch "$PT_TEST/began"; sleep 30 ;;
+destroy) sleep 0.6
+  flock -n "$XDG_CACHE_HOME/pressure-treatment/starting.lock" true && echo free > "$PT_TEST/lock" || echo held > "$PT_TEST/lock"
+  rm -f "$PT_TEST/up" ;;
+esac`,
+	} {
+		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"+script+"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		for i := 0; i < 500; i++ {
+			if _, err := os.Stat(filepath.Join(bin, "began")); err == nil {
+				break
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		cancel()
+	}()
+	box, err := VM{TargetDir: t.TempDir()}.up(ctx, Options{RunDir: run, Keep: true})
+	if box != nil || !errors.Is(err, context.Canceled) {
+		t.Fatalf("got a box: %v, and %v; want no box and a cancelled start", box != nil, err) // a box holds the whole environment
+	}
+	if got, _ := os.ReadFile(filepath.Join(bin, "lock")); string(got) != "held\n" {
+		t.Fatalf("while the box was being destroyed the lock was %q, want held", got)
+	}
+	if _, err := os.Stat(filepath.Join(bin, "up")); err == nil {
+		t.Fatal("the box was left up")
+	}
+	// And afterwards the next one gets in.
+	r := room{dir: filepath.Join(cache, "pressure-treatment"), limit: 1, every: time.Millisecond, running: runningBoxes, say: &strings.Builder{}}
+	soon, stop := context.WithTimeout(context.Background(), 5*time.Second)
+	defer stop()
+	started, err := r.take(soon, "pt-next")
+	if err != nil {
+		t.Fatal(err)
+	}
+	started()
 }

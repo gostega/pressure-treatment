@@ -74,9 +74,23 @@ func hostRoom() (room, error) {
 	return room{dir: filepath.Join(cache, "pressure-treatment"), limit: limit, every: 10 * time.Second, running: runningBoxes, say: os.Stderr}, nil
 }
 
+// unused fails if box name is up already, left by an earlier try of the same
+// run. Waiting for it would never end, and starting it would give the adopter
+// a used box.
+func (r room) unused(ctx context.Context, name string) error {
+	up, err := r.running(ctx)
+	if err != nil {
+		return err
+	}
+	if slices.Contains(up, name) {
+		return fmt.Errorf("%s is still up from an earlier try of this run: stop it with `virsh -c %s destroy %s`, then stage a new run", name, libvirtURI, name)
+	}
+	return nil
+}
+
 // take waits until box name may be started. The caller starts it, and calls
-// started when that is over, however it went. Only one run at a time is
-// between the counting and its box being there to count.
+// started when it is up, or is certainly not going to be. Only one run at a
+// time is between the counting and its box being there to count.
 func (r room) take(ctx context.Context, name string) (started func(), err error) {
 	free, err := r.lock(ctx, "starting", "another run is starting its box")
 	if err != nil {
@@ -102,8 +116,9 @@ func (r room) take(ctx context.Context, name string) (started func(), err error)
 		}
 	}
 	// Installing takes minutes and needn't be waited for: the box counts as
-	// soon as libvirt has it running.
-	ctx, stop := context.WithCancel(ctx)
+	// soon as libvirt has it running. A run that is cut off here still has the
+	// lock, because its box may yet come up.
+	ctx, stop := context.WithCancel(context.WithoutCancel(ctx))
 	go func() {
 		for sleep(ctx, min(r.every, 2*time.Second)) == nil {
 			up, err := r.running(ctx)

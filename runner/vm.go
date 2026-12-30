@@ -165,6 +165,10 @@ func (v VM) up(ctx context.Context, o Options) (*box, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := host.unused(ctx, b.name); err != nil {
+		log.Close()
+		return nil, err
+	}
 	if v.Spec.Address != "" {
 		// A lab has one address for its adopter, so runs in it take turns.
 		free, err := host.turn(ctx, v.Spec.Address, b.name)
@@ -182,6 +186,13 @@ func (v VM) up(ctx context.Context, o Options) (*box, error) {
 		return nil, err
 	}
 	err = b.vagrant(ctx, "up", "--no-tty")
+	if ctx.Err() != nil {
+		// Cut off part way: libvirt may still be starting the box, and there
+		// is nothing in it to keep. It goes before the next run counts.
+		b.destroy()
+		started()
+		return nil, fmt.Errorf("vagrant up: %w (see %s)", ctx.Err(), log.Name())
+	}
 	started()
 	if err != nil {
 		return b, fmt.Errorf("vagrant up: %w (see %s)", err, log.Name())

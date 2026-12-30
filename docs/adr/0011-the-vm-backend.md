@@ -152,7 +152,10 @@ filter carry its own name. What was missing was a limit, and one shared thing.
 - **Three boxes at once** (`PT_VM_MAX`). A run that finds the host full waits,
   and says which boxes it is waiting for. What is counted is libvirt's running
   domains called `pt-…`, so one kept with `--keep` counts, and one whose
-  runner died does too.
+  runner died does too. A run stopped while its box is starting removes the box
+  before the next run counts, with `--keep` too: there is nothing in it yet.
+- **A run whose own box is still up is refused**, not made to wait for it. The
+  box is a used one, so the answer is to stop it and stage a new run.
 - **Runs in a lab take turns.** A lab gives its adopter one address, so a
   second run there waits until the first box is gone, also when that one was
   kept with `--keep` or its runner died.
