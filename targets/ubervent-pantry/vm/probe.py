@@ -7,7 +7,8 @@ import sqlite3
 import urllib.request
 
 DB_DIR = "/home/admin/ubervent/data"
-out = {"answering": False, "nodes": [], "products": [], "variants": [], "barcodes": [], "held": []}
+out = {"answering": False, "nodes": [], "products": [], "variants": [], "barcodes": [], "held": [],
+       "operators": [], "events": [], "wanted": [], "audits": []}
 try:
     with urllib.request.urlopen("http://127.0.0.1:8080/healthz", timeout=5) as r:
         out["answering"] = r.status == 200
@@ -30,10 +31,14 @@ for name in sorted(os.listdir(DB_DIR)):
     out["nodes"], stock, codes = rows(c, "node"), rows(c, "stock"), rows(c, "code")
     for n in out["nodes"]:
         n["stock"] = {s["place_id"]: s["qty"] for s in stock if s["node_id"] == n["id"]}
+        n["keep"] = {s["place_id"]: s["low_threshold"] for s in stock if s["node_id"] == n["id"] and s.get("low_threshold")}
         n["codes"] = [k["code"] for k in codes if k["node_id"] == n["id"]]
-    for key, table in (("products", "product"), ("variants", "variant"), ("barcodes", "barcode")):
+    for key, table in (("products", "product"), ("variants", "variant"), ("barcodes", "barcode"),
+                       ("operators", "operator"), ("wanted", "wanted"), ("audits", "audit")):
         if table in tables:
             out[key] = rows(c, table)
+    if "event" in tables:
+        out["events"] = [dict(r) for r in c.execute("select kind, entity_id, actor_id, occurred_at, recorded_at, payload from event order by seq")]
 if os.path.exists("/var/lib/hands/log.jsonl"):
     with open("/var/lib/hands/log.jsonl") as f:
         out["held"] = [json.loads(line) for line in f]

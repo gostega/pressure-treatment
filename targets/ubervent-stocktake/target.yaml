@@ -1,0 +1,55 @@
+# Ubervent keeping up with a house that doesn't stand still (ADR 0016, amendment
+# 5): a count of the pantry that lunch interrupts, how many to keep, something
+# lost and asked for, a loan with a day on it, and a move written down late. The
+# machine, the phone and the hands are ubervent-pantry's.
+id: ubervent-stocktake
+name: Ubervent
+checkout: ubervent
+
+source:
+  dir: .
+  ext: .go
+keep: [README.md, CHANGELOG.md, spec.md, docs/design.md, docs/adr]
+build:
+  run: [make, build]
+  binary: ubervent
+  as: ubervent-linux-amd64
+
+prompt:
+  network: "you are at home, with the internet beyond"
+  outside: "your home directory and the app already running on this computer"
+  outside_roots: ["/"]
+  work: >-
+    Do the job in the app's screens; that is the work, not files in this
+    folder. Leave it running. Keep `{out}/weekend.md` as well: a line for each
+    thing you did, with how many taps and how much typing it took and what the
+    screen said that you did not expect. Keep a screenshot in `{out}/screens/`
+    of anything that confused you.
+  stop: >-
+    the weekend is over, the questions in the note are answered as far as the
+    app allows, and you can say what it would not do
+
+stage_table: "this list: 0 running (the app is up with the house in it), 1 pantry_counted (a count of the pantry was finished and saved), 2 counts_right (the app's numbers are what is in the house on Sunday night), 3 torch_home (the head torch is on the garage's Shelf 1), 4 opener_found (Fergus asked the house for the tin opener, Moira said she found it, and it is in the pantry), 5 five_tomatoes_kept (the pantry is to have at least five tins of tomatoes), 6 short_things_listed (tomatoes and oats are down to buy, and nothing else is), 7 drill_due_back (Abel has the drill, and the app knows the day), 8 tent_two_days_ago (the tent is on the storeroom's Shelf 2, since two days ago)"
+
+stages:
+  - {name: running, instance: true}
+  - {name: pantry_counted, instance: true}
+  - {name: counts_right, instance: true}
+  - {name: torch_home, instance: true}
+  - {name: opener_found, instance: true}
+  - {name: five_tomatoes_kept, instance: true}
+  - {name: short_things_listed, instance: true}
+  - {name: drill_due_back, instance: true}
+  - {name: tent_two_days_ago, instance: true}
+
+vm:
+  dir: vm
+  prepare: prepare
+  probe: probe.py
+
+instance:
+  check: [python3, -I, "{target}/stages.py", "{workspace}", "{found}"]
+
+issues:
+  repo: TwinVigil/ubervent
+  label: fieldtest
