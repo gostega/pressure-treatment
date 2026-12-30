@@ -142,3 +142,22 @@ confuse.
 
 This is a change to the target alone. The commit, company and persona are
 the same as run 02.
+
+## Amendment 3 (2026-12-30): the drives again, now that `place` copies
+
+Until code-pantry's PR 10, nothing copied items onto a drive, and five runs
+ended with the tester doing it by hand. The copying is newer than any release,
+and the README sends somebody without Go to the releases page.
+
+**A target of its own**, `targets/code-pantry-place/`, with the first one's firm,
+documents, drives and pulled stick. The gate, its proof and the provisioning are
+links to `targets/code-pantry/vm/`. Two things differ:
+
+- **The office PC has Go** (`vm/go.sh`, pinned and checked against the published
+  sum), and the persona, `office-it-go-3h`, is told that the copy in the folder is
+  newer than the last release. It is `office-it-3h` otherwise.
+- **A seventh stage, `items_on_drives`**, reads each drive's listing for files
+  under the storage directories. A list with nothing behind it does not reach it,
+  and neither does a file still under a `.part` name.
+
+The first target stays as it was, so its five runs can still be repeated.

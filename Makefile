@@ -16,6 +16,7 @@ test:
 	python3 -m unittest discover -s targets/surfactor -p 'test_*.py'
 	python3 -m unittest discover -s targets/surfactor-board -p 'test_*.py'
 	python3 -m unittest discover -s targets/code-pantry -p 'test_*.py'
+	python3 -m unittest discover -s targets/code-pantry-place -p 'test_*.py'
 	python3 -m unittest discover -s targets/jat-util -p 'test_*.py'
 	python3 -m unittest discover -s targets/jat-util-release -p 'test_*.py'
 	python3 -m unittest discover -s targets/ubervent-itapp -p 'test_*.py'

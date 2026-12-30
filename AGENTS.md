@@ -68,7 +68,9 @@ VM's USB bus (`vm.media`: formatted as shops sell them, mounted under
 (`targets/code-pantry/stages.py`) reads the pantry the runner collected
 from the PC and what it copied off each drive (`<run>/vm/media/<id>/`).
 Company `tallowbrook-surveys`, persona `office-it-3h`. A drive can be pulled
-mid-run (`unplug_when`, amendment 2).
+mid-run (`unplug_when`, amendment 2). `targets/code-pantry-place/`
+(amendment 3) is the same firm and drives on a PC with Go, for a commit whose
+`place` copies; persona `office-it-go-3h`.
 
 **Fourth target: jat-util (2026-12-23, ADR 0014).** A new
 laptop with a standard build and a second account, on the vm backend, staged

@@ -1,0 +1,1 @@
+../../code-pantry/vm/prove.sh
