@@ -58,7 +58,8 @@ root on its box with Docker still cannot reach this host. `pt run
 --preflight` does everything but the adopter (no token needed). A database
 the adopter keeps outside `/work` (a Docker volume) is copied, WAL
 included, to `<run>/vm/found/`, and the instance check reads it when the
-workspace has none (ADR 0011 amendment 1).
+workspace has none (ADR 0011 amendment 1). Runs can go side by side:
+three boxes at once (`PT_VM_MAX`), the rest wait (amendment 3).
 
 **Third target: code-pantry (2026-12-19, ADR 0012).**
 An offline readiness inventory, staged from a checkout at a commit,

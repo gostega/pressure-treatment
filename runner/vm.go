@@ -124,6 +124,7 @@ type box struct {
 	log    *os.File
 	vols   []string        // libvirt volumes made for media, removed with the box
 	disks  map[string]disk // how each medium is attached, by id
+	free   func()          // gives the lab's address back; nil without a lab
 }
 
 func vmName(runDir string) string { return containerName(runDir) }
@@ -160,7 +161,29 @@ func (v VM) up(ctx context.Context, o Options) (*box, error) {
 	} else {
 		fmt.Fprintf(log, "pt: vm %s, no lab network\n", b.name)
 	}
-	if err := b.vagrant(ctx, "up", "--no-tty"); err != nil {
+	host, err := hostRoom()
+	if err != nil {
+		return nil, err
+	}
+	if v.Spec.Address != "" {
+		// A lab has one address for its adopter, so runs in it take turns.
+		free, err := host.lock(ctx, "address-"+v.Spec.Address, "another run has "+v.Spec.Address+", the lab's one place")
+		if err != nil {
+			return nil, err
+		}
+		b.free = free
+	}
+	started, err := host.take(ctx, b.name)
+	if err != nil {
+		if b.free != nil {
+			b.free()
+		}
+		log.Close()
+		return nil, err
+	}
+	err = b.vagrant(ctx, "up", "--no-tty")
+	started()
+	if err != nil {
 		return b, fmt.Errorf("vagrant up: %w (see %s)", err, log.Name())
 	}
 	cfg, err := b.output("vagrant", "ssh-config", b.name)
@@ -214,6 +237,9 @@ func (b *box) destroy() {
 		}
 	}
 	b.log.Close()
+	if b.free != nil {
+		b.free()
+	}
 }
 
 // sshArgs runs script on the box as user, through bash -c.
