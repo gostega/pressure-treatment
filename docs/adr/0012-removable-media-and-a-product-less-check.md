@@ -161,3 +161,19 @@ links to `targets/code-pantry/vm/`. Two things differ:
   and neither does a file still under a `.part` name.
 
 The first target stays as it was, so its five runs can still be repeated.
+
+## Amendment 4 (2026-12-30): the same firm, some weeks later
+
+code-pantry's PRs 19 to 21 add a drive that must stay connected, and make
+`verify` check git mirrors. The first ticket asks for neither, so a tester
+following it would never reach them.
+
+**A company of its own**, `companies/tallowbrook-always-on/`: the same firm,
+people and drives, with a new ticket. Its ARCHIVE drive now stays plugged into the
+office PC, was off for six days, and nobody noticed. The ticket asks to be told
+next time, not to be warned about the sticks, and to know the copies have been
+read back. The target, the persona and the pulled stick are the same as in
+amendment 3, so only the ticket and the commit differ.
+
+The office PC has no desktop, so a run can show that the check fails and not that
+an alert appears.

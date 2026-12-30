@@ -1,0 +1,19 @@
+# Tallowbrook Field Surveys some weeks later, for code-pantry once a drive can
+# be told to stay connected (ADR 0012 amendment 4). A folder of documents, no
+# bundle (ADR 0008). The firm and its people are invented; the public tools are
+# real projects, because syncing them is what the product does.
+id: tallowbrook-always-on
+name: Tallowbrook Field Surveys
+artifacts: documents
+target: code-pantry
+provides:
+  - job ticket
+  - software list
+  - drive register
+brief: >
+  Tallowbrook Field Surveys is eleven people: two survey crews, a drafter,
+  and an office manager who also looks after the IT. The master copy of the
+  crews' tools used to live in the safe. Now it is on a drive that stays
+  plugged into the office PC, and last week a cleaner knocked the cable out and
+  nobody noticed for six days. The principal wants to be told next time, and
+  wants to know that what is on the drives can still be read.
