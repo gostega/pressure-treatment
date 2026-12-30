@@ -154,8 +154,10 @@ filter carry its own name. What was missing was a limit, and one shared thing.
   domains called `pt-…`, so one kept with `--keep` counts, and one whose
   runner died does too.
 - **Runs in a lab take turns.** A lab gives its adopter one address, so a
-  second run there waits until the first box is gone.
+  second run there waits until the first box is gone, also when that one was
+  kept with `--keep` or its runner died.
 - The lock files are in the user's cache folder, and the kernel lets go of them
   when a run dies.
 - `runs` may be a link, so that worktrees can share one folder of runs and
-  never give two runs the same id.
+  never give two runs the same id. Of two stages into one folder, the second is
+  refused, also when they start together.

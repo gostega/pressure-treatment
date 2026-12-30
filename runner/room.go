@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -44,8 +45,8 @@ func ourBoxes(list string) []string {
 	return out
 }
 
-func runningBoxes() ([]string, error) {
-	out, err := exec.Command("virsh", "-c", libvirtURI, "list", "--name").Output()
+func runningBoxes(ctx context.Context) ([]string, error) {
+	out, err := exec.CommandContext(ctx, "virsh", "-c", libvirtURI, "list", "--name").Output()
 	if err != nil {
 		return nil, fmt.Errorf("virsh list: %w", err)
 	}
@@ -57,7 +58,7 @@ type room struct {
 	dir     string // where the lock files are
 	limit   int
 	every   time.Duration
-	running func() ([]string, error)
+	running func(context.Context) ([]string, error)
 	say     io.Writer
 }
 
@@ -83,7 +84,7 @@ func (r room) take(ctx context.Context, name string) (started func(), err error)
 	}
 	said := ""
 	for {
-		up, err := r.running()
+		up, err := r.running(ctx)
 		if err != nil {
 			free()
 			return nil, err
@@ -105,7 +106,7 @@ func (r room) take(ctx context.Context, name string) (started func(), err error)
 	ctx, stop := context.WithCancel(ctx)
 	go func() {
 		for sleep(ctx, min(r.every, 2*time.Second)) == nil {
-			up, err := r.running()
+			up, err := r.running(ctx)
 			if err != nil {
 				continue
 			}
@@ -118,6 +119,45 @@ func (r room) take(ctx context.Context, name string) (started func(), err error)
 		free()
 	}()
 	return stop, nil
+}
+
+// turn waits until box name may have a lab's one address. The lock is let go
+// when a runner ends, and a box kept with --keep outlives its runner, so the
+// file also says which box had the address last: that one has to be gone too.
+func (r room) turn(ctx context.Context, address, name string) (free func(), err error) {
+	ip, _, _ := strings.Cut(address, "/") // the target gives it as 172.28.0.60/24
+	free, err = r.lock(ctx, "address-"+ip, "another run has "+ip+", the lab's one place")
+	if err != nil {
+		return nil, err
+	}
+	file := filepath.Join(r.dir, "address-"+ip+".box")
+	last, err := os.ReadFile(file)
+	if err != nil && !os.IsNotExist(err) {
+		free()
+		return nil, err
+	}
+	for said := false; len(last) > 0; said = true {
+		up, err := r.running(ctx)
+		if err != nil {
+			free()
+			return nil, err
+		}
+		if !slices.Contains(up, string(last)) {
+			break
+		}
+		if !said {
+			fmt.Fprintf(r.say, "pt: waiting: %s is still up and has %s, the lab's one place\n", last, ip)
+		}
+		if err := sleep(ctx, r.every); err != nil {
+			free()
+			return nil, err
+		}
+	}
+	if err := os.WriteFile(file, []byte(name), 0o644); err != nil {
+		free()
+		return nil, err
+	}
+	return free, nil
 }
 
 // lock waits for a lock file. The kernel lets go of it if this process dies.

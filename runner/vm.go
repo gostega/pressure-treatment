@@ -167,7 +167,7 @@ func (v VM) up(ctx context.Context, o Options) (*box, error) {
 	}
 	if v.Spec.Address != "" {
 		// A lab has one address for its adopter, so runs in it take turns.
-		free, err := host.lock(ctx, "address-"+v.Spec.Address, "another run has "+v.Spec.Address+", the lab's one place")
+		free, err := host.turn(ctx, v.Spec.Address, b.name)
 		if err != nil {
 			return nil, err
 		}

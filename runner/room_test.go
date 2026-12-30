@@ -36,7 +36,7 @@ type host struct {
 	most int
 }
 
-func (h *host) running() ([]string, error) {
+func (h *host) running(context.Context) ([]string, error) {
 	h.Lock()
 	defer h.Unlock()
 	return append([]string{}, h.up...), nil
@@ -106,4 +106,43 @@ func TestWaitingSaysForWhatAndCanBeStopped(t *testing.T) {
 		t.Fatal(err)
 	}
 	started()
+}
+
+func TestALabsOneAddress(t *testing.T) {
+	h := &host{}
+	r := room{dir: t.TempDir(), limit: 3, every: time.Millisecond, running: h.running, say: &strings.Builder{}}
+	soon := func() context.Context {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
+		t.Cleanup(cancel)
+		return ctx
+	}
+	const lab = "172.28.0.60/24" // as a target writes it
+	free, err := r.turn(soon(), lab, "pt-kept")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.start("pt-kept")
+	if _, err := r.turn(soon(), lab, "pt-next"); err == nil {
+		t.Fatal("two runs had the address")
+	}
+	free() // its runner ends, and --keep leaves the box up
+	var said strings.Builder
+	r.say = &said
+	if _, err := r.turn(soon(), lab, "pt-next"); err == nil {
+		t.Fatal("a kept box's address was given away")
+	}
+	if !strings.Contains(said.String(), "pt-kept") {
+		t.Fatalf("it said %q, which doesn't name the box", said.String())
+	}
+	other, err := r.turn(soon(), "172.28.0.61/24", "pt-elsewhere")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other()
+	h.stop("pt-kept")
+	free, err = r.turn(soon(), lab, "pt-next")
+	if err != nil {
+		t.Fatal(err)
+	}
+	free()
 }
