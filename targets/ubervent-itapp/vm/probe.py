@@ -29,13 +29,22 @@ def ubervent(c, gone=False):
 
 
 def itapp(c, gone=False):
-    # Everything an item is joined to other than its place, which is how it
-    # can say who has it.
+    # Everything an item is joined to other than its place, and who has it.
     linked = {}
     for a, b, an, bn in c.execute("""select l.from_item, l.to_item, x.name, y.name from links l
             join items x on x.id = l.from_item join items y on y.id = l.to_item where l.kind != 'located-in'"""):
         linked.setdefault(a, []).append(bn)
         linked.setdefault(b, []).append(an)
+    # A loan is in the history and nowhere else (itapp's ADR 0019). It is on
+    # while the latest thing said is that it was lent. An itapp from before
+    # that has no such events.
+    who = {}
+    for i, kind, payload in c.execute("""select item_id, kind, payload_json from events
+            where kind in ('item.lent', 'item.returned') order by seq"""):
+        who[i] = json.loads(payload)["to"]["name"] if kind == "item.lent" else None
+    for i, name in who.items():
+        if name:
+            linked.setdefault(i, []).append(name)
     return [{"id": i, "tag": t, "kind": k, "name": n, "in": p, "second": s, "fields": f, "body": b, "rank": r, "record": rr,
              "status": st, "linked": linked.get(i, [])}
             for i, t, k, n, p, s, f, b, r, rr, st in c.execute(
