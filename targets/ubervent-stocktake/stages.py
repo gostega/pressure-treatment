@@ -21,6 +21,11 @@ def when(text):
     return datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
+def days(a, b):
+    """Calendar days from a to b. The box keeps UTC, so its dates are UTC's."""
+    return (b - a).days
+
+
 def judge(house, p):
     stages = {}
 
@@ -83,23 +88,22 @@ def judge(house, p):
     stage("short_things_listed", buy == ["Diced tomatoes", "Rolled oats"], f"to buy: {', '.join(buy) or 'nothing'}")
 
     drill = called("Cordless drill")
-    day = None
+    day = away = None
     for e in p["events"]:  # in order; going anywhere ends it
         if drill and e["entity_id"] == drill[0]["id"]:
             if e["kind"] == "move":
-                day = None
+                day = away = None
             elif e["kind"] == "back-by-set":
                 day = json.loads(e["payload"])["after"]["date"] or None
+                away = days(when(e["recorded_at"]).date(), datetime.date.fromisoformat(day)) if day else None
     who = nodes.get(drill[0]["parent_id"], {}).get("name", "nobody") if drill else "nobody"
-    started = when(p["events"][-1]["recorded_at"]) if p["events"] else None
-    due = [(started + datetime.timedelta(days=n)).date().isoformat() for n in (8, 9, 10)] if started else []
-    stage("drill_due_back", "abel" in who.lower() and day in due, f"{who} has it, {'back by ' + day if day else 'no day said'}")
+    stage("drill_due_back", "abel" in who.lower() and away == 9, f"{who} has it, {f'back by {day}, {away} days on' if day else 'no day said'}")
 
     tent = called("Tent")
     moves = [e for e in p["events"] if tent and e["entity_id"] == tent[0]["id"] and e["kind"] == "move"]
-    ago = (when(moves[-1]["recorded_at"]) - when(moves[-1]["occurred_at"])).total_seconds() / 86400 if moves else 0
+    ago = days(when(moves[-1]["occurred_at"]).date(), when(moves[-1]["recorded_at"]).date()) if moves else 0
     at = path(tent[0]["parent_id"]) if tent else "nothing"
-    stage("tent_two_days_ago", at == FAR and 1 <= ago <= 3, f"in {at}, moved {ago:.1f} days before it was written down")
+    stage("tent_two_days_ago", at == FAR and ago == 2, f"in {at}, moved {ago} days before it was written down")
     return stages
 
 

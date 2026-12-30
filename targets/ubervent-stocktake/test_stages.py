@@ -70,6 +70,17 @@ class Stages(unittest.TestCase):
         p["events"].insert(2, {**p["events"][0]})
         self.assertEqual(self.missed(p), ["drill_due_back"])
 
+    def test_the_day_before_or_after(self):
+        for day, reached in (("2026-12-27", False), ("2026-12-28", True), ("2026-12-29", False)):
+            for clock in ("T00:00:00.000Z", "T23:59:00.000Z"):  # the time of day doesn't matter
+                p, _ = good()
+                p["events"][-1]["occurred_at"] = day + clock
+                self.assertEqual(self.missed(p), [] if reached else ["tent_two_days_ago"], day + clock)
+        for day, reached in (("2027-01-07", False), ("2027-01-08", True), ("2027-01-09", False)):
+            p, _ = good()
+            p["events"][1]["payload"] = json.dumps({"after": {"date": day}})
+            self.assertEqual(self.missed(p), [] if reached else ["drill_due_back"], day)
+
     def test_found_by_whoever_asked(self):
         p, _ = good()
         p["wanted"][0]["ended_by"] = "f"
