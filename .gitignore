@@ -1,5 +1,5 @@
 # A run's record is a record of use, not source: it is kept in the
 # maintainer's notes, never here (ADR 0013).
-/runs/
+/runs
 /pt
 __pycache__/

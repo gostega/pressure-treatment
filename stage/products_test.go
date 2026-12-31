@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gostega/pressure-treatment/company"
 	"github.com/gostega/pressure-treatment/target"
 )
 
@@ -66,6 +67,27 @@ func TestStageAlso(t *testing.T) {
 		if _, err := stageAlso(o, t.TempDir(), t.TempDir()); err == nil {
 			t.Errorf("%s: staged", name)
 		}
+	}
+}
+
+// Worktrees can share one folder of runs, and pick the same id on the same day.
+func TestOneStageToAFolder(t *testing.T) {
+	o := Options{Repo: productRepo(t, "x"), Commit: "HEAD", RunDir: filepath.Join(t.TempDir(), "run"), Target: target.Target{ID: "x", Checkout: "x"},
+		Company: company.Company{Artifacts: "documents"}}
+	errs := make(chan error, 6)
+	for range cap(errs) {
+		go func() { _, err := Stage(o); errs <- err }()
+	}
+	refused := 0
+	for range cap(errs) {
+		if err := <-errs; err != nil && strings.Contains(err.Error(), "never reused") {
+			refused++
+		} else {
+			t.Logf("the one that went on: %v", err)
+		}
+	}
+	if refused != cap(errs)-1 {
+		t.Fatalf("%d of %d were refused, want all but one", refused, cap(errs))
 	}
 }
 

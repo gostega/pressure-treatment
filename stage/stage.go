@@ -129,6 +129,10 @@ func Stage(o Options) (Manifest, error) {
 			return m, err
 		}
 	}
+	// Mkdir fails if it is there, so of two stages at once only one goes on.
+	if err := os.Mkdir(ws, 0o755); err != nil {
+		return m, fmt.Errorf("%w; a run directory is never reused", err)
+	}
 	brDir := filepath.Join(ws, o.Target.Checkout)
 	if err := archive(o.Repo, sha, brDir); err != nil {
 		return m, err

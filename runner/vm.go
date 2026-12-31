@@ -50,7 +50,11 @@ func (v VM) Run(ctx context.Context, o Options) (Result, error) {
 	}
 	box, err := v.up(ctx, o)
 	if box != nil && !o.Keep {
-		defer box.destroy()
+		defer func() {
+			if err := box.destroy(); err != nil {
+				fmt.Fprintf(os.Stderr, "pt: %v\n", err)
+			}
+		}()
 	}
 	if err != nil {
 		return Result{Backend: v.Name()}, err
@@ -124,6 +128,7 @@ type box struct {
 	log    *os.File
 	vols   []string        // libvirt volumes made for media, removed with the box
 	disks  map[string]disk // how each medium is attached, by id
+	free   func()          // gives the lab's address back; nil without a lab
 }
 
 func vmName(runDir string) string { return containerName(runDir) }
@@ -160,7 +165,40 @@ func (v VM) up(ctx context.Context, o Options) (*box, error) {
 	} else {
 		fmt.Fprintf(log, "pt: vm %s, no lab network\n", b.name)
 	}
-	if err := b.vagrant(ctx, "up", "--no-tty"); err != nil {
+	host, err := hostRoom()
+	if err != nil {
+		return nil, err
+	}
+	if err := host.unused(ctx, b.name); err != nil {
+		log.Close()
+		return nil, err
+	}
+	if v.Spec.Address != "" {
+		// A lab has one address for its adopter, so runs in it take turns.
+		free, err := host.turn(ctx, v.Spec.Address, b.name)
+		if err != nil {
+			return nil, err
+		}
+		b.free = free
+	}
+	started, err := host.take(ctx, b.name)
+	if err != nil {
+		if b.free != nil {
+			b.free()
+		}
+		log.Close()
+		return nil, err
+	}
+	err = b.vagrant(ctx, "up", "--no-tty")
+	if ctx.Err() != nil {
+		// Cut off part way: libvirt may still be starting the box, and there
+		// is nothing in it to keep. It goes before the next run counts.
+		err := errors.Join(ctx.Err(), b.destroy())
+		started()
+		return nil, fmt.Errorf("vagrant up: %w (see %s)", err, log.Name())
+	}
+	started()
+	if err != nil {
 		return b, fmt.Errorf("vagrant up: %w (see %s)", err, log.Name())
 	}
 	cfg, err := b.output("vagrant", "ssh-config", b.name)
@@ -198,11 +236,15 @@ func (b *box) output(name string, args ...string) ([]byte, error) {
 	return c.Output()
 }
 
-func (b *box) destroy() {
+// destroy removes the box. An error means it may still be there, holding its
+// memory and its place, and says how to stop it.
+func (b *box) destroy() (err error) {
 	fmt.Fprintf(b.log, "pt: destroying %s\n", b.name)
 	c := exec.Command("vagrant", "destroy", "-f", b.name)
 	c.Dir, c.Env, c.Stdout, c.Stderr = b.vmDir, b.env, b.log, b.log
-	_ = c.Run()
+	if err = c.Run(); err != nil {
+		err = fmt.Errorf("%s was not destroyed: %w. If it is still up, stop it with `virsh -c %s destroy %s`", b.name, err, libvirtURI, b.name)
+	}
 	for _, vol := range b.vols {
 		// vagrant destroy removes the disks attached to the domain; this
 		// is for a box that never got that far.
@@ -214,6 +256,10 @@ func (b *box) destroy() {
 		}
 	}
 	b.log.Close()
+	if b.free != nil {
+		b.free()
+	}
+	return err
 }
 
 // sshArgs runs script on the box as user, through bash -c.

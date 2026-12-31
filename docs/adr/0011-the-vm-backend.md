@@ -141,3 +141,28 @@ checks for testers inside throwaway VMs."*
 - `run.json` records `permission_mode`. A run without the field was made with
   `acceptEdits`, so a vm run from before this change and one from after differ
   in more than the variable under test.
+
+## Amendment 3 (2026-12-30): several runs on one host
+
+James, 2026-12-30: *"set up a way for me to request a pressure-treatment of
+something … I may be working on multiple projects and wanting to kick off a PT
+on those."* Two runs side by side already worked: a run's box, folder and
+filter carry its own name. What was missing was a limit, and one shared thing.
+
+- **Three boxes at once** (`PT_VM_MAX`). A run that finds the host full waits,
+  and says which boxes it is waiting for. What is counted is libvirt's running
+  domains called `pt-…`, so one kept with `--keep` counts, and one whose
+  runner died does too. A run stopped while its box is starting removes the box
+  before the next run counts, with `--keep` too: there is nothing in it yet.
+- **A run whose own box is still up is refused**, not made to wait for it. The
+  box is a used one, so the answer is to stop it and stage a new run.
+- **Runs in a lab take turns.** A lab gives its adopter one address, so a
+  second run there waits until the first box is gone, also when that one was
+  kept with `--keep` or its runner died.
+- The lock files are in the user's cache folder, and the kernel lets go of them
+  when a run dies.
+- This is for one account on the host. A second one has a cache folder of its
+  own, so its starts are not kept apart from these, though its boxes count.
+- `runs` may be a link, so that worktrees can share one folder of runs and
+  never give two runs the same id. Of two stages into one folder, the second is
+  refused, also when they start together.
