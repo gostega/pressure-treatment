@@ -251,3 +251,24 @@ of what is being asked.
 things ticked off in the shop and then unpacked by scanning, which can count
 them twice, seven labels in view of which one stays, and second copies of a book
 of which only one has a label.
+
+## Amendment 5, 2026-12-30: a house that doesn't stand still
+
+Ubervent gained a stocktake, a number to keep, asking the house for something,
+a day to be back by, and writing a move down late. No household above meets any
+of them.
+
+**A target of its own again**, `targets/ubervent-stocktake/`, with company
+`dunmarrow-stocktake`. The persona is the scanner weekend's, and the machine,
+the phone and `hands` are the pantry's, by link. The probe now also reads the
+journal, what is wanted and the counts that were saved. It only adds to what
+the earlier checkers read.
+
+**The traps:** lunch comes in the middle of the count, and what was eaten and
+bought is said in the app before the count is finished. A minimum is for two
+brands together and then one of them is carried away. There are two places called
+Shelf 2. Whoever finds the lost thing isn't whoever asked for it.
+
+**The first run** (2026-12-30, 166 calls) reached eight of the nine. It said the
+number to keep was in and the app had it on the other shelf, which is what the
+checker is for.

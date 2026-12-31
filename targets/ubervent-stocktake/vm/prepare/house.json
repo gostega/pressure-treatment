@@ -1,0 +1,304 @@
+{
+ "people": [
+  "Fergus",
+  "Moira"
+ ],
+ "hands": {
+  "up_to": 8,
+  "signal": true
+ },
+ "places": [
+  {
+   "key": "house",
+   "kind": "site",
+   "name": "Dunmarrow house"
+  },
+  {
+   "key": "kitchen",
+   "kind": "room",
+   "name": "Kitchen",
+   "in": "house"
+  },
+  {
+   "key": "pantry",
+   "kind": "fixture",
+   "name": "Pantry",
+   "in": "kitchen",
+   "label": true
+  },
+  {
+   "key": "laundry",
+   "kind": "room",
+   "name": "Laundry",
+   "in": "house"
+  },
+  {
+   "key": "cupboard",
+   "kind": "fixture",
+   "name": "Laundry cupboard",
+   "in": "laundry",
+   "label": true
+  },
+  {
+   "key": "garage",
+   "kind": "room",
+   "name": "Garage",
+   "in": "house"
+  },
+  {
+   "key": "garage shelf 1",
+   "kind": "fixture",
+   "name": "Shelf 1",
+   "in": "garage",
+   "label": true
+  },
+  {
+   "key": "garage shelf 2",
+   "kind": "fixture",
+   "name": "Shelf 2",
+   "in": "garage",
+   "label": true
+  },
+  {
+   "key": "storeroom",
+   "kind": "room",
+   "name": "Storeroom",
+   "in": "house"
+  },
+  {
+   "key": "storeroom shelf 1",
+   "kind": "fixture",
+   "name": "Shelf 1",
+   "in": "storeroom",
+   "label": true
+  },
+  {
+   "key": "storeroom shelf 2",
+   "kind": "fixture",
+   "name": "Shelf 2",
+   "in": "storeroom",
+   "label": true
+  }
+ ],
+ "products": [
+  {
+   "key": "p tomatoes",
+   "kind": "grocery",
+   "name": "Diced tomatoes",
+   "versions": [
+    {
+     "key": "v corrimal",
+     "attrs": {
+      "brand": "Corrimal",
+      "size": "400 g"
+     },
+     "code": "9501100400017"
+    },
+    {
+     "key": "v marrane",
+     "attrs": {
+      "brand": "Marrane",
+      "size": "400 g"
+     },
+     "code": "9502000400619"
+    }
+   ]
+  },
+  {
+   "key": "p chickpeas",
+   "kind": "grocery",
+   "name": "Chickpeas",
+   "versions": [
+    {
+     "key": "v chick",
+     "attrs": {
+      "brand": "Corrimal",
+      "size": "400 g"
+     },
+     "code": "9501100410023"
+    }
+   ]
+  },
+  {
+   "key": "p coconut",
+   "kind": "grocery",
+   "name": "Coconut milk",
+   "versions": [
+    {
+     "key": "v tambree",
+     "attrs": {
+      "brand": "Tambree",
+      "size": "400 ml"
+     },
+     "code": "9502000400206"
+    }
+   ]
+  },
+  {
+   "key": "p rice",
+   "kind": "grocery",
+   "name": "Rice",
+   "versions": [
+    {
+     "key": "v hobwell",
+     "attrs": {
+      "brand": "Hobwell",
+      "size": "1 kg"
+     },
+     "code": "9502000600408"
+    }
+   ]
+  },
+  {
+   "key": "p oats",
+   "kind": "grocery",
+   "name": "Rolled oats",
+   "versions": [
+    {
+     "key": "v oats",
+     "attrs": {
+      "brand": "Hobwell",
+      "size": "750 g"
+     },
+     "code": "9502000700993"
+    }
+   ]
+  }
+ ],
+ "things": [
+  {
+   "key": "corrimal line",
+   "kind": "grocery",
+   "name": "Diced tomatoes",
+   "in": "pantry",
+   "count": 8,
+   "product": "p tomatoes",
+   "version": "v corrimal"
+  },
+  {
+   "key": "marrane line",
+   "kind": "grocery",
+   "name": "Diced tomatoes",
+   "in": "pantry",
+   "count": 3,
+   "product": "p tomatoes",
+   "version": "v marrane"
+  },
+  {
+   "key": "chickpea line",
+   "kind": "grocery",
+   "name": "Chickpeas",
+   "in": "pantry",
+   "count": 4,
+   "product": "p chickpeas",
+   "version": "v chick"
+  },
+  {
+   "key": "coconut line",
+   "kind": "grocery",
+   "name": "Coconut milk",
+   "in": "pantry",
+   "count": 4,
+   "product": "p coconut",
+   "version": "v tambree"
+  },
+  {
+   "key": "rice line",
+   "kind": "grocery",
+   "name": "Rice",
+   "in": "pantry",
+   "count": 2,
+   "product": "p rice",
+   "version": "v hobwell"
+  },
+  {
+   "key": "oats line",
+   "kind": "grocery",
+   "name": "Rolled oats",
+   "in": "pantry",
+   "count": 2,
+   "product": "p oats",
+   "version": "v oats"
+  },
+  {
+   "key": "tin opener",
+   "name": "Tin opener",
+   "in": "pantry",
+   "label": true
+  },
+  {
+   "key": "scales",
+   "name": "Kitchen scales",
+   "in": "pantry",
+   "label": true
+  },
+  {
+   "key": "head torch",
+   "name": "Head torch",
+   "in": "garage shelf 1",
+   "label": true
+  },
+  {
+   "key": "drill",
+   "name": "Cordless drill",
+   "in": "garage shelf 1",
+   "label": true
+  },
+  {
+   "key": "tent",
+   "name": "Tent",
+   "in": "garage shelf 2",
+   "label": true
+  },
+  {
+   "key": "ladder",
+   "name": "Step ladder",
+   "in": "storeroom",
+   "label": true
+  }
+ ],
+ "bags": [
+  {
+   "key": "corrimal tin",
+   "n": 6,
+   "code": "9501100400017",
+   "look": "A red tin. CORRIMAL Diced Tomatoes, 400 g.",
+   "at": "on the pantry shelf"
+  },
+  {
+   "key": "marrane tin",
+   "n": 3,
+   "code": "9502000400619",
+   "look": "A yellow tin. MARRANE Chopped & Diced Tomatoes, 400 g.",
+   "at": "on the pantry shelf"
+  },
+  {
+   "key": "chickpea tin",
+   "n": 4,
+   "code": "9501100410023",
+   "look": "A tin with a brown band. CORRIMAL Chick Peas, 400 g.",
+   "at": "on the pantry shelf"
+  },
+  {
+   "key": "tambree tin",
+   "n": 5,
+   "code": "9502000400206",
+   "look": "A blue tin. TAMBREE Coconut Milk, 400 ml.",
+   "at": "on the pantry shelf"
+  },
+  {
+   "key": "rice",
+   "n": 2,
+   "code": "9502000600408",
+   "look": "A bag. HOBWELL Long Grain Rice, 1 kg.",
+   "at": "on the pantry shelf"
+  },
+  {
+   "key": "new chickpea tin",
+   "n": 3,
+   "code": "9501100410023",
+   "look": "A tin with a brown band. CORRIMAL Chick Peas, 400 g. The same as the four on the shelf.",
+   "at": "in Moira's bag, not here before lunch"
+  }
+ ]
+}

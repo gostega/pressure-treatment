@@ -23,6 +23,7 @@ test:
 	python3 -m unittest discover -s targets/ubervent-itapp-wants -p 'test_*.py'
 	python3 -m unittest discover -s targets/ubervent-pantry -p 'test_*.py'
 	python3 -m unittest discover -s targets/ubervent-scanner -p 'test_*.py'
+	python3 -m unittest discover -s targets/ubervent-stocktake -p 'test_*.py'
 
 build:
 	go build -o pt ./cmd/pt

@@ -1,0 +1,14 @@
+# The Dunmarrow house at the end of the year (ADR 0016, amendment 5): the food
+# has been in Ubervent for months, the numbers have drifted, and the house goes
+# on being used while they are put right. A company of its own because a run is
+# given every document its company has. The people and the brands are invented.
+id: dunmarrow-stocktake
+name: the Dunmarrow house at the end of the year
+artifacts: documents
+target: ubervent-stocktake
+provides:
+  - note from Moira
+  - page of what happens at the weekend
+brief: >
+  Two people, one kitchen, a garage and a storeroom. The house and its food are
+  in Ubervent, and what it says about the pantry is not quite what is there.

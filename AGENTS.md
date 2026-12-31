@@ -111,6 +111,10 @@ A fourth, `targets/ubervent-scanner/` (amendment 4), is the same house months
 later, with many things to do at once, a slow signal and none. It shares the
 pantry's `vm/`. Company `dunmarrow-january`, persona `household-sorter-weekend`;
 staged with `TARGET=ubervent-scanner REPO=../ubervent`.
+A fifth, `targets/ubervent-stocktake/` (amendment 5), is the same house at the end
+of the year: a count that lunch interrupts, a number to keep, something lost and
+asked for, a loan with a day. Company `dunmarrow-stocktake`, the same persona; staged
+with `TARGET=ubervent-stocktake REPO=../ubervent`.
 
 ## Read in this order
 
