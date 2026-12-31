@@ -19,7 +19,7 @@ build:
 also:
   - id: ubervent
     name: Ubervent
-    keep: [README.md, CHANGELOG.md, spec.md, docs/design.md, docs/adr]
+    keep: [README.md, CHANGELOG.md, spec.md, docs/design.md, docs/events.md, docs/adr]
     build:
       run: [make, build]
       binary: ubervent
