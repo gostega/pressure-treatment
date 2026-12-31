@@ -116,6 +116,11 @@ of the year: a count that lunch interrupts, a number to keep, something lost and
 asked for, a loan with a day. Company `dunmarrow-stocktake`, the same persona; staged
 with `TARGET=ubervent-stocktake REPO=../ubervent`.
 
+**The idea mode (2027-01-01, ADR 0017).** `skills/pressure-treat-idea/` walks an
+idea through before it is built. It uses none of the runner: no target, no `pt`.
+`walks.py` counts the steps and fills in the page. The page's format is
+provisional until James has reviewed it.
+
 ## Read in this order
 
 1. `DESIGN.md` — the loop, personas, companies, the run record, the issue

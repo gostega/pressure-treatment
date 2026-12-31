@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TODO the idea, in a few words</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1614);--soft:light-dark(#eef1f0,#19221f);--ink:light-dark(#14201d,#e9f0ed);--mute:light-dark(#4c5b56,#a9b8b2);--line:light-dark(#cdd7d3,#33413c);--green:#0b5d45;--gt:light-dark(#0b5d45,#74d6b1);--mint:#74d6b1;--sun:#f6c945;--warn:light-dark(#8a3b00,#ffb482)}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{line-height:1.15;margin:0;text-wrap:balance}h1{font-size:clamp(30px,4.5vw,46px)}h2{font-size:28px}h3{font-size:21px}h4{font-size:17px}p{margin:.6em 0;max-width:68ch}
+.pad{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+header{background:var(--green);color:#fff;padding-block:40px}header p{font-size:18px}
+blockquote{margin:0 0 20px;padding-left:14px;border-left:3px solid var(--mint);max-width:68ch}blockquote small{display:block;font-size:14px}
+.wrap{display:grid;grid-template-columns:170px minmax(0,1fr);gap:36px;padding-block:40px 64px}
+nav{position:sticky;top:20px;align-self:start;border-left:2px solid var(--line);font-size:15px}
+nav a{display:block;padding:6px 0 6px 14px;margin-left:-2px;border-left:3px solid transparent;color:var(--mute);text-decoration:none}
+nav a.on{border-color:var(--gt);color:var(--ink);font-weight:600}
+section{margin-bottom:56px}
+.q{display:grid;grid-template-columns:44px minmax(0,1fr);padding:16px 0;border-top:1px solid var(--line)}.q>b{font-size:26px;line-height:1;color:var(--gt)}.q p{margin:.35em 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}th:first-child,td:first-child{text-align:left;min-width:110px}th{font-size:14.5px;vertical-align:bottom}
+td small{display:block;color:var(--warn)}tr.pick td{background:color-mix(in srgb,var(--mint) 28%,transparent);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:18px;align-items:start}
+.col{background:var(--soft);border-radius:14px;overflow:hidden}.top{padding:16px}.pick .top{background:var(--green);color:#fff}
+.top p{margin:.4em 0;font-size:15px}.tag{font-size:14px;font-weight:600}.top .early{font-weight:600}
+.big{display:flex;align-items:baseline;gap:8px;font-size:14.5px;margin-top:8px}.big b{font-size:42px;line-height:1}
+.t{padding:14px 16px;border-top:1px solid var(--line)}.t h4{display:flex;justify-content:space-between;gap:8px}.t h4 span{white-space:nowrap;color:var(--gt)}
+ol{list-style:none;margin:10px 0 0;padding:0}ol li{display:grid;grid-template-columns:42px minmax(0,1fr);padding:6px 0;font-size:15.5px;line-height:1.38}
+ol li>b,.new{color:var(--gt)}ol small{display:block;font-size:14px;color:var(--mute);margin-top:2px}.new{font-size:13px;font-weight:600}
+.note{font-style:italic;font-size:14.5px;margin:.6em 0 0}.t ul{margin:.5em 0 0;padding-left:18px;font-size:14.5px}
+summary{padding:12px 16px;min-height:44px;cursor:pointer;font-weight:600;border-top:1px solid var(--line)}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}nav{position:static;display:flex;overflow-x:auto;border:0;border-bottom:1px solid var(--line)}nav a{flex:none;border:0;padding:10px 14px 10px 0;min-height:44px}.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.cols{grid-template-columns:minmax(0,1fr)}th,td{padding:8px 4px;font-size:14px}}
+</style></head><body>
+<header class="pad">
+<blockquote><small>The goal</small><!-- walks:goal --></blockquote>
+<h1>TODO the recommendation, as an instruction</h1>
+<p>TODO why this one best fits the goal, and what it costs beside the quickest one</p>
+</header>
+<div class="wrap pad"><nav aria-label="On this page" id="rail"></nav><main>
+<section><h2 id="decide">What to decide</h2><p>A reply like “1 yes, 2 no” is enough.</p>
+<!-- At most four. Say so here if one of them goes against the app's own rules. -->
+<div class="q"><b>1</b><div><h3>TODO the question?</h3><p><strong>I’d say yes.</strong> TODO the reason, and what happens if the answer is no</p></div></div>
+</section>
+<section><h2 id="today">What happens today</h2><p>TODO what the real app did when it was tried, with a screenshot, or what people do now</p></section>
+<section><h2 id="counts">Steps for each job</h2><p>A step is one thing you do. Waiting and reading count as nothing, so read the columns too.</p><div class="scroll"><!-- walks:table --></div></section>
+<section><h2 id="final">The best ones, step by step</h2><div class="cols"><!-- walks:finalists --></div></section>
+<section><h2 id="rest">The others</h2><p>TODO why each was dropped</p><div class="cols"><!-- walks:others --></div></section>
+<section><h2 id="fixes">Fixes nobody has walked through</h2><p>TODO what the last testers still found, and the fix proposed for each</p></section>
+<section><h2 id="limits">What this can’t tell you</h2><p>The testers are AI agents imagining it. The step counts and the gaps they found are worth trusting. How often a mistake would happen, and how it feels, are guesses. TODO what only a real person or device can settle here</p></section>
+</main></div>
+<script>{
+const hs=[...document.querySelectorAll('main h2')],rail=document.getElementById('rail');
+for(const h of hs){const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent;rail.append(a)}
+const mark=()=>{let k=0;hs.forEach((h,i)=>{if(h.getBoundingClientRect().top<160)k=i});if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)k=hs.length-1;[...rail.children].forEach((a,i)=>a.classList.toggle('on',i===k))};
+addEventListener('scroll',mark,{passive:true});mark();
+}</script></body></html>

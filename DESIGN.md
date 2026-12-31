@@ -36,7 +36,7 @@ check, the scorer command, and where issues go (ADR 0007). The rest of this
 document describes the loop with blast-radius as the example; read
 "blast-radius" as "the target" wherever the loop is concerned.
 
-## Two modes
+## Three modes
 
 *Setup*: can a stranger get this running from its README? An empty machine, a
 short stay, stages. *Depth* (ADR 0016): does it hold up in use? A machine with
@@ -44,6 +44,12 @@ a past, products together, a longer stay; then the operator's session, never
 the adopter, goes through the target's own registers (personas, scenarios,
 invariants, features, gotchas, design intent) against what happened, and
 marks each entry held, broken or not exercised.
+
+*Idea* (ADR 0017): is it the right thing to build? There is no product yet, or not
+this part of it. Testers walk several versions of a design in their heads, step
+by step, and the owner gets one page to decide from. No machine, no company, no
+score, and nothing the rest of this document describes. It is a skill,
+`skills/pressure-treat-idea/`, run from the app's own session.
 
 ## Vocabulary
 
