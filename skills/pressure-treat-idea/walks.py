@@ -41,14 +41,16 @@ def steps(task):
 def load(path):
     """idea.json with each walk's tasks read in, by job id."""
     path = Path(path)
-    idea = json.loads(path.read_text())
+    idea = json.loads(path.read_text(encoding="utf-8"))
     ids = [j["id"] for j in idea["jobs"]]
+    if len(set(ids)) != len(ids):
+        raise Bad(f"two jobs have the same id: {ids}")
     for m in idea["methods"]:
         if not m["walks"]:
             raise Bad(f"{m['key']}: nobody has walked it")
         for w in m["walks"]:
             try:
-                got = json.loads((path.parent / w["file"]).read_text())
+                got = json.loads((path.parent / w["file"]).read_text(encoding="utf-8"))
                 w["tasks"] = {str(t["id"]): t for t in got["tasks"]}
                 w["n"] = {i: steps(t) for i, t in w["tasks"].items()}
                 w["trouble"] = [t["what"] for t in got.get("trouble", [])]
@@ -141,7 +143,7 @@ def column(idea, m):
     stops = early(idea, w)
     warn = f"<p class=\"early\">Stops early: {escape(', '.join(stops))} not finished.</p>" if stops else ""
     more = "".join(
-        f"<details><summary>{escape(o['who'])}: {total(idea, o)} steps</summary>{walked(idea, o)}</details>" for o in others
+        f"<details><summary>{escape(o['who'])}: {total(idea, o)} steps{', stops early' if early(idea, o) else ''}</summary>{walked(idea, o)}</details>" for o in others
     )
     return (
         f"<article class=\"col{' pick' if m.get('pick') else ''}\"><div class=\"top\"><div class=\"tag\">{escape(m.get('tag', ''))}</div>"
@@ -168,11 +170,12 @@ def page(idea, template):
 
 
 def main(args):
+    sys.stdout.reconfigure(encoding="utf-8")  # the page says it is
     try:
         if len(args) == 2 and args[0] == "count":
             print(count(load(args[1])))
         elif len(args) == 3 and args[0] == "page":
-            print(page(load(args[1]), Path(args[2]).read_text()))
+            print(page(load(args[1]), Path(args[2]).read_text(encoding="utf-8")))
         else:
             sys.exit(__doc__)
     except (Bad, OSError, KeyError, ValueError) as e:

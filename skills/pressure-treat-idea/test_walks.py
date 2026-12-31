@@ -1,5 +1,8 @@
 import json
+import os
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -37,7 +40,7 @@ class Walks(unittest.TestCase):
         self.put("c.json", walk(first=1))
 
     def put(self, name, what):
-        (self.dir / name).write_text(json.dumps(what))
+        (self.dir / name).write_text(json.dumps(what), encoding="utf-8")
 
     def load(self):
         self.put("idea.json", self.idea)
@@ -64,6 +67,29 @@ class Walks(unittest.TestCase):
         with self.assertRaisesRegex(walks.Bad, "c.json.*finished"):
             self.load()
 
+    def test_a_second_tester_who_stopped_early_says_so_while_folded_away(self):
+        self.put("b.json", walk(finished=False))
+        idea = self.load()
+        self.assertIn("Returning tester: 3 steps, stops early</summary>", walks.column(idea, idea["methods"][0]))
+        self.put("b.json", walk())
+        idea = self.load()
+        self.assertIn("Returning tester: 3 steps</summary>", walks.column(idea, idea["methods"][0]))
+
+    def test_two_jobs_with_one_id_are_refused(self):
+        self.idea["jobs"].append({"id": "1", "name": "Another"})
+        with self.assertRaisesRegex(walks.Bad, "same id"):
+            self.load()
+
+    def test_the_page_is_utf8_whatever_the_machine_uses(self):
+        self.load()
+        template = (HERE / "references/page.html").read_text(encoding="utf-8")
+        (self.dir / "page.html").write_text(re.sub(r"TODO[^<\n]*", "words", template), encoding="utf-8")
+        env = {**os.environ, "LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0"}
+        env.pop("PYTHONIOENCODING", None)
+        got = subprocess.run([sys.executable, HERE / "walks.py", "page", self.dir / "idea.json", self.dir / "page.html"], env=env, capture_output=True)
+        self.assertEqual(got.returncode, 0, got.stderr)
+        self.assertIn("What this can’t tell you", got.stdout.decode("utf-8"))
+
     def test_a_job_nobody_walked_is_refused(self):
         w = walk()
         w["tasks"].pop()
@@ -78,7 +104,7 @@ class Walks(unittest.TestCase):
                 self.load()
 
     def test_the_page_is_refused_until_it_is_written(self):
-        template = (HERE / "references/page.html").read_text()
+        template = (HERE / "references/page.html").read_text(encoding="utf-8")
         with self.assertRaisesRegex(walks.Bad, "TODO the recommendation"):
             walks.page(self.load(), template)
         out = walks.page(self.load(), re.sub(r"TODO[^<\n]*", "words", template))
