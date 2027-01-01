@@ -1,0 +1,20 @@
+{
+ "name": "Wilf",
+ "start": "2027-01-06",
+ "due": "2027-03-01",
+ "closed": ["2027-01-26"],
+ "replies_after": 1,
+ "answers": {"write": 2, "ring": null},
+ "lost": "Not sure what you mean, sorry",
+ "topics": [
+  {"id": "stand", "words": ["stand", "330(?:\\.00)?"],
+   "write": [{"says": "I'll look for it"}, {"says": "Found it", "file": "stand.txt", "after": 3, "with": "the stand"}],
+   "ring": [{"says": "It's here somewhere. I'll send it", "file": "stand.txt", "after": 3, "with": "the stand"}]},
+  {"id": "van", "words": ["van"],
+   "write": [{"says": "All work", "settles": true}],
+   "ring": [{"says": "All work", "settles": true}]},
+  {"id": "else", "vague": true, "words": ["anything", "missing", "invoices?", "receipts?"],
+   "write": [{"says": "don't think so"}],
+   "ring": [{"says": "Don't think so"}]}
+ ]
+}

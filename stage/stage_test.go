@@ -162,3 +162,45 @@ func TestIssueTemplate(t *testing.T) {
 		}
 	}
 }
+
+// A baseline has no product: the workspace is the papers and an empty out/,
+// and what is behind the company and its answers are in neither (ADR 0018).
+func TestStageBaseline(t *testing.T) {
+	c, err := company.Load("../targets/bas-by-hand/example/company.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := persona.Load("../targets/bas-by-hand/example-persona.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tg, err := target.Load("../targets/bas-by-hand/target.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stageIt := func(c company.Company) (Manifest, error) {
+		return Stage(Options{RunID: "r", Persona: p, Company: c, Target: tg, Repo: "..", Commit: "HEAD",
+			RunDir: filepath.Join(t.TempDir(), "r"), CompanyDir: "/elsewhere/example"})
+	}
+	m, err := stageIt(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for f := range m.Files {
+		if !strings.HasPrefix(f, "company/") {
+			t.Errorf("more than the papers: %s", f)
+		}
+	}
+	if len(m.Files) != 3 || m.CompanyDir != "/elsewhere/example" || len(m.TargetCommit) != 40 {
+		t.Errorf("%+v", m)
+	}
+	// Answers put among the papers by mistake stop the stage.
+	dir := filepath.Join(t.TempDir(), "example")
+	os.MkdirAll(filepath.Join(dir, "documents", "key"), 0o755)
+	os.WriteFile(filepath.Join(dir, "documents", "README.md"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(dir, "documents", "key", "figures.json"), []byte("{}"), 0o644)
+	c.Dir = dir
+	if _, err := stageIt(c); err == nil || !strings.Contains(err.Error(), "answer-key") {
+		t.Errorf("answers among the papers: %v", err)
+	}
+}

@@ -125,12 +125,24 @@ func cmdStage(args []string) error {
 		}
 		*targetID, *repo = "blast-radius", *br
 	}
-	if *personaPath == "" || *companyDir == "" || *targetID == "" || *repo == "" || *commit == "" || *runDir == "" {
-		return fmt.Errorf("stage: --persona, --company, --target, --repo, --commit and --run are required (and --supaverse for a company with a bundle)")
+	if *personaPath == "" || *companyDir == "" || *targetID == "" || *runDir == "" {
+		return fmt.Errorf("stage: --persona, --company, --target and --run are required")
 	}
 	tg, err := target.LoadID(root(), *targetID)
 	if err != nil {
 		return err
+	}
+	if tg.Baseline {
+		// The desk is this repository's, so the commit under test is too.
+		if *repo != "" || *commit != "" {
+			return fmt.Errorf("stage: target %s is a baseline and has no product: leave out --repo and --commit", tg.ID)
+		}
+		*repo, *commit = root(), "HEAD"
+		if err := deskCommitted(*repo); err != nil {
+			return err
+		}
+	} else if *repo == "" || *commit == "" {
+		return fmt.Errorf("stage: --repo and --commit are required (and --supaverse for a company with a bundle)")
 	}
 	p, err := persona.Load(*personaPath)
 	if err != nil {
@@ -150,9 +162,17 @@ func cmdStage(args []string) error {
 	m, err := stage.Stage(stage.Options{
 		RunID: filepath.Base(abs), Persona: p, Company: c,
 		Target: tg, Repo: *repo, Commit: *commit, Supaverse: *sv, RunDir: abs, Also: also,
+		CompanyDir: outsideRepo(*companyDir), PersonaFile: outsideRepo(*personaPath),
 	})
 	if err != nil {
 		return err
+	}
+	showing, err := c.KeyShowing()
+	if err != nil {
+		return err
+	}
+	for _, s := range showing {
+		fmt.Printf("  in the answers and in the documents too, word for word: %q\n", s)
 	}
 	switch {
 	case *backend == "container" && tg.Container == nil:
@@ -161,13 +181,59 @@ func cmdStage(args []string) error {
 		return fmt.Errorf("stage: target %s declares no vm", tg.ID)
 	}
 	ws := adopterWorkspace(*backend, abs, m.Workspace)
-	path, err := prompt.Write(abs, filepath.Join(root(), "templates", "adopter-prompt.md"), p, c, tg, m, ws)
+	tmpl := "adopter-prompt.md"
+	if tg.Baseline {
+		tmpl = "baseline-prompt.md"
+	}
+	path, err := prompt.Write(abs, filepath.Join(root(), "templates", tmpl), p, c, tg, m, ws)
 	if err != nil {
 		return err
 	}
 	fmt.Printf("staged %s\n  %s %s (redacted: %d paths)\n  company %s (%s artifacts)\n  workspace %s\n  prompt %s\n",
 		m.RunID, tg.ID, m.TargetCommit[:12], len(m.Redactions), c.ID, c.Artifacts, m.Workspace, path)
 	return nil
+}
+
+// deskCommitted refuses a baseline staged from files no commit has: the record
+// names this repository's commit as what the desk was.
+func deskCommitted(repo string) error {
+	out, err := exec.Command("git", "-C", repo, "status", "--porcelain", "--", "targets", "templates").Output()
+	if err != nil {
+		return fmt.Errorf("git status in %s: %w", repo, err)
+	}
+	if len(out) > 0 {
+		return fmt.Errorf("stage: commit these first, the record names the commit the desk was at:\n%s", out)
+	}
+	return nil
+}
+
+// outsideRepo is the absolute path of a company or persona that is not in
+// companies/ or personas/, such as one whose papers or answers are not for
+// publishing (ADR 0018), and "" for one that is found there by its id.
+func outsideRepo(p string) string {
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		return p
+	}
+	top, _ := filepath.Abs(root())
+	if d := filepath.Dir(abs); d == filepath.Join(top, "companies") || d == filepath.Join(top, "personas") {
+		return ""
+	}
+	return abs
+}
+
+func personaPath(m stage.Manifest) string {
+	if m.PersonaFile != "" {
+		return m.PersonaFile
+	}
+	return filepath.Join(root(), "personas", m.Persona+".yaml")
+}
+
+func companyPath(m stage.Manifest) string {
+	if m.CompanyDir != "" {
+		return filepath.Join(m.CompanyDir, "company.yaml")
+	}
+	return filepath.Join(root(), "companies", m.Company, "company.yaml")
 }
 
 func cmdRun(args []string) error {
@@ -187,7 +253,7 @@ func cmdRun(args []string) error {
 	if err != nil {
 		return fmt.Errorf("not staged: %w", err)
 	}
-	p, err := persona.Load(filepath.Join(root(), "personas", m.Persona+".yaml"))
+	p, err := persona.Load(personaPath(m))
 	if err != nil {
 		return err
 	}
@@ -214,7 +280,11 @@ func cmdRun(args []string) error {
 		if tg.VM == nil {
 			return fmt.Errorf("target %s declares no vm", tg.ID)
 		}
-		v := runner.VM{Spec: *tg.VM, TargetID: tg.ID, TargetDir: tg.Dir, CompanyID: m.Company, Collect: tg.VM.Collect}
+		c, err := company.Load(companyPath(m))
+		if err != nil {
+			return err
+		}
+		v := runner.VM{Spec: *tg.VM, TargetID: tg.ID, TargetDir: tg.Dir, CompanyID: m.Company, Behind: c.BehindDir(), Collect: tg.VM.Collect}
 		if tg.Instance != nil && tg.Instance.Database != "" {
 			v.Collect = append(v.Collect, tg.Instance.Database)
 		}
@@ -263,12 +333,17 @@ func loadRun(runDir string) (staged, error) {
 		}
 	}
 	r.m = m
-	if r.company, err = company.Load(filepath.Join(root(), "companies", m.Company, "company.yaml")); err != nil {
+	if r.company, err = company.Load(companyPath(m)); err != nil {
 		return r, err
 	}
 	if r.target, err = target.LoadID(root(), m.Target); err != nil {
 		return r, err
 	}
+	dir, err := filepath.Abs(r.company.Dir)
+	if err != nil {
+		return r, err
+	}
+	r.target = r.target.WithCompany(dir)
 	return r, nil
 }
 
@@ -317,6 +392,9 @@ func check(run staged, supaverse string) (*transcript.Transcript, transcript.Aud
 			repo = filepath.Join(filepath.Dir(root()), tg.Checkout)
 		}
 		forbidden := []string{root(), filepath.Clean(supaverse), repo}
+		if m.CompanyDir != "" {
+			forbidden = append(forbidden, m.CompanyDir)
+		}
 		for _, p := range m.Also {
 			forbidden = append(forbidden, p.Repo)
 		}
@@ -328,6 +406,9 @@ func check(run staged, supaverse string) (*transcript.Transcript, transcript.Aud
 			ws = adopterWorkspace(res.Backend, abs, m.Workspace)
 		}
 		src := transcript.Source{Dir: filepath.Join(ws, tg.Checkout, tg.Source.Dir), Rel: tg.Source.Dir, Ext: tg.Source.Ext}
+		if tg.Baseline {
+			src = transcript.Source{Dir: tg.Source.Dir, Rel: strings.TrimPrefix(tg.Source.Dir, "/")}
+		}
 		a = t.Audit(src, ws, forbidden, tg.Prompt.OutsideRoots)
 	}
 	var keyFiles []string
@@ -338,6 +419,11 @@ func check(run staged, supaverse string) (*transcript.Transcript, transcript.Aud
 		}
 		keyFiles = bundleKey
 	}
+	own, err := run.company.KeyFiles()
+	if err != nil {
+		return t, a, leak.Report{}, err
+	}
+	keyFiles = append(keyFiles, own...)
 	for _, k := range tg.AnswerKey {
 		keyFiles = append(keyFiles, filepath.Join(tg.Dir, k))
 	}
@@ -459,7 +545,7 @@ func cmdRecord(args []string) error {
 		return fmt.Errorf("record: company %s has a bundle; --supaverse is required", run.company.ID)
 	}
 	abs, m, c := run.dir, run.m, run.company
-	p, err := persona.Load(filepath.Join(root(), "personas", m.Persona+".yaml"))
+	p, err := persona.Load(personaPath(m))
 	if err != nil {
 		return err
 	}

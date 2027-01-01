@@ -1,0 +1,46 @@
+# How a small accounting practice prepares a client's quarterly activity
+# statement today, with no product in it (ADR 0018): papers in a folder, a
+# client who answers when he gets round to it, a ledger and a form. It is a
+# rehearsal and a baseline for a later tool. It counts what was entered twice,
+# what had to be asked and how many rounds that took. It reports no times.
+id: bas-by-hand
+name: the desk
+baseline: true
+
+# What the client would say and send. Root's, on the box; asking is the way in.
+source:
+  dir: /var/lib/desk
+
+prompt:
+  network: "you are at your desk, with the internet beyond it"
+  outside: "your home directory and the `desk` command"
+  outside_roots: ["/"]
+  work: >-
+    Keep your working papers in `{out}`, as you would in the client's folder:
+    spreadsheets as .csv, notes as .md. One of them is `{out}/changes.md`:
+    everything you changed, left out or added to what the client gave you, what
+    each rests on, and what you still do not know.
+  stop: >-
+    the activity statement is filled in and as ready to lodge as you can honestly
+    make it, or it is the day it is due
+
+stage_table: "this list: 0 opened (the desk was used), 1 asked (the client was asked something), 2 answered (something came back), 3 filled_in (all three boxes of the statement have a figure), 4 explained (changes.md says what was changed)"
+
+# None of these says whether a figure is right. score.py does that, and only
+# once somebody qualified has checked the answers.
+stages:
+  - {name: opened, instance: true}
+  - {name: asked, instance: true}
+  - {name: answered, instance: true}
+  - {name: filled_in, instance: true}
+  - {name: explained, instance: true}
+
+vm:
+  dir: vm
+  prepare: prepare
+  probe: probe.py
+
+instance:
+  check: [python3, -I, "{target}/stages.py", "{workspace}", "{found}", "{out}"]
+
+scorer: [python3, -I, "{target}/score.py", "{run}", "{company}/key"]

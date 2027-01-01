@@ -116,6 +116,12 @@ of the year: a count that lunch interrupts, a number to keep, something lost and
 asked for, a loan with a day. Company `dunmarrow-stocktake`, the same persona; staged
 with `TARGET=ubervent-stocktake REPO=../ubervent`.
 
+**Baseline runs (2027-01-01, ADR 0018).** `targets/bas-by-hand/` is a job done by
+hand with no product: `make stage BASELINE=1 TARGET=bas-by-hand BACKEND=vm
+COMPANY=<path> PERSONA=<path>`. The client and his answers are kept outside this
+repository; `example/` is the invented one the tests use. Don't add a real one,
+and don't report a score until its key names who checked it.
+
 **The idea mode (2027-01-01, ADR 0017).** `skills/pressure-treat-idea/` walks an
 idea through before it is built. It uses none of the runner: no target, no `pt`.
 `walks.py` counts the steps and fills in the page. The page's format is

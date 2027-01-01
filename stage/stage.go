@@ -52,6 +52,8 @@ type Options struct {
 	Supaverse string            // path to a supaverse checkout (for the bundle)
 	RunDir    string            // created; must not exist or be empty
 	Also      map[string]Source // the target's other products, by id
+
+	CompanyDir, PersonaFile string // recorded when outside this repository
 }
 
 // Source is where a product is staged from.
@@ -94,6 +96,11 @@ type Manifest struct {
 
 	// Also are the other products in the test (ADR 0016).
 	Also []AlsoStaged `json:"also,omitempty"`
+
+	// CompanyDir and PersonaFile are set for ones kept outside this
+	// repository (ADR 0018); otherwise they are found by their ids.
+	CompanyDir  string `json:"company_dir,omitempty"`
+	PersonaFile string `json:"persona_file,omitempty"`
 }
 
 // issueTemplate is what the adopter writes its drafts from: it names the
@@ -133,17 +140,19 @@ func Stage(o Options) (Manifest, error) {
 	if err := os.Mkdir(ws, 0o755); err != nil {
 		return m, fmt.Errorf("%w; a run directory is never reused", err)
 	}
-	brDir := filepath.Join(ws, o.Target.Checkout)
-	if err := archive(o.Repo, sha, brDir); err != nil {
-		return m, err
-	}
-	for _, r := range o.Target.Redact {
-		if err := os.RemoveAll(filepath.Join(brDir, r.Path)); err != nil {
+	if !o.Target.Baseline { // a baseline has no product to check out
+		brDir := filepath.Join(ws, o.Target.Checkout)
+		if err := archive(o.Repo, sha, brDir); err != nil {
 			return m, err
 		}
-	}
-	if err := keepOnly(brDir, o.Target.Keep); err != nil {
-		return m, err
+		for _, r := range o.Target.Redact {
+			if err := os.RemoveAll(filepath.Join(brDir, r.Path)); err != nil {
+				return m, err
+			}
+		}
+		if err := keepOnly(brDir, o.Target.Keep); err != nil {
+			return m, err
+		}
 	}
 	downloads := filepath.Join(ws, "downloads")
 	if err := buildProgram(o.Repo, sha, o.Target.Build, downloads); err != nil {
@@ -182,15 +191,21 @@ func Stage(o Options) (Manifest, error) {
 		return m, fmt.Errorf("artifacts %q: not implemented (supaverse does not export artifacts/ yet)", o.Company.Artifacts)
 	}
 	out := filepath.Join(ws, "out")
-	if err := os.MkdirAll(filepath.Join(out, "issues"), 0o755); err != nil {
-		return m, err
-	}
-	tmpl, err := issueTemplate(o.Target.Name, o.Company.World)
-	if err != nil {
-		return m, fmt.Errorf("issue template: %w", err)
-	}
-	if err := os.WriteFile(filepath.Join(out, "ISSUE_TEMPLATE.md"), tmpl, 0o644); err != nil {
-		return m, err
+	if o.Target.Baseline { // nobody to report a problem to
+		if err := os.MkdirAll(out, 0o755); err != nil {
+			return m, err
+		}
+	} else {
+		if err := os.MkdirAll(filepath.Join(out, "issues"), 0o755); err != nil {
+			return m, err
+		}
+		tmpl, err := issueTemplate(o.Target.Name, o.Company.World)
+		if err != nil {
+			return m, fmt.Errorf("issue template: %w", err)
+		}
+		if err := os.WriteFile(filepath.Join(out, "ISSUE_TEMPLATE.md"), tmpl, 0o644); err != nil {
+			return m, err
+		}
 	}
 	files, err := hashTree(ws)
 	if err != nil {
@@ -207,6 +222,7 @@ func Stage(o Options) (Manifest, error) {
 		Redactions:           o.Target.Redact,
 		ArtifactDegradations: degradations, Access: access, Unavailable: unavailable,
 		Workspace: ws, StagedAt: time.Now().UTC(), Files: files, Release: rel, Also: also,
+		CompanyDir: o.CompanyDir, PersonaFile: o.PersonaFile,
 	}
 	b, _ := json.MarshalIndent(m, "", "  ")
 	return m, os.WriteFile(filepath.Join(o.RunDir, "stage.json"), append(b, '\n'), 0o644)
@@ -414,6 +430,7 @@ func assertNoAnswerKey(files map[string]string) error {
 			strings.HasSuffix(base, ".summary.json"),
 			base == "log.jsonl",
 			inCompany && strings.Contains(p, "/incidents/"),
+			inCompany && (strings.Contains(p, "/key/") || strings.Contains(p, "/behind/")),
 			inCompany && base == "incidents.json",
 			inCompany && base == "backtest_tolerance.json":
 			bad = append(bad, p)

@@ -21,3 +21,16 @@ func TestAdopterWorkspace(t *testing.T) {
 		t.Errorf("sprite: got the local workspace")
 	}
 }
+
+// A company or persona outside companies/ and personas/ is found again by its
+// path; one of this repository's own by its id, wherever the checkout is.
+func TestOutsideRepo(t *testing.T) {
+	for p, outside := range map[string]bool{
+		"../../companies/thornquay-instruments": false, "../../personas/it-admin-week.yaml": false,
+		"../../targets/bas-by-hand/example": true, "/somewhere/private": true,
+	} {
+		if got := outsideRepo(p); (got != "") != outside {
+			t.Errorf("%s: %q", p, got)
+		}
+	}
+}

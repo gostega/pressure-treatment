@@ -36,7 +36,7 @@ check, the scorer command, and where issues go (ADR 0007). The rest of this
 document describes the loop with blast-radius as the example; read
 "blast-radius" as "the target" wherever the loop is concerned.
 
-## Three modes
+## Three modes, and a baseline
 
 *Setup*: can a stranger get this running from its README? An empty machine, a
 short stay, stages. *Depth* (ADR 0016): does it hold up in use? A machine with
@@ -50,6 +50,11 @@ this part of it. Testers walk several versions of a design in their heads, step
 by step, and the owner gets one page to decide from. No machine, no company, no
 score, and nothing the rest of this document describes. It is a skill,
 `skills/pressure-treat-idea/`, run from the app's own session.
+
+*Baseline* (ADR 0018): what is the job like today, with no product? The machine, the
+record and the audit are the same. The target says `baseline: true`, the tester
+gets papers and a desk instead of a checkout, and the client's answers are a
+script. It counts repeats and questions. It says nothing about real people.
 
 ## Vocabulary
 

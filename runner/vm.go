@@ -31,6 +31,7 @@ type VM struct {
 	TargetID  string
 	TargetDir string
 	CompanyID string   // passed to the target's prepare step
+	Behind    string   // the company's directory for the prepare step alone; "" for none
 	Collect   []string // file names copied back from outside /work afterwards (an instance's database, a ledger)
 }
 
@@ -68,7 +69,7 @@ func (v VM) Run(ctx context.Context, o Options) (Result, error) {
 	if err := box.push(o.Workspace); err != nil {
 		return Result{Backend: v.Name()}, fmt.Errorf("copy the workspace in: %w", err)
 	}
-	if err := box.prepare(v.Spec.Prepare, v.CompanyID); err != nil {
+	if err := box.prepare(v.Spec.Prepare, v.CompanyID, v.Behind); err != nil {
 		return Result{Backend: v.Name()}, err
 	}
 	if o.Preflight {
@@ -518,12 +519,30 @@ const prepareDir = "/root/pt-prepare"
 
 // prepare runs the target's prepare step as root, before the adopter (ADR
 // 0016), and removes it: what is left is the machine as its owner had it.
-func (b *box) prepare(dir, company string) error {
+// behind, when set, is the company's own directory of what the adopter is not
+// to know (ADR 0018); the step finds it as company/ beside itself.
+func (b *box) prepare(dir, company, behind string) error {
 	if dir == "" {
 		return nil
 	}
 	fmt.Fprintf(b.log, "pt: prepare %s for %s\n", dir, company)
-	tar := exec.Command("tar", "-C", filepath.Join(b.vmDir, dir), "--exclude=__pycache__", "--dereference", "-cf", "-", ".")
+	if err := b.copyIn(filepath.Join(b.vmDir, dir), prepareDir); err != nil {
+		return fmt.Errorf("copy the prepare step in: %w", err)
+	}
+	if behind != "" {
+		if err := b.copyIn(behind, prepareDir+"/company"); err != nil {
+			return fmt.Errorf("copy what is behind the company in: %w", err)
+		}
+	}
+	if err := b.ssh("vagrant", nil, nil, "sudo "+prepareDir+"/run "+shellQuote(company)+"; r=$?; sudo rm -rf "+prepareDir+"; exit $r"); err != nil {
+		return fmt.Errorf("prepare: %w (see %s)", err, b.log.Name())
+	}
+	return nil
+}
+
+// copyIn puts a directory of this host's on the box, for root only.
+func (b *box) copyIn(src, dst string) error {
+	tar := exec.Command("tar", "-C", src, "--exclude=__pycache__", "--dereference", "-cf", "-", ".")
 	pr, err := tar.StdoutPipe()
 	if err != nil {
 		return err
@@ -532,16 +551,10 @@ func (b *box) prepare(dir, company string) error {
 	if err := tar.Start(); err != nil {
 		return err
 	}
-	if err := b.ssh("vagrant", pr, nil, "sudo install -d -m 0700 "+prepareDir+" && sudo tar -C "+prepareDir+" -xf -"); err != nil {
-		return fmt.Errorf("copy the prepare step in: %w", err)
+	if err := b.ssh("vagrant", pr, nil, "sudo install -d -m 0700 "+dst+" && sudo tar -C "+dst+" -xf -"); err != nil {
+		return err
 	}
-	if err := tar.Wait(); err != nil {
-		return fmt.Errorf("copy the prepare step in: %w", err)
-	}
-	if err := b.ssh("vagrant", nil, nil, "sudo "+prepareDir+"/run "+shellQuote(company)+"; r=$?; sudo rm -rf "+prepareDir+"; exit $r"); err != nil {
-		return fmt.Errorf("prepare: %w (see %s)", err, b.log.Name())
-	}
-	return nil
+	return tar.Wait()
 }
 
 // ProbeFile is what a target's probe printed after the run, beside FoundDir.

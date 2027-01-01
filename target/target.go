@@ -26,6 +26,12 @@ type Target struct {
 	// to the id.
 	Checkout string `yaml:"checkout"`
 
+	// Baseline is a job done the way it is done today, with no product in it
+	// (ADR 0018): there is no checkout, and the commit in the record is this
+	// repository's. Source.Dir is then an absolute path on the adopter's
+	// machine that it must not read.
+	Baseline bool `yaml:"baseline"`
+
 	// Source is the code the adopter may run but never read.
 	Source Source `yaml:"source"`
 
@@ -375,7 +381,11 @@ func (t Target) validate(dir string) error {
 	if strings.ContainsAny(t.Checkout, `/\`) || t.Checkout == "company" || t.Checkout == "out" {
 		return fmt.Errorf("checkout %q: one directory name, not company or out", t.Checkout)
 	}
-	if t.Source.Dir == "" || filepath.IsAbs(t.Source.Dir) || strings.Contains(t.Source.Dir, "..") {
+	if t.Baseline {
+		if err := t.validateBaseline(); err != nil {
+			return err
+		}
+	} else if t.Source.Dir == "" || filepath.IsAbs(t.Source.Dir) || strings.Contains(t.Source.Dir, "..") {
 		return fmt.Errorf("source.dir: a path inside the checkout")
 	}
 	if filepath.Clean(t.Source.Dir) == "." && t.Source.Ext == "" {
@@ -596,10 +606,51 @@ func (t Target) validate(dir string) error {
 			}
 		}
 	}
+	if t.Baseline {
+		return nil // nobody's product, so nowhere to file
+	}
 	if !repoRe.MatchString(t.Issues.Repo) || t.Issues.Label == "" {
 		return fmt.Errorf("issues needs repo (owner/name) and label")
 	}
 	return nil
+}
+
+// validateBaseline refuses whatever only makes sense with a product.
+func (t Target) validateBaseline() error {
+	if !filepath.IsAbs(t.Source.Dir) || filepath.Clean(t.Source.Dir) != t.Source.Dir || t.Source.Dir == "/" || t.Source.Ext != "" {
+		return fmt.Errorf("baseline: source.dir is the clean absolute path on the adopter's machine it must not read, and takes no ext")
+	}
+	if t.Checkout != t.ID || len(t.Keep) > 0 || len(t.Redact) > 0 || t.Build != nil || t.Release != nil || len(t.Also) > 0 || t.RegistersMarker != "" || t.Preregistration != nil || t.Issues != (Issues{}) {
+		return fmt.Errorf("baseline: no product, so no checkout, keep, redact, build, release, also, registers_marker, preregistration or issues")
+	}
+	if t.Instance != nil && t.Instance.Binary != "" {
+		return fmt.Errorf("baseline: instance takes check only")
+	}
+	if t.VM == nil {
+		return fmt.Errorf("baseline: runs on a vm, which keeps the desk's own files out of reach")
+	}
+	return nil
+}
+
+// WithCompany fills {company}, the company's directory, in the commands that
+// judge a run: its answers are read there, on the operator's machine.
+func (t Target) WithCompany(dir string) Target {
+	fill := func(in []string) []string {
+		out := make([]string, len(in))
+		for i, a := range in {
+			out[i] = strings.ReplaceAll(a, "{company}", dir)
+		}
+		return out
+	}
+	if len(t.Scorer) > 0 {
+		t.Scorer = fill(t.Scorer)
+	}
+	if t.Instance != nil {
+		in := *t.Instance
+		in.Check = fill(in.Check)
+		t.Instance = &in
+	}
+	return t
 }
 
 var (

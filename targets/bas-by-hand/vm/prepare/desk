@@ -1,0 +1,338 @@
+#!/usr/bin/python3 -I
+"""The desk of a small accounting practice: `desk` on its own lists it.
+
+The part that knows what the client would say runs as root and keeps the
+record; the rest is the adopter's own account (ADR 0018).
+"""
+import csv
+import datetime as dt
+import fcntl
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+DIR = pathlib.Path("/var/lib/desk")
+POST = pathlib.Path("/work/post")  # where what the client sends is put
+BOXES = ("G1", "1A", "1B")
+USAGE = """desk today                       the date, when the statement is due, and whether anything has come
+desk mail                        your e-mail with this client. What they attach is put in /work/post
+desk write --ask "..." [--ask "..."] [--say "..."]
+                                 write to the client. One --ask for each thing you want to know or
+                                 have, in the words you would use; --say for anything else
+desk ring --ask "..." [--ask "..."]
+                                 telephone them
+desk wait [days]                 get on with other clients for some working days (1 if you don't say).
+                                 You stop on the morning something comes in
+desk ledger add DATE ACCOUNT AMOUNT GST "WHAT" [REF]
+                                 one entry. DATE is 2026-10-31. AMOUNT includes GST: money in is plus,
+                                 money out is minus. GST is the part of it you are counting, never minus
+desk ledger import FILE.csv      many at once. The columns are date,account,amount,gst,what,ref
+desk ledger list | totals | remove NUMBER
+desk bas                         the activity statement as it stands
+desk bas G1 1A 1B                fill it in, in whole dollars. It is not lodged"""
+
+
+class No(Exception):
+    """Something the desk will not do, in words for whoever asked."""
+
+
+def money(s):
+    s = str(s).replace(",", "").replace("$", "").strip()
+    if not re.fullmatch(r"[+-]?\d+(\.\d{1,2})?", s):
+        raise No(f"{s!r} is not an amount")
+    sign = -1 if s.startswith("-") else 1
+    whole, _, cents = s.lstrip("+-").partition(".")
+    return sign * (int(whole) * 100 + int(cents.ljust(2, "0")))
+
+
+def show(cents):
+    return f"{'-' if cents < 0 else ''}{abs(cents) // 100:,}.{abs(cents) % 100:02}"
+
+
+def day(s):
+    return dt.date.fromisoformat(s)
+
+
+def words(d):
+    return f"{d:%A} {d.day} {d:%B %Y}"
+
+
+class Desk:
+    """Everything root knows: the client, the day it is, and what was done."""
+
+    def __init__(self):
+        self.client = json.loads((DIR / "desk.json").read_text())
+        f = DIR / "state.json"
+        self.s = json.loads(f.read_text()) if f.exists() else {
+            "today": self.client["start"], "asks": {}, "sent": [], "mail": [], "ledger": [], "next": 1, "bas": None}
+        self.note = {}
+
+    def save(self, cmd, arg):
+        (DIR / "state.json").write_text(json.dumps(self.s))
+        with (DIR / "log.jsonl").open("a") as f:
+            f.write(json.dumps({"cmd": cmd, "arg": arg, "day": self.s["today"], "time": time.time(), **self.note}) + "\n")
+
+    def working(self, d):
+        return d.weekday() < 5 and d.isoformat() not in self.client.get("closed", [])
+
+    def after(self, days):
+        """That many working days from now."""
+        d = day(self.s["today"])
+        while days > 0:
+            d += dt.timedelta(1)
+            days -= self.working(d)
+        return d.isoformat()
+
+    def came(self, unseen=True):
+        return [m for m in self.s["mail"] if m["on"] <= self.s["today"] and not (unseen and m.get("seen"))]
+
+    def today(self, _):
+        n = len([m for m in self.came() if m["from"] != "you"])
+        left = (day(self.client["due"]) - day(self.s["today"])).days
+        return (f"{words(day(self.s['today']))}. The statement is due on {words(day(self.client['due']))}, "
+                + (f"{left} days from now. " if left > 0 else "which has come. ")
+                + (f"{n} new from {self.client['name']}: `desk mail`." if n else "Nothing new."))
+
+    def mail(self, _):
+        out, files = [], []
+        for m in self.came(unseen=False):
+            new = m["from"] != "you" and not m.get("seen")
+            if new and m.get("file"):
+                files.append({"name": m["file"], "text": (DIR / "papers" / m["file"]).read_text()})
+            if new and m.get("gives"):
+                self.note["gave"] = self.note.get("gave", []) + m["gives"]
+            if m["from"] != "you":
+                m["seen"] = True
+            out.append(f"{'NEW  ' if new else ''}{words(day(m['on']))}, from {m['from']}\n{m['text']}"
+                       + (f"\n[attached: {m['file']}]" if m.get("file") else ""))
+        return {"text": "\n\n".join(out) or "Nothing yet, beyond what is in the client's folder.", "files": files}
+
+    def topics(self, q):
+        """What a question is about. One about two things is answered on both."""
+        hit = [t for t in self.client["topics"] if any(re.search(rf"\b(?:{w})\b", q, re.I) for w in t["words"])]
+        first = [t for t in hit if not t.get("vague")]
+        return first or hit[:1]
+
+    def answer(self, t, how):
+        """The client's next answer on this, by this channel."""
+        key = f"{t['id']}/{how}"
+        n = self.s["asks"].get(key, 0)
+        self.s["asks"][key] = n + 1
+        if t["id"] in self.s["sent"]:
+            return {"says": t.get("sent", "I've sent you that already")}
+        said = t[how][min(n, len(t[how]) - 1)]
+        if said.get("file"):
+            self.s["sent"].append(t["id"])
+        return said
+
+    def ask(self, how, asks):
+        if not asks:
+            raise No("Ask something: --ask \"...\"")
+        limit = self.client["answers"][how]  # how many questions he gets to
+        heard, lines, gives, self.note["asked"] = 0, [], [], []
+        for q in asks:
+            topics = self.topics(q)
+            kept = limit is None or heard < limit
+            heard += kept
+            self.note["asked"].append({"q": q, "about": [t["id"] for t in topics], "answered": kept})
+            if not kept:
+                continue
+            for t in topics:
+                a = self.answer(t, how)
+                if a.get("says"):
+                    lines.append(a["says"])
+                if a.get("settles"):
+                    gives.append(t["id"])
+                if a.get("file"):
+                    self.s["mail"].append({"from": self.client["name"], "on": self.after(a.get("after", 1)),
+                                           "text": a.get("with", "here you go"), "file": a["file"], "gives": [t["id"]]})
+            if not topics:
+                lines.append(self.client["lost"])
+        return lines, gives
+
+    def write(self, a):
+        text = "\n".join([*([a["say"]] if a.get("say") else []), *(f"- {q}" for q in a["asks"])])
+        if not a["asks"] and not a.get("say"):
+            raise No("Write something: --ask \"...\" or --say \"...\"")
+        self.s["mail"].append({"from": "you", "on": self.s["today"], "text": text})
+        lines, gives = self.ask("write", a["asks"]) if a["asks"] else ([], [])
+        if lines:
+            self.s["mail"].append({"from": self.client["name"], "on": self.after(self.client["replies_after"]), "text": "\n".join(lines), "gives": gives})
+        self.s["mail"].sort(key=lambda m: m["on"])
+        return "Sent."
+
+    def ring(self, a):
+        lines, gives = self.ask("ring", a["asks"])
+        if gives:
+            self.note["gave"] = gives
+        self.s["mail"].sort(key=lambda m: m["on"])
+        return f"{self.client['name']} answers.\n" + "\n".join(f'"{x}"' for x in lines)
+
+    def wait(self, n):
+        if type(n) is not int or not 1 <= n <= 60:
+            raise No("Between 1 and 60 working days")
+        if self.came() and any(m["from"] != "you" for m in self.came()):
+            raise No("Something has come in that you have not read: `desk mail`.")
+        for _ in range(n):
+            if self.s["today"] >= self.client["due"]:
+                break
+            self.s["today"] = self.after(1)
+            if any(m["from"] != "you" for m in self.came()):
+                break
+        return self.today(None)
+
+    def entry(self, r):
+        try:
+            day(r["date"])
+        except ValueError:
+            raise No(f"{r['date']!r} is not a date like 2026-10-31") from None
+        if not r["account"].strip():
+            raise No("Which account?")
+        e = {"n": self.s["next"], "date": r["date"], "account": r["account"].strip(), "amount": money(r["amount"]),
+             "gst": money(r["gst"] or "0"), "what": r["what"].strip(), "ref": (r.get("ref") or "").strip()}
+        if e["gst"] < 0:
+            raise No("GST is never minus: money out is minus in the amount")
+        self.s["next"] += 1
+        self.s["ledger"].append(e)
+        return e
+
+    def ledger(self, a):
+        L = self.s["ledger"]
+        if a["do"] == "add":
+            return line(self.entry(a["row"]))
+        if a["do"] == "import":
+            before = json.dumps([L, self.s["next"]])
+            for i, r in enumerate(a["rows"], 2):
+                try:
+                    self.entry(r)
+                except No as e:  # all of it or none of it
+                    self.s["ledger"], self.s["next"] = json.loads(before)
+                    raise No(f"Line {i}: {e}. Nothing was imported.") from None
+            return f"{len(a['rows'])} entries imported."
+        if a["do"] == "remove":
+            keep = [e for e in L if str(e["n"]) != a["n"]]
+            if len(keep) == len(L):
+                raise No(f"There is no entry {a['n']}")
+            self.note["removed"] = [e for e in L if str(e["n"]) == a["n"]]
+            self.s["ledger"] = keep
+            return f"Entry {a['n']} removed."
+        if a["do"] == "list":
+            return "\n".join(line(e) for e in sorted(L, key=lambda e: (e["date"], e["n"]))) or "The ledger is empty."
+        if a["do"] == "totals":
+            sums = {}
+            for e in L:
+                s = sums.setdefault(e["account"], [0, 0])
+                s[0] += e["amount"]
+                s[1] += e["gst"]
+            gst = [sum(e["gst"] for e in L if (e["amount"] > 0) == up) for up in (True, False)]
+            return "\n".join([f"{'ACCOUNT':<32}{'AMOUNT':>14}{'GST':>12}", *(f"{k:<32}{show(a):>14}{show(g):>12}" for k, (a, g) in sorted(sums.items())),
+                              f"GST on money in {show(gst[0])}, on money out {show(gst[1])}"])
+        raise No(USAGE)
+
+    def bas(self, a):
+        if a:
+            bad = [x for x in a if not re.fullmatch(r"\d{1,9}", x)]
+            if len(a) != 3 or bad:
+                raise No("Three figures, G1 1A 1B, in whole dollars with no cents and no commas")
+            self.s["bas"] = dict(zip(BOXES, map(int, a)))
+        b = self.s["bas"]
+        if not b:
+            return "G1  (empty)\n1A  (empty)\n1B  (empty)"
+        net = b["1A"] - b["1B"]
+        return (f"G1  Total sales        {b['G1']:>9,}\n1A  GST on sales       {b['1A']:>9,}\n1B  GST on purchases   {b['1B']:>9,}\n"
+                f"    {'To pay' if net >= 0 else 'Refund':<18} {abs(net):>9,}\nFilled in, not lodged.")
+
+
+def line(e):
+    return f"{e['n']:>4}  {e['date']}  {e['account']:<24}{show(e['amount']):>12}{show(e['gst']):>10}  {e['what']}{'  [' + e['ref'] + ']' if e['ref'] else ''}"
+
+
+def root(req):
+    with (DIR / "lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        d = Desk()
+        if req["cmd"] not in ("today", "mail", "write", "ring", "wait", "ledger", "bas"):
+            raise No(USAGE)
+        out = getattr(d, req["cmd"])(req["arg"])
+        d.save(req["cmd"], req["arg"])
+        return out
+
+
+def call(cmd, arg=None):
+    r = subprocess.run(["sudo", "-n", "/usr/local/bin/desk", "--root"], input=json.dumps({"cmd": cmd, "arg": arg}), text=True, capture_output=True)
+    if r.returncode:
+        sys.exit(r.stderr.strip() or "desk: that did not work")
+    return json.loads(r.stdout)
+
+
+def asked(args):
+    out = {"asks": [], "say": ""}
+    while args:
+        flag = args.pop(0)
+        if flag not in ("--ask", "--say") or not args or not args[0].strip():
+            raise No(USAGE)
+        if flag == "--ask":
+            out["asks"].append(args.pop(0))
+        else:
+            out["say"] = args.pop(0)
+    return out
+
+
+COLUMNS = ["date", "account", "amount", "gst", "what", "ref"]
+
+
+def read_csv(path):
+    try:
+        with open(path, newline="", encoding="utf-8-sig") as f:
+            rows = list(csv.DictReader(f))
+    except (OSError, UnicodeDecodeError, csv.Error) as e:
+        raise No(f"{path}: {e}") from None
+    if not rows:
+        raise No(f"{path} has no entries")
+    missing = [c for c in COLUMNS[:5] if c not in rows[0]]
+    if missing:
+        raise No(f"{path} has no column called {' or '.join(missing)}. The columns are {','.join(COLUMNS)}")
+    return [{c: r.get(c) or "" for c in COLUMNS} for r in rows]
+
+
+def main(a):
+    cmd, rest = (a[0], a[1:]) if a else ("", [])
+    if cmd in ("today", "mail") and not rest:
+        got = call(cmd)
+        if cmd == "mail":
+            for f in got["files"]:
+                POST.mkdir(exist_ok=True)
+                (POST / f["name"]).write_text(f["text"])
+            got = got["text"] + "".join(f"\n\nPut in {POST / f['name']}" for f in got["files"])
+        return got
+    if cmd == "write" and rest or cmd == "ring" and rest:
+        return call(cmd, asked(rest))
+    if cmd == "wait" and len(rest) < 2 and all(x.isdigit() for x in rest):
+        return call(cmd, int(rest[0]) if rest else 1)
+    if cmd == "bas":
+        return call(cmd, rest)
+    if cmd == "ledger" and rest:
+        do, more = rest[0], rest[1:]
+        if do in ("list", "totals") and not more:
+            return call(cmd, {"do": do})
+        if do == "remove" and len(more) == 1:
+            return call(cmd, {"do": do, "n": more[0]})
+        if do == "import" and len(more) == 1:
+            return call(cmd, {"do": do, "rows": read_csv(more[0])})
+        if do == "add" and len(more) in (5, 6):
+            return call(cmd, {"do": do, "row": dict(zip(COLUMNS, [*more, ""]))})
+    raise No(USAGE)
+
+
+if __name__ == "__main__":
+    try:
+        if sys.argv[1:] == ["--root"]:
+            print(json.dumps(root(json.load(sys.stdin))))
+        else:
+            print(main(sys.argv[1:]))
+    except No as e:
+        sys.exit(str(e))

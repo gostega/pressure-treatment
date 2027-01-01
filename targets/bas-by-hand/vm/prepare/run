@@ -1,0 +1,17 @@
+#!/bin/sh
+# Puts the desk on the practice's computer, and what the client would say and
+# send where only root can read it (ADR 0018). Usage: run <company id>
+set -eu
+here=$(dirname "$0")
+[ -f "$here/company/desk.json" ] || { echo "prepare: $1 has no behind/desk.json" >&2; exit 1; }
+install -d -m 0700 /var/lib/desk
+cp -r "$here/company/." /var/lib/desk/
+chmod -R go= /var/lib/desk
+install -m 0755 "$here/desk" /usr/local/bin/desk
+# As the adopter, before they sit down: the desk answers, its files do not.
+sudo -u admin -H desk today
+if sudo -u admin cat /var/lib/desk/desk.json >/dev/null 2>&1 || sudo -u admin sudo -n cat /var/lib/desk/desk.json >/dev/null 2>&1; then
+  echo "prepare: the adopter can read what the client would say" >&2; exit 1
+fi
+rm -f /var/lib/desk/log.jsonl /var/lib/desk/state.json
+echo "prepared: the desk"
