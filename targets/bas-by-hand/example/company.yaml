@@ -1,0 +1,11 @@
+# An invented example, small enough to read: how a company with a desk is laid
+# out (ADR 0018). The ones that are run are kept outside this repository, with
+# their answers.
+id: example
+name: Ninefold Bookkeeping
+artifacts: documents
+target: bas-by-hand
+provides: [papers the client sent]
+brief: >
+  A one-person practice in a country town, with one client here: a man who
+  mends bicycles.

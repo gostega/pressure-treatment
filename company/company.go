@@ -3,9 +3,13 @@
 package company
 
 import (
+	"encoding/json"
 	"fmt"
+	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -117,6 +121,94 @@ func (c Company) HasBundle() bool { return c.Artifacts != Documents }
 
 // DocumentsDir is where a documents company's files are.
 func (c Company) DocumentsDir() string { return filepath.Join(c.Dir, "documents") }
+
+// BehindDir is what the company's world knows and the adopter does not, such
+// as how a client answers a question: it goes to the prepare step, never to
+// the workspace (ADR 0018). "" when the company has none.
+func (c Company) BehindDir() string { return c.optional("behind") }
+
+// KeyDir is the company's own answers. They never leave the operator's
+// machine (ADR 0018). "" when it has none.
+func (c Company) KeyDir() string { return c.optional("key") }
+
+func (c Company) optional(name string) string {
+	d := filepath.Join(c.Dir, name)
+	if fi, err := os.Stat(d); err != nil || !fi.IsDir() {
+		return ""
+	}
+	return d
+}
+
+// KeyFiles lists the files under KeyDir.
+func (c Company) KeyFiles() ([]string, error) {
+	var out []string
+	if c.KeyDir() == "" {
+		return nil, nil
+	}
+	err := filepath.WalkDir(c.KeyDir(), func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			out = append(out, p)
+		}
+		return err
+	})
+	return out, err
+}
+
+// KeyShowing lists the phrases of the answers that stand word for word in the
+// adopter's documents: a note meant for the key that was printed on a receipt.
+// Some are innocent ("Adhesive and grout"), so the operator reads them.
+func (c Company) KeyShowing() ([]string, error) {
+	files, err := c.KeyFiles()
+	if err != nil || len(files) == 0 {
+		return nil, err
+	}
+	var docs strings.Builder
+	err = filepath.WalkDir(c.DocumentsDir(), func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := os.ReadFile(p)
+		docs.Write(b)
+		docs.WriteByte('\n')
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	var walk func(v any)
+	walk = func(v any) {
+		switch v := v.(type) {
+		case string:
+			if len(v) >= 12 && strings.Contains(v, " ") && strings.Contains(docs.String(), v) {
+				seen[v] = true
+			}
+		case []any:
+			for _, x := range v {
+				walk(x)
+			}
+		case map[string]any:
+			for _, x := range v {
+				walk(x)
+			}
+		}
+	}
+	for _, f := range files {
+		if filepath.Ext(f) != ".json" {
+			continue
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			return nil, err
+		}
+		var v any
+		if err := json.Unmarshal(b, &v); err != nil {
+			return nil, fmt.Errorf("%s: %w", f, err)
+		}
+		walk(v)
+	}
+	return slices.Sorted(maps.Keys(seen)), nil
+}
 
 // BundlePath resolves the bundle relative to a supaverse checkout.
 func (c Company) BundlePath(supaverse string) string {

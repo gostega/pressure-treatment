@@ -140,7 +140,8 @@ func Tokens(text string) map[string]struct{} {
 // target's answer_key, or both) minus everything visible in the staged inputs (workspace/<checkout>, workspace/company, prompt.md), then
 // scans workspace/out and the transcript. staged maps workspace-relative
 // paths to the sha256 recorded at stage time; a visible file that no longer
-// matches is reported and left out of the baseline.
+// matches is reported and left out of the baseline. checkout is "" for a run
+// with no product (ADR 0018); a named one that isn't there is an error.
 func Check(keyFiles []string, workspace, checkout, promptPath, transcriptPath string, staged map[string]string) (Report, error) {
 	var r Report
 	if len(keyFiles) == 0 {
@@ -165,7 +166,11 @@ func Check(keyFiles []string, workspace, checkout, promptPath, transcriptPath st
 	if b, err := os.ReadFile(promptPath); err == nil {
 		addVisible(string(b))
 	}
-	for _, sub := range []string{checkout, "company"} {
+	subs := []string{"company"}
+	if checkout != "" {
+		subs = append(subs, checkout)
+	}
+	for _, sub := range subs {
 		root := filepath.Join(workspace, sub)
 		err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() {

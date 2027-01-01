@@ -57,3 +57,34 @@ func TestDocumentsCompany(t *testing.T) {
 		t.Error("stopgap company without a world accepted")
 	}
 }
+
+// A company with a desk: what the client would say and the answers are beside
+// the documents, and neither is among them (ADR 0018).
+func TestBehindAndKey(t *testing.T) {
+	c, err := Load("../targets/bas-by-hand/example/company.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.BehindDir() == "" || c.KeyDir() == "" {
+		t.Fatal("behind/ and key/ were not found")
+	}
+	files, err := c.KeyFiles()
+	if err != nil || len(files) != 1 {
+		t.Fatalf("key files: %v, %v", files, err)
+	}
+	if got, err := c.KeyShowing(); err != nil || len(got) != 0 {
+		t.Fatalf("showing: %v, %v", got, err)
+	}
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "documents"), 0o755)
+	os.MkdirAll(filepath.Join(dir, "key", "more"), 0o755)
+	os.WriteFile(filepath.Join(dir, "documents", "receipt.txt"), []byte("Spacers, paid on the family card\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "key", "more", "e.json"), []byte(`[{"note": "paid on the family card", "kind": "purchase"}]`), 0o644)
+	got, err := Company{Dir: dir}.KeyShowing()
+	if err != nil || len(got) != 1 || got[0] != "paid on the family card" {
+		t.Fatalf("a note of the answers printed on a receipt: %v, %v", got, err)
+	}
+	if plain := (Company{Dir: t.TempDir()}); plain.BehindDir() != "" || plain.KeyDir() != "" {
+		t.Fatal("a company without them says it has them")
+	}
+}

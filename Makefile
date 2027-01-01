@@ -24,13 +24,14 @@ test:
 	python3 -m unittest discover -s targets/ubervent-pantry -p 'test_*.py'
 	python3 -m unittest discover -s targets/ubervent-scanner -p 'test_*.py'
 	python3 -m unittest discover -s targets/ubervent-stocktake -p 'test_*.py'
+	python3 -m unittest discover -s targets/bas-by-hand -p 'test_*.py'
 	python3 -m unittest discover -s skills/pressure-treat-idea -p 'test_*.py'
 
 build:
 	go build -o pt ./cmd/pt
 
 stage: build
-	./pt stage --persona $(PERSONA) --company $(COMPANY) --target $(TARGET) --repo $(REPO) --commit $(COMMIT) --supaverse $(SUPAVERSE) --run $(RUN) --backend $(BACKEND) $(if $(ALSO),--also $(ALSO))
+	./pt stage --persona $(PERSONA) --company $(COMPANY) --target $(TARGET) $(if $(BASELINE),,--repo $(REPO) --commit $(COMMIT)) --supaverse $(SUPAVERSE) --run $(RUN) --backend $(BACKEND) $(if $(ALSO),--also $(ALSO))
 
 run: build
 	./pt run --run $(RUN) --backend $(BACKEND)

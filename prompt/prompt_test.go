@@ -119,3 +119,34 @@ func TestRenderDocsOnly(t *testing.T) {
 		}
 	}
 }
+
+// Who does a job by hand is told of no product, no issues and no stages, and
+// not what is counted (ADR 0018).
+func TestRenderBaseline(t *testing.T) {
+	p, err := persona.Load("../targets/bas-by-hand/example-persona.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := company.Load("../targets/bas-by-hand/example/company.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tg, err := target.Load("../targets/bas-by-hand/target.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Render("../templates/baseline-prompt.md", p, c, tg, stage.Manifest{RunID: "r", TargetCommit: strings.Repeat("a", 40), Access: p.Access}, "/work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"the papers at `/work/company`", "`/work/out/changes.md`", "the `desk` command are yours as well", "the papers the client sent"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in:\n%s", want, got)
+		}
+	}
+	for _, not := range []string{"README is where to start", "issues/", "GitHub", "Furthest stage", "/var/lib", "key", "score", "baseline", "Do not read", "aaaa"} {
+		if strings.Contains(got, not) {
+			t.Errorf("says %q", not)
+		}
+	}
+}

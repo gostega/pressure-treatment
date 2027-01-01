@@ -246,3 +246,37 @@ func TestUberventITAppTarget(t *testing.T) {
 		}
 	}
 }
+
+// A job with no product in it (ADR 0018): no checkout and nowhere to file, and
+// nothing that only makes sense with a product.
+func TestBaseline(t *testing.T) {
+	tg, err := Load("../targets/bas-by-hand/target.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !tg.Baseline || tg.Source.Dir != "/var/lib/desk" {
+		t.Fatalf("%+v", tg)
+	}
+	filled := tg.WithCompany("/c")
+	if got := filled.Scorer[len(filled.Scorer)-1]; got != "/c/key" {
+		t.Errorf("scorer's key: %q", got)
+	}
+	if got := tg.Scorer[len(tg.Scorer)-1]; got != "{company}/key" {
+		t.Errorf("the target itself was changed: %q", got)
+	}
+	for name, change := range map[string]func(*Target){
+		"relative source":   func(t *Target) { t.Source.Dir = "src" },
+		"whole machine":     func(t *Target) { t.Source.Dir = "/" },
+		"keep":              func(t *Target) { t.Keep = []string{"README.md"} },
+		"build":             func(t *Target) { t.Build = &Build{Run: []string{"make"}, Binary: "x", As: "x"} },
+		"issues":            func(t *Target) { t.Issues = Issues{Repo: "o/x", Label: "l"} },
+		"no vm":             func(t *Target) { t.VM = nil },
+		"a product started": func(t *Target) { in := *t.Instance; in.Binary = "x"; t.Instance = &in },
+	} {
+		bad := tg
+		change(&bad)
+		if bad.validate(bad.ID) == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
