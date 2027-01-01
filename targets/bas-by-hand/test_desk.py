@@ -148,6 +148,15 @@ class Counts(Case):
         self.assertEqual(f["places"], {"ledger": 2, "work.csv": 3, "e-mails": 1})
         self.assertEqual((f["distinct"], f["in_two_places"], f["in_three_or_more"]), (4, 2, 0))
 
+    def test_a_line_that_was_imported_was_written_once(self):
+        f = self.ws / "out/work.csv"
+        f.write_text("date,account,amount,gst,what,ref\n2026-11-03,Parts,-220.00,20.00,Cogswain,\n")
+        self.desk.call = self.do
+        self.desk.main(["ledger", "import", str(f)])
+        self.assertEqual(stages.count(self.ws, self.probe())["figures"]["places"], {"ledger": 2})
+        f.write_text(f.read_text() + "2026-11-20,Stand,-330.00,30.00,Benchmark,\n")  # and this one was not
+        self.assertEqual(stages.count(self.ws, self.probe())["figures"]["places"], {"ledger": 2, "work.csv": 2})
+
     def test_amounts_are_not_dates_shares_or_versions(self):
         self.assertEqual(stages.amounts("4,321.00 on 2026-10-12, 12.50% of $5.00; v1.20.3, r2.10 0.00"), {432100, 500})
 

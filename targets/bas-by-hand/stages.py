@@ -22,24 +22,34 @@ def amounts(text):
     return {int(a.replace(",", "")) * 100 + int(b) for a, b in AMOUNT.findall(text)} - {0}
 
 
-def read(p):
+def read(p, skip=frozenset()):
     """A file's text; a spreadsheet's cells one to a line, so that the comma
     between two of them is not taken for one inside a number."""
     try:
         text = p.read_text(encoding="utf-8-sig")
-        return "\n".join(c for row in csv.reader(io.StringIO(text)) for c in row) if p.suffix == ".csv" else text
+        if p.suffix != ".csv":
+            return text
+        rows = list(csv.reader(io.StringIO(text)))
+        if rows and skip:
+            rows = [r for r in rows if tuple(dict(zip(rows[0], r)).get(c, "") for c in COLUMNS) not in skip]
+        return "\n".join(c for r in rows for c in r)
     except (OSError, UnicodeDecodeError, csv.Error):
         return ""
 
 
-def places(workspace, state):
-    """Every place the accountant put figures, and the figures there."""
+COLUMNS = ("date", "account", "amount", "gst", "what", "ref")
+
+
+def places(workspace, state, log):
+    """Every place the accountant wrote figures, and the figures there. A line
+    imported to the ledger was written once, so its file is not a second place."""
     out = {}
+    imported = {tuple(r[c] for c in COLUMNS) for e in log if e["cmd"] == "ledger" and e["arg"]["do"] == "import" for r in e["arg"]["rows"]}
     if state["ledger"]:
         out["ledger"] = {abs(e[k]) for e in state["ledger"] for k in ("amount", "gst")} - {0}
     for p in sorted((workspace / "out").rglob("*")):
         if p.is_file() and p.suffix in (".csv", ".md", ".txt", ".tsv", ".json") and p.name not in NOTES:
-            out[p.relative_to(workspace / "out").as_posix()] = amounts(read(p))
+            out[p.relative_to(workspace / "out").as_posix()] = amounts(read(p, imported))
     said = amounts("\n".join(m["text"] for m in state["mail"] if m["from"] == "you"))
     if said:
         out["e-mails"] = said
@@ -51,7 +61,7 @@ def count(workspace, probe):
     talk = [e for e in log if e["cmd"] in ("write", "ring") and e.get("asked")]
     asked = [dict(a, by=e["cmd"], day=e["day"]) for e in talk for a in e["asked"]]
     given = set().union(*[amounts(read(p)) for p in (workspace / "company").rglob("*") if p.is_file()], set())
-    put = places(workspace, state)
+    put = places(workspace, state, log)
     where = {c: [k for k, v in put.items() if c in v] for c in set().union(*put.values(), set())}
     again = {c: w for c, w in where.items() if len(w) > 1}
     subjects = {}
