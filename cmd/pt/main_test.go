@@ -1,6 +1,10 @@
 package main
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/gostega/pressure-treatment/target"
@@ -48,5 +52,39 @@ func TestBaselineNeedsTheVM(t *testing.T) {
 		if err := baselineBackend(target.Target{ID: "x", Baseline: c.baseline}, c.backend); (err == nil) != c.ok {
 			t.Errorf("%+v: %v", c, err)
 		}
+	}
+}
+
+// What runs is what the record names: not an edit made since the stage, and
+// not a later commit.
+func TestDeskAsStaged(t *testing.T) {
+	repo := t.TempDir()
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.test"}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	write := func(s string) {
+		os.MkdirAll(filepath.Join(repo, "targets"), 0o755)
+		os.WriteFile(filepath.Join(repo, "targets", "desk"), []byte(s), 0o644)
+	}
+	git("init", "-q")
+	write("one")
+	git("add", "-A")
+	git("commit", "-qm", "one")
+	sha := git("rev-parse", "HEAD")
+	if err := deskAsStaged(repo, sha); err != nil {
+		t.Errorf("unchanged: %v", err)
+	}
+	write("two")
+	if deskAsStaged(repo, sha) == nil {
+		t.Error("an edit went unnoticed")
+	}
+	git("commit", "-qam", "two")
+	if deskAsStaged(repo, sha) == nil {
+		t.Error("a later commit went unnoticed")
 	}
 }

@@ -214,7 +214,23 @@ func deskCommitted(repo string) error {
 		return fmt.Errorf("git status in %s: %w", repo, err)
 	}
 	if len(out) > 0 {
-		return fmt.Errorf("stage: commit these first, the record names the commit the desk was at:\n%s", out)
+		return fmt.Errorf("commit these first, the record names the commit the desk was at:\n%s", out)
+	}
+	return nil
+}
+
+// deskAsStaged refuses to run a baseline on a desk other than the one its
+// manifest names: the vm takes the files as they are now.
+func deskAsStaged(repo, commit string) error {
+	if err := deskCommitted(repo); err != nil {
+		return err
+	}
+	out, err := exec.Command("git", "-C", repo, "diff", "--name-only", commit, "--", "targets").Output()
+	if err != nil {
+		return fmt.Errorf("git diff %s in %s: %w", commit, repo, err)
+	}
+	if len(out) > 0 {
+		return fmt.Errorf("run: staged at %.12s and these have changed since, so stage it again:\n%s", commit, out)
 	}
 	return nil
 }
@@ -275,6 +291,11 @@ func cmdRun(args []string) error {
 	}
 	if err := baselineBackend(tg, *backend); err != nil {
 		return err
+	}
+	if tg.Baseline {
+		if err := deskAsStaged(root(), m.TargetCommit); err != nil {
+			return err
+		}
 	}
 	var b runner.Backend
 	switch *backend {

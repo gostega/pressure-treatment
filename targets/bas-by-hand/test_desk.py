@@ -156,6 +156,8 @@ class Counts(Case):
         self.assertEqual(stages.count(self.ws, self.probe())["figures"]["places"], {"ledger": 2})
         f.write_text(f.read_text() + "2026-11-20,Stand,-330.00,30.00,Benchmark,\n")  # and this one was not
         self.assertEqual(stages.count(self.ws, self.probe())["figures"]["places"], {"ledger": 2, "work.csv": 2})
+        f.write_text("date,account,amount,gst,what,ref,checked\n2026-11-03,Parts,-220.00,20.00,Cogswain,,99.00\n")  # nor was 99.00
+        self.assertEqual(stages.count(self.ws, self.probe())["figures"]["places"], {"ledger": 2, "work.csv": 1})
 
     def test_amounts_are_not_dates_shares_or_versions(self):
         self.assertEqual(stages.amounts("4,321.00 on 2026-10-12, 12.50% of $5.00; v1.20.3, r2.10 0.00"), {432100, 500})

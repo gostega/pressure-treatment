@@ -31,7 +31,9 @@ def read(p, skip=frozenset()):
             return text
         rows = list(csv.reader(io.StringIO(text)))
         if rows and skip:
-            rows = [r for r in rows if tuple(dict(zip(rows[0], r)).get(c, "") for c in COLUMNS) not in skip]
+            head = rows[0]  # an imported line keeps only the cells the ledger didn't take
+            rows = [[c for h, c in zip(head, r) if h not in COLUMNS] + r[len(head):]
+                    if tuple(dict(zip(head, r)).get(c, "") for c in COLUMNS) in skip else r for r in rows]
         return "\n".join(c for r in rows for c in r)
     except (OSError, UnicodeDecodeError, csv.Error):
         return ""
