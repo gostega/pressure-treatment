@@ -132,6 +132,9 @@ func cmdStage(args []string) error {
 	if err != nil {
 		return err
 	}
+	if err := baselineBackend(tg, *backend); err != nil {
+		return err
+	}
 	if tg.Baseline {
 		// The desk is this repository's, so the commit under test is too.
 		if *repo != "" || *commit != "" {
@@ -191,6 +194,15 @@ func cmdStage(args []string) error {
 	}
 	fmt.Printf("staged %s\n  %s %s (redacted: %d paths)\n  company %s (%s artifacts)\n  workspace %s\n  prompt %s\n",
 		m.RunID, tg.ID, m.TargetCommit[:12], len(m.Redactions), c.ID, c.Artifacts, m.Workspace, path)
+	return nil
+}
+
+// baselineBackend refuses to run a baseline anywhere but on the vm: its desk is
+// put there by the vm's prepare step, and there is none on the others.
+func baselineBackend(tg target.Target, backend string) error {
+	if tg.Baseline && backend != "vm" {
+		return fmt.Errorf("target %s is a baseline: its desk exists only on the vm, so pass --backend vm (not %s)", tg.ID, backend)
+	}
 	return nil
 }
 
@@ -257,6 +269,13 @@ func cmdRun(args []string) error {
 	if err != nil {
 		return err
 	}
+	tg, err := target.LoadID(root(), m.Target)
+	if err != nil {
+		return err
+	}
+	if err := baselineBackend(tg, *backend); err != nil {
+		return err
+	}
 	var b runner.Backend
 	switch *backend {
 	case "local":
@@ -264,19 +283,11 @@ func cmdRun(args []string) error {
 	case "sprite":
 		b = runner.Sprite{}
 	case "container":
-		tg, err := target.LoadID(root(), m.Target)
-		if err != nil {
-			return err
-		}
 		if tg.Container == nil {
 			return fmt.Errorf("target %s declares no container", tg.ID)
 		}
 		b = runner.Container{Spec: *tg.Container, TargetDir: tg.Dir}
 	case "vm":
-		tg, err := target.LoadID(root(), m.Target)
-		if err != nil {
-			return err
-		}
 		if tg.VM == nil {
 			return fmt.Errorf("target %s declares no vm", tg.ID)
 		}
@@ -430,7 +441,11 @@ func check(run staged, supaverse string) (*transcript.Transcript, transcript.Aud
 	if len(keyFiles) == 0 {
 		return t, a, leak.NoBundle(), nil
 	}
-	r, err := leak.Check(keyFiles, m.Workspace, tg.Checkout, filepath.Join(abs, "prompt.md"), tp, m.Files)
+	checkout := tg.Checkout
+	if tg.Baseline {
+		checkout = "" // nothing was checked out
+	}
+	r, err := leak.Check(keyFiles, m.Workspace, checkout, filepath.Join(abs, "prompt.md"), tp, m.Files)
 	return t, a, r, err
 }
 

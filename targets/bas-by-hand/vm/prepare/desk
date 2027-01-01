@@ -101,7 +101,7 @@ class Desk:
         out, files = [], []
         for m in self.came(unseen=False):
             new = m["from"] != "you" and not m.get("seen")
-            if new and m.get("file"):
+            if m.get("file"):  # every time: main() writes the ones that aren't there
                 files.append({"name": m["file"], "text": (DIR / "papers" / m["file"]).read_text()})
             if new and m.get("gives"):
                 self.note["gave"] = self.note.get("gave", []) + m["gives"]
@@ -304,10 +304,14 @@ def main(a):
     if cmd in ("today", "mail") and not rest:
         got = call(cmd)
         if cmd == "mail":
-            for f in got["files"]:
-                POST.mkdir(exist_ok=True)
-                (POST / f["name"]).write_text(f["text"])
-            got = got["text"] + "".join(f"\n\nPut in {POST / f['name']}" for f in got["files"])
+            put = [f for f in got["files"] if not (POST / f["name"]).exists()]
+            try:
+                for f in put:
+                    POST.mkdir(exist_ok=True)
+                    (POST / f["name"]).write_text(f["text"])
+            except OSError as e:
+                raise No(f"{got['text']}\n\nWhat was attached could not be put in {POST}: {e}. `desk mail` tries again.") from None
+            got = got["text"] + "".join(f"\n\nPut in {POST / f['name']}" for f in put)
         return got
     if cmd == "write" and rest or cmd == "ring" and rest:
         return call(cmd, asked(rest))

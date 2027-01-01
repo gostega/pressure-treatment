@@ -63,8 +63,19 @@ class Client(Case):
         self.do("wait", 9)
         got = self.do("mail")
         self.assertEqual([f["name"] for f in got["files"]], ["stand.txt"])
-        self.assertEqual(self.do("mail")["files"], [])
         self.assertIn("sent you that already", self.ask("ring", "the stand?"))
+
+    def test_a_paper_that_could_not_be_put_away_is_put_away_next_time(self):
+        self.ask("ring", "the stand?")
+        self.do("wait", 9)
+        self.desk.POST, self.desk.call = self.dir / "post", self.do
+        self.desk.POST.write_text("in the way")
+        with self.assertRaisesRegex(self.desk.No, "tries again"):
+            self.desk.main(["mail"])
+        self.desk.POST.unlink()
+        self.assertIn("Put in", self.desk.main(["mail"]))
+        self.assertIn("330.00", (self.desk.POST / "stand.txt").read_text())
+        self.assertNotIn("Put in", self.desk.main(["mail"]))  # once is enough
 
     def test_by_phone_he_answers_at_once_and_the_paper_comes_later(self):
         self.assertIn("somewhere", self.ask("ring", "Where is the stand invoice?"))

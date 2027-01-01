@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/gostega/pressure-treatment/target"
+)
 
 // The audit reads the transcript's paths as the adopter saw them. The first
 // vm run's /work paths were all flagged as escapes, and its source reads
@@ -31,6 +35,18 @@ func TestOutsideRepo(t *testing.T) {
 	} {
 		if got := outsideRepo(p); (got != "") != outside {
 			t.Errorf("%s: %q", p, got)
+		}
+	}
+}
+
+func TestBaselineNeedsTheVM(t *testing.T) {
+	for _, c := range []struct {
+		baseline bool
+		backend  string
+		ok       bool
+	}{{true, "vm", true}, {true, "local", false}, {true, "sprite", false}, {false, "local", true}} {
+		if err := baselineBackend(target.Target{ID: "x", Baseline: c.baseline}, c.backend); (err == nil) != c.ok {
+			t.Errorf("%+v: %v", c, err)
 		}
 	}
 }

@@ -114,3 +114,20 @@ func TestCheckTargetAnswerKey(t *testing.T) {
 		t.Error("no answer-key files accepted")
 	}
 }
+
+// A baseline has no checkout (ADR 0018); a product's missing one is an error.
+func TestCheckWithoutCheckout(t *testing.T) {
+	ws := t.TempDir()
+	os.MkdirAll(filepath.Join(ws, "company"), 0o755)
+	os.MkdirAll(filepath.Join(ws, "out"), 0o755)
+	os.WriteFile(filepath.Join(ws, "out", "notes.md"), []byte("the answer is 98765\n"), 0o644)
+	key := filepath.Join(t.TempDir(), "key.json")
+	os.WriteFile(key, []byte(`{"answer": 98765}`), 0o644)
+	r, err := Check([]string{key}, ws, "", filepath.Join(ws, "prompt.md"), "", nil)
+	if err != nil || len(r.Hits) != 1 || len(r.Modified) != 0 {
+		t.Fatalf("%+v, %v", r, err)
+	}
+	if _, err := Check([]string{key}, ws, "product", filepath.Join(ws, "prompt.md"), "", nil); err == nil {
+		t.Error("a missing checkout went unnoticed")
+	}
+}
